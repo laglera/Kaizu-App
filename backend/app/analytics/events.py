@@ -1,0 +1,19 @@
+"""Eventos de producto (DECISIONS.md §7).
+
+Instrumentar es trivial ahora y doloroso después: el catálogo de eventos se fija en
+Fase 0 aunque los emisores lleguen en fases posteriores. Los nombres son contrato —
+cambiarlos rompe los embudos ya construidos en PostHog.
+"""
+
+from enum import StrEnum
+
+
+class Event(StrEnum):
+    SIGNUP = "signup"
+    HABIT_CREATED = "habit_created"
+    EVIDENCE_SUBMITTED = "evidence_submitted"
+    DAY_CLOSED = "day_closed"
+    HP_ZERO = "hp_zero"
+    STREAK_BROKEN = "streak_broken"
+    BUDDY_INVITED = "buddy_invited"
+    BUDDY_ACCEPTED = "buddy_accepted"
