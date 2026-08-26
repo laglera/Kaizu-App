@@ -4,7 +4,8 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-08-26 · **Estado del repo en esa fecha**: Fase 0 sin iniciar.
+> **Última revisión**: 2026-08-26 · **Estado del repo**: Fase 0 cerrada — ver
+> [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella.
 
 ---
 
@@ -332,5 +333,7 @@ estaba correctamente pospuesto en PROJECT.md.
 | A3 | Edad mínima | 14 (mínimo legal en España) / 16 (recomendado) | **Pendiente** |
 | A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Pendiente** — el histórico permanente cambia el modelo de coste y debería ir al premium de Fase 5 |
 
-Heredadas de §9 de PROJECT.md y aún sin cerrar: monorepo vs repos separados · proveedor de
-autenticación (JWT propio vs Clerk/Auth0) · disponibilidad real de dominio y marca "Kaizu".
+Heredadas de §9 de PROJECT.md: **monorepo** y **JWT propio** quedaron cerradas en la Fase 0
+([ADR-001](ARCHITECTURE.md#adr-001--monorepo) y
+[ADR-002](ARCHITECTURE.md#adr-002--autenticación-jwt-propio)). Sigue abierta la disponibilidad
+real de dominio y marca "Kaizu", que bloquea la identidad visual de la Fase 1.

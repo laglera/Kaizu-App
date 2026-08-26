@@ -1,0 +1,6 @@
+Migraciones de la base de datos (Alembic).
+
+  make migrate                  aplica las migraciones pendientes
+  make migration m="mensaje"    autogenera una revisión comparando modelos vs DB
+
+Todo modelo debe importarse en app/db/base.py o Alembic no lo verá.

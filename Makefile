@@ -1,0 +1,103 @@
+# Atajos de desarrollo. `make help` lista todo.
+SHELL := /bin/bash
+PY := backend/.venv/bin
+
+.DEFAULT_GOAL := help
+
+.PHONY: help
+help: ## Muestra esta ayuda
+	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+
+# --- Puesta en marcha ---
+
+.PHONY: setup
+setup: ## Instala todo (venv del backend + node_modules) y prepara .env
+	@test -f .env || cp .env.example .env
+	@test -f frontend/.env.local || cp frontend/.env.example frontend/.env.local
+	cd backend && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev]"
+	cd frontend && npm install
+	@echo "Listo. Ahora: make up && make migrate"
+
+.PHONY: up
+up: ## Levanta Postgres y el almacenamiento local (MinIO)
+	docker compose up -d db storage storage-init
+
+.PHONY: down
+down: ## Para los servicios (conserva los datos)
+	docker compose down
+
+.PHONY: reset-db
+reset-db: ## Borra la base de datos y la recrea desde cero
+	docker compose down -v db
+	$(MAKE) up
+	sleep 5
+	$(MAKE) migrate
+
+.PHONY: stack
+stack: ## Levanta la pila completa en Docker (db, storage, api, worker)
+	docker compose up -d --build
+
+# --- Desarrollo ---
+
+.PHONY: api
+api: ## Arranca la API en local con recarga automática
+	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+
+.PHONY: worker
+worker: ## Arranca el worker de tareas programadas
+	cd backend && .venv/bin/python -m app.worker.scheduler
+
+.PHONY: web
+web: ## Arranca el frontend en modo desarrollo
+	cd frontend && npm run dev
+
+# --- Base de datos ---
+
+.PHONY: migrate
+migrate: ## Aplica las migraciones pendientes
+	cd backend && .venv/bin/alembic upgrade head
+
+.PHONY: migration
+migration: ## Autogenera una migración: make migration m="mensaje"
+	cd backend && PATH="$$PWD/.venv/bin:$$PATH" .venv/bin/alembic revision --autogenerate -m "$(m)"
+
+.PHONY: downgrade
+downgrade: ## Revierte la última migración
+	cd backend && .venv/bin/alembic downgrade -1
+
+# --- Calidad ---
+
+.PHONY: test
+test: ## Ejecuta los tests del backend
+	cd backend && .venv/bin/pytest
+
+.PHONY: cov
+cov: ## Tests con informe de cobertura
+	cd backend && .venv/bin/pytest --cov=app --cov-report=term-missing
+
+.PHONY: lint
+lint: ## Lint de backend y frontend
+	cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .
+	cd frontend && npm run lint && npm run format:check
+
+.PHONY: format
+format: ## Formatea backend y frontend
+	cd backend && .venv/bin/ruff check . --fix && .venv/bin/ruff format .
+	cd frontend && npm run format
+
+.PHONY: typecheck
+typecheck: ## Comprueba tipos del frontend
+	cd frontend && npm run typecheck
+
+.PHONY: check
+check: lint typecheck test ## Todo lo que exige CI, en local
+
+# --- Backups (DECISIONS.md §7) ---
+
+.PHONY: backup
+backup: ## Vuelca la base de datos a backups/
+	./scripts/backup_db.sh
+
+.PHONY: restore-test
+restore-test: ## Prueba de restauración: restaura el último backup en una DB temporal
+	./scripts/restore_test.sh

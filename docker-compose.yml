@@ -1,0 +1,89 @@
+name: kaizu
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kaizu-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kaizu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kaizu}
+      POSTGRES_DB: ${POSTGRES_DB:-kaizu}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - kaizu-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kaizu} -d ${POSTGRES_DB:-kaizu}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Almacenamiento S3-compatible para desarrollo local: evita depender de un bucket
+  # real (y de sus costes y credenciales) para trabajar en la subida de evidencia.
+  storage:
+    image: minio/minio:latest
+    container_name: kaizu-storage
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY_ID:-kaizu-dev}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_ACCESS_KEY:-kaizu-dev-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - kaizu-storage-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Crea el bucket de desarrollo y lo deja privado. Se ejecuta una vez y termina.
+  storage-init:
+    image: minio/mc:latest
+    depends_on:
+      storage:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://storage:9000 ${STORAGE_ACCESS_KEY_ID:-kaizu-dev} ${STORAGE_SECRET_ACCESS_KEY:-kaizu-dev-secret} &&
+      mc mb --ignore-existing local/${STORAGE_BUCKET:-kaizu-evidence-dev} &&
+      mc anonymous set none local/${STORAGE_BUCKET:-kaizu-evidence-dev} &&
+      echo 'Bucket de desarrollo listo'
+      "
+
+  api:
+    build: ./backend
+    container_name: kaizu-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      STORAGE_ENDPOINT_URL: http://storage:9000
+    env_file:
+      - .env
+    ports:
+      - "${API_PORT:-8000}:8000"
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+  worker:
+    build: ./backend
+    container_name: kaizu-worker
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      STORAGE_ENDPOINT_URL: http://storage:9000
+    env_file:
+      - .env
+    command: python -m app.worker.scheduler
+
+volumes:
+  kaizu-db-data:
+  kaizu-storage-data:
