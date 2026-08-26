@@ -1,0 +1,242 @@
+# PROJECT.md — Kaizu
+
+> App/web de hábitos gamificada, sin componente de dinero/apuestas: el motor de enganche es la comunidad, la evidencia real y la progresión.
+
+---
+
+## 1. Visión y propuesta de valor
+
+Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos) mediante:
+
+- **Evidencia obligatoria** (foto, video o texto) por cada hábito completado — no basta con marcar "hecho".
+- **Gamificación con riesgo real**: XP, niveles, ligas, rachas y un sistema de HP que baja si fallas y te bloquea si llega a 0.
+- **Comunidad como motor de compromiso**, no dinero: clanes pequeños, retos entre amigos, ligas por temporada, validación por pares.
+- **Personalización total de hábitos**, frente a modelos rígidos con hábitos fijos iguales para todos los usuarios.
+
+**Diferenciador clave**: apostamos por progreso personalizado + presión social positiva + evidencia verificable, sin meter dinero ni apuestas de por medio ni regulación financiera desde el día 1. Monetización futura vía suscripción premium (ver Fase 5), no vía apuesta.
+
+### Principios de diseño
+1. El **gratuito debe ser el juego completo**, sin capar la mecánica central (solo features avanzadas o de conveniencia van en premium).
+2. **Evidencia sobre intención**: cualquier hábito debe poder demostrarse, no solo declararse.
+3. **Riesgo, pero no castigo excesivo**: el sistema de HP debe generar tensión sin frustrar al punto de abandono.
+4. **Comunidad pequeña > leaderboard global**: los clanes de 3-6 personas retienen mejor que rankings anónimos masivos.
+5. **Todo dato de progreso es exportable y del usuario** (transparencia, sin vendor lock-in de datos).
+
+---
+
+## 2. Público objetivo
+
+- Usuarios 18-35 años que ya usan apps de productividad/hábitos (Duolingo, Strava, Habitica) y buscan algo con más "mordida" psicológica.
+- Perfil que responde bien a gamificación social (estudiantes, profesionales jóvenes, gente con TDAH o dificultad de autogestión).
+
+---
+
+## 3. Alcance funcional (resumen ejecutivo)
+
+| Bloque | Incluido en MVP | Fase posterior |
+|---|---|---|
+| Auth y perfil | Sí | — |
+| Hábitos personalizables (biblioteca + custom) | Sí | Ajuste de dificultad adaptativa (Fase 4) |
+| Evidencia + validación | Evidencia simple, autoaprobada | Validación por pares / IA (Fase 3) |
+| XP, niveles, HP, racha | Sí | Ligas por temporada (Fase 3) |
+| Clanes / grupos pequeños | No | Fase 3 |
+| Retos entre amigos | No | Fase 3 |
+| Integraciones wearables | No | Fase 4 |
+| Dashboard / analítica exportable | Básico | Avanzado (Fase 4) |
+| Suscripción premium | No | Fase 5 |
+
+---
+
+## 4. Stack técnico propuesto
+
+> Ajustable según lo que Claude Code recomiende al arrancar, pero esta es la base de partida.
+
+- **Frontend web**: Next.js (React) + TypeScript + Tailwind CSS.
+- **Backend**: FastAPI (Python) — reutiliza experiencia previa del desarrollador con FastAPI.
+- **Base de datos**: PostgreSQL (relacional, encaja bien con XP/niveles/relaciones de usuarios-clanes).
+- **Autenticación**: JWT propio o Auth0/Clerk si se prefiere delegar (a decidir en Fase 0).
+- **Almacenamiento de evidencia (fotos/videos)**: S3-compatible (AWS S3, Cloudflare R2, o similar).
+- **App móvil**: diferir hasta validar la web — cuando se aborde, evaluar React Native o Flutter para reusar lógica.
+- **Notificaciones push/email**: Fase 3 en adelante (recordatorios de racha, hábitos pendientes).
+- **Hosting**: Vercel (frontend) + Railway/Render/Fly.io (backend) para empezar barato y escalar después.
+
+---
+
+## 5. Modelo de datos (entidades clave — borrador inicial)
+
+- **User**: id, email, username, avatar, fecha_registro, nivel, xp_total, hp_actual, hp_max, racha_actual, racha_maxima, coins (moneda in-app cosmética).
+- **Habit**: id, user_id (o global si es de biblioteca), nombre, descripción, tipo_evidencia (foto/video/texto/checkbox), criterio_de_éxito, frecuencia (diario/semanal/custom), activo (bool).
+- **HabitLog**: id, habit_id, user_id, fecha, evidencia_url, estado (pendiente/aprobado/rechazado), xp_otorgado, timestamp.
+- **Clan** (Fase 3): id, nombre, descripción, miembros (relación N:M con User), fecha_creación.
+- **Challenge** (reto entre amigos, Fase 3): id, tipo, participantes, duración, estado, criterio_de_éxito.
+- **Season/League** (Fase 3): id, nombre, fecha_inicio, fecha_fin, umbral_de_liga.
+- **Notification** (Fase 3+): id, user_id, tipo, contenido, leído (bool).
+
+---
+
+## 6. Mecánica de juego (detalle)
+
+### XP y niveles
+- Cada hábito completado con evidencia aprobada otorga XP (valor configurable por hábito o fijo, a decidir).
+- 50 niveles distribuidos en ligas (patrón probado y efectivo: Bronce, Plata, Oro, Platino, Diamante, por ejemplo).
+
+### HP (puntos de vida)
+- Empieza en un máximo (ej. 1000).
+- Cada hábito fallado en el día resta HP (ej. -5 por hábito, o -X según regla que se defina).
+- Al llegar a 0, la cuenta se "bloquea" (limita funciones) hasta que el usuario haga una acción de recuperación (completar un mini-reto, esperar X días, o similar — a definir sin fricción excesiva para no espantar usuarios).
+
+### Racha
+- Días consecutivos cumpliendo el mínimo de hábitos configurados por el usuario.
+- Opcional: "escudo de racha" (protege 1 fallo) como recompensa por logros o compra con coins cosméticos.
+
+### Evidencia y validación (evolución por fases)
+- **MVP**: el usuario sube evidencia, se autoaprueba (o aprobación simple sin IA/pares) — prioridad es lanzar rápido y validar retención.
+- **Fase 3**: validación por pares dentro del clan (anónima, tipo "jurado" de 2-3 miembros) + primera capa de moderación automática (detectar imágenes duplicadas/reusadas).
+- **Fase 4**: exploración de IA para verificación de plausibilidad de evidencia (opcional, evaluar coste/beneficio).
+
+---
+
+## 7. Fases de desarrollo
+
+> Cada fase debe cerrarse con una app funcional y desplegable, no features a medias. El objetivo es poder lanzar un MVP usable ya en la Fase 2.
+
+---
+
+### **FASE 0 — Setup y arquitectura base**
+**Objetivo**: dejar el proyecto listo para desarrollar features sin fricción técnica.
+
+**Tareas**:
+1. Inicializar repositorio (frontend + backend, monorepo o repos separados — decidir y documentar la elección).
+2. Configurar Next.js + TypeScript + Tailwind en frontend.
+3. Configurar FastAPI + estructura de carpetas (routers, models, schemas, services) en backend.
+4. Configurar PostgreSQL local (Docker Compose) y conexión vía SQLAlchemy/SQLModel + Alembic para migraciones.
+5. Configurar linting/formatting (ESLint+Prettier en frontend, Ruff/Black en backend).
+6. Configurar CI básico (GitHub Actions: lint + tests en cada PR).
+7. Definir estructura de variables de entorno (.env.example) y documentar cómo levantar el proyecto localmente.
+8. Elegir y montar solución de autenticación (JWT propio vs Clerk/Auth0) — documentar decisión con pros/contras.
+9. Configurar almacenamiento de archivos (S3/R2) con bucket de desarrollo.
+
+**Entregable**: repo funcional, "Hola mundo" full-stack desplegado (frontend hablando con backend, backend hablando con DB), pipeline de CI en verde.
+
+---
+
+### **FASE 1 — Auth, perfil y hábitos personalizables**
+**Objetivo**: usuario puede registrarse, crear su perfil y configurar sus hábitos.
+
+**Tareas**:
+1. Registro/login (email+password mínimo; OAuth Google como stretch goal).
+2. Modelo de perfil de usuario (avatar, username, datos básicos).
+3. CRUD de hábitos: biblioteca de hábitos predefinidos (salud, social, lectura, dopamina/pantalla, meta personal, sueño, alimentación...) + opción de crear hábito custom (nombre, criterio de éxito, tipo de evidencia).
+4. Selector de 3-5 hábitos activos por usuario (límite configurable).
+5. Pantalla de perfil/dashboard básico (sin XP todavía, solo estructura visual).
+6. Diseño del sistema visual (design tokens, paleta, tipografía) — coherente con identidad de marca a definir.
+
+**Entregable**: usuario puede crear cuenta, elegir/crear sus hábitos y verlos en su perfil.
+
+---
+
+### **FASE 2 — Núcleo del juego: evidencia, XP, HP, racha (MVP lanzable)**
+**Objetivo**: cerrar el loop principal de la app. Esta fase termina en un MVP que ya se puede lanzar a usuarios reales.
+
+**Tareas**:
+1. Flujo de "completar hábito hoy": subir evidencia (foto/video/texto según tipo definido).
+2. Lógica de aprobación simple (auto-aprobación en MVP, con posibilidad de moderación manual básica desde un panel admin mínimo).
+3. Cálculo de XP por hábito aprobado y actualización de nivel del usuario.
+4. Sistema de HP: resta por hábito fallado, bloqueo en 0, pantalla de "cuenta bloqueada" con camino de recuperación simple.
+5. Cálculo y visualización de racha (días consecutivos).
+6. HUD principal (barra superior con nivel, HP, racha, coins) — visible y siempre presente en la interfaz.
+7. Vista de "boleta"/resumen de progreso: estadísticas acumuladas en 30 días (minutos de ejercicio, páginas leídas, etc., si aplica al tipo de hábito).
+8. Notificación in-app simple de "hábito pendiente hoy" (sin push todavía).
+9. Panel admin mínimo para moderar evidencia reportada/dudosa.
+10. Testing end-to-end del loop completo (crear hábito → completar → ganar XP → subir de nivel → fallar → perder HP).
+11. Despliegue a producción (dominio, hosting, monitorización básica de errores — Sentry o similar).
+
+**Entregable**: **MVP público**. Un usuario puede registrarse, elegir hábitos, completar el ciclo diario con evidencia, ver su progreso (XP, nivel, HP, racha) y su boleta de estadísticas.
+
+---
+
+### **FASE 3 — Comunidad y competición social (motor de retención)**
+**Objetivo**: construir mecánicas sociales que sean el verdadero motor de retención, sin depender de dinero de por medio.
+
+**Tareas**:
+1. Clanes/escuadras: crear/unirse a un clan de 3-6 personas, ver evidencia y progreso de compañeros de clan.
+2. Validación por pares: sistema de "jurado" donde miembros del clan aprueban/rechazan evidencia ajena (anónimo o no, a decidir con tests A/B).
+3. Ligas por temporada: subir/bajar de liga según XP semanal/mensual, sin premio en metálico, solo estatus (ej. Bronce → Plata → Oro...).
+4. Retos entre amigos: invitar a un amigo a un reto de X días en un hábito concreto, con progreso compartido.
+5. Sistema de logros/insignias cosméticas (sin valor monetario, solo estatus/coleccionable).
+6. "Boleta" compartible en redes sociales (imagen generada automáticamente con estadísticas de 30 días) — canal de crecimiento orgánico.
+7. Notificaciones push (recordatorios de hábito, actividad de clan, cambios de liga).
+8. Chat básico dentro del clan (opcional, evaluar complejidad vs valor).
+
+**Entregable**: la app pasa de ser individual a tener una capa social real que impulsa retención y crecimiento orgánico.
+
+---
+
+### **FASE 4 — Personalización avanzada e integraciones**
+**Objetivo**: profundizar en adaptabilidad real y verificación automática.
+
+**Tareas**:
+1. Dificultad adaptativa: el sistema ajusta el reto sugerido según histórico del usuario (ej. si lleva 60 días corriendo 30 min, sugerir subir a 45 min).
+2. Integraciones con wearables/apps de salud: Apple Health, Google Fit, Strava — verificación automática de hábitos de ejercicio sin depender de foto manual.
+3. Dashboard de analítica avanzada: gráficas de tendencia, exportación de datos (CSV/PDF).
+4. Exploración de IA para verificación de plausibilidad de evidencia (ej. detectar si una foto de "leyendo" es coherente, sin ser invasivo con la privacidad).
+5. Biblioteca de hábitos ampliada + posibilidad de que la comunidad proponga/vote nuevos hábitos predefinidos.
+6. Modo "sin evidencia obligatoria" opcional para hábitos de bajo riesgo de trampa (a evaluar si mantiene la integridad del sistema).
+
+**Entregable**: app significativamente más inteligente y conectada al ecosistema de salud/productividad del usuario.
+
+---
+
+### **FASE 5 — Monetización (premium, sin apuestas)**
+**Objetivo**: introducir ingresos sostenibles sin modelo de apuestas ni prize pool.
+
+**Tareas**:
+1. Definir tier premium: candidatos a incluir — clanes ilimitados/más grandes, analítica avanzada, escudos de racha extra, personalización visual (skins/temas), soporte prioritario.
+2. Integración de pasarela de pago (Stripe).
+3. Panel de gestión de suscripción para el usuario (upgrade/downgrade/cancelación).
+4. Métricas de conversión free→premium y ajuste de la propuesta según datos reales de uso de Fases 2-4.
+
+**Entregable**: modelo de negocio sostenible sin fricción regulatoria de apuestas/loterías.
+
+---
+
+### **FASE 6 — App móvil nativa (a evaluar tras validar la web)**
+**Objetivo**: llevar la experiencia a móvil nativo si la retención web lo justifica.
+
+**Tareas**:
+1. Evaluación técnica: React Native (reuso de lógica de negocio) vs Flutter vs PWA reforzada.
+2. Port de las features clave: HUD, completar hábito con evidencia (cámara nativa), notificaciones push nativas.
+3. Publicación en App Store / Google Play.
+
+**Entregable**: app móvil publicada, con paridad de features respecto a la web en el núcleo del juego.
+
+---
+
+## 8. Métricas de éxito a trackear desde la Fase 2
+
+- Retención D1 / D7 / D30.
+- % de usuarios que completan al menos 3 de sus hábitos configurados por día.
+- Racha media y distribución de rachas (para calibrar dificultad del HP).
+- Tasa de creación de hábitos custom vs uso de biblioteca predefinida.
+- (Fase 3+) Tasa de unión a clanes y su correlación con retención.
+- (Fase 5+) Conversión free → premium.
+
+---
+
+## 9. Riesgos y decisiones abiertas
+
+- **Definir criterio de moderación de evidencia** antes de escalar (evitar que el sistema se llene de evidencia falsa desde el principio, aunque no haya dinero de por medio — la integridad del juego importa igual para la retención).
+- **Elegir entre monorepo o repos separados** frontend/backend en Fase 0.
+- **Decidir proveedor de autenticación** (propio vs Clerk/Auth0) según velocidad de desarrollo deseada.
+- **Nombre y marca del proyecto**: **Kaizu** (evoca "Kaizen", mejora continua). No hay competencia directa en el nicho de apps de hábitos/productividad. A tener en cuenta antes de registrar marca/dominio: "Kaizu" es el nombre real de una ciudad japonesa (海津市, Gifu), existe una marca de moda masculina activa en kaizu.co, y una cadena de restaurantes japoneses con el mismo nombre — ninguna es competencia directa, pero pueden generar ruido en búsquedas y los handles @kaizu en redes sociales están ocupados por particulares (usar variantes tipo @kaizu.app o @getkaizu). Revisar disponibilidad real de dominio (.com/.app/.io) y viabilidad de registro de marca antes de Fase 1.
+- **Política de privacidad de evidencia**: fotos/videos personales requieren tratamiento de datos cuidadoso (RGPD, al estar en España/UE) — revisar antes de Fase 2 en producción.
+
+---
+
+## 10. Notas para Claude Code
+
+- Cada fase debe implementarse en ramas separadas y con PRs revisables, no todo de golpe.
+- Priorizar que la Fase 2 quede desplegable y usable cuanto antes — es el MVP real, todo lo anterior es preparación.
+- Mantener el código modular pensando en que Fase 3 (social) y Fase 4 (integraciones) se añadirán sin reescribir el núcleo.
+- Documentar decisiones de arquitectura relevantes en un `ARCHITECTURE.md` separado a medida que se tomen.
+- Preguntar antes de asumir decisiones de producto no cubiertas aquí (ej. valores exactos de XP/HP) — dejar constantes configurables en vez de hardcodear.
