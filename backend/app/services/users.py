@@ -1,0 +1,137 @@
+"""Perfil de usuario: lectura, edición, avatar y borrado de cuenta."""
+
+from __future__ import annotations
+
+import logging
+from datetime import UTC, datetime
+
+from sqlmodel import Session
+
+from app.core.errors import BadRequestError, UnauthorizedError
+from app.core.security import verify_password
+from app.models.user import User
+from app.schemas.user import UserMe, UserPublic, UserUpdate
+from app.services import auth as auth_service
+from app.storage import client as storage
+
+logger = logging.getLogger(__name__)
+
+
+def avatar_url(user: User) -> str | None:
+    """URL firmada de vida corta, nunca la clave ni una URL pública (ADR-003).
+
+    Si el bucket no responde se devuelve `None` en lugar de propagar: un fallo del
+    almacenamiento debe costar la foto de perfil, no la pantalla entera.
+    """
+    if not user.avatar_key:
+        return None
+    try:
+        return storage.signed_url(user.avatar_key)
+    except Exception:  # noqa: BLE001
+        logger.warning("No se pudo firmar la URL del avatar", extra={"user_id": user.id})
+        return None
+
+
+def a_publico(user: User) -> UserPublic:
+    return UserPublic(
+        id=user.id,
+        username=user.username,
+        display_name=user.display_name,
+        avatar_url=avatar_url(user),
+        bio=user.bio,
+        nivel=user.nivel,
+        racha_actual=user.racha_actual,
+    )
+
+
+def a_privado(user: User) -> UserMe:
+    return UserMe(
+        **a_publico(user).model_dump(),
+        email=user.email,
+        email_verificado=user.email_verificado,
+        timezone=user.timezone,
+        fecha_nacimiento=user.fecha_nacimiento,
+        xp_total=user.xp_total,
+        hp_actual=user.hp_actual,
+        hp_max=user.hp_max,
+        racha_maxima=user.racha_maxima,
+        coins=user.coins,
+        estado_cuenta=user.estado_cuenta,
+        consent_evidencia=user.consent_evidencia_en is not None,
+        creado_en=user.creado_en,
+    )
+
+
+def actualizar(session: Session, user: User, datos: UserUpdate) -> User:
+    campos = datos.model_dump(exclude_unset=True)
+
+    if "consiente_evidencia" in campos:
+        consiente = campos.pop("consiente_evidencia")
+        if consiente and user.consent_evidencia_en is None:
+            user.consent_evidencia_en = datetime.now(UTC)
+        elif not consiente:
+            # Retirar el consentimiento es un derecho y tiene que ser tan fácil como darlo.
+            # No borra la evidencia ya subida: para eso está el borrado de cuenta.
+            user.consent_evidencia_en = None
+
+    for campo, valor in campos.items():
+        setattr(user, campo, valor)
+
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
+
+
+def cambiar_avatar(
+    session: Session, user: User, contenido: bytes, content_type: str, filename: str
+) -> User:
+    try:
+        storage.validate_avatar(content_type, len(contenido))
+    except ValueError as exc:
+        raise BadRequestError(str(exc), code="avatar_invalido") from exc
+
+    anterior = user.avatar_key
+    clave = storage.build_avatar_key(user.id, filename)
+    storage.upload_bytes(clave, contenido, content_type)
+    user.avatar_key = clave
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+
+    # Después de guardar la clave nueva: si el borrado del anterior falla, sobra un objeto
+    # huérfano; si fallara antes, el usuario se quedaría sin avatar y con la fila apuntando
+    # a un objeto que ya no existe.
+    if anterior:
+        try:
+            storage.delete_object(anterior)
+        except Exception:  # noqa: BLE001
+            logger.warning("No se pudo borrar el avatar anterior", extra={"key": anterior})
+    return user
+
+
+def borrar_cuenta(session: Session, user: User, password: str) -> None:
+    """Borrado en cascada real: objetos del bucket **y** filas (ADR-007).
+
+    El orden importa. Los objetos primero: si se borrase la fila y luego fallase el
+    bucket, quedarían fotos personales sin ninguna referencia que diga a quién pertenecen
+    ni cómo localizarlas.
+    """
+    if user.password_hash is None or not verify_password(password, user.password_hash):
+        raise UnauthorizedError("La contraseña no es correcta", code="password_incorrecta")
+
+    user_id = user.id
+    for prefijo in storage.user_prefixes(user_id):
+        try:
+            storage.delete_prefix(prefijo)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Fallo al borrar objetos del bucket", extra={"prefix": prefijo})
+            raise BadRequestError(
+                "No se ha podido completar el borrado. Inténtalo de nuevo en unos minutos.",
+                code="borrado_incompleto",
+            ) from exc
+
+    auth_service.revocar_todas_las_sesiones(session, user_id)
+    session.delete(user)
+    session.commit()
+    logger.info("Cuenta borrada", extra={"user_id": user_id})

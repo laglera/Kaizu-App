@@ -1,12 +1,12 @@
-"""Punto único de importación de modelos.
+"""Punto único de importación de modelos para Alembic.
 
-Alembic autogenera comparando contra `SQLModel.metadata`; cualquier modelo que no
-se importe aquí es invisible para las migraciones. Al añadir un modelo nuevo,
-añádelo también a este módulo.
+Alembic autogenera comparando contra `SQLModel.metadata`: un modelo que nadie importa es
+invisible y su tabla no llega nunca a una migración. `app.models` es quien los reúne, así
+que basta con importarlo entero.
 """
 
-from sqlmodel import SQLModel  # noqa: F401
+from sqlmodel import SQLModel
 
-from app.models.scheduler_run import SchedulerRun  # noqa: F401
+import app.models  # noqa: F401 — registra todos los modelos en SQLModel.metadata
 
-__all__ = ["SQLModel", "SchedulerRun"]
+__all__ = ["SQLModel"]

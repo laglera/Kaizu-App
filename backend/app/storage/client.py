@@ -54,6 +54,35 @@ def build_evidence_key(user_id: int | str, habit_log_id: int | str, filename: st
     return f"evidence/{user_id}/{habit_log_id}/{uuid4().hex}.{suffix}"
 
 
+def build_avatar_key(user_id: int | str, filename: str) -> str:
+    """Avatar bajo su propio prefijo por usuario, igual que la evidencia.
+
+    Prefijo separado porque tienen políticas distintas: la evidencia se retiene 90 días y
+    el avatar vive mientras viva la cuenta. El borrado de cuenta barre los dos.
+    """
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
+    return f"avatars/{user_id}/{uuid4().hex}.{suffix}"
+
+
+def validate_avatar(content_type: str, size_bytes: int) -> None:
+    """El avatar es visible para el compañero (Fase 2): solo imagen, y pequeña."""
+    if _CONTENT_TYPES.get(content_type) != "photo":
+        raise ValueError(f"El avatar tiene que ser una imagen, no {content_type}")
+    if size_bytes > settings.MAX_AVATAR_BYTES:
+        raise ValueError(
+            f"El avatar de {size_bytes} bytes supera el límite de {settings.MAX_AVATAR_BYTES}"
+        )
+
+
+def delete_object(key: str) -> None:
+    get_client().delete_object(Bucket=settings.STORAGE_BUCKET, Key=key)
+
+
+def user_prefixes(user_id: int | str) -> tuple[str, ...]:
+    """Todo lo que hay que borrar del bucket al borrar una cuenta (RGPD, ADR-007)."""
+    return (f"evidence/{user_id}/", f"avatars/{user_id}/")
+
+
 def validate_media(content_type: str, size_bytes: int) -> MediaKind:
     """Valida tipo y tamaño contra los límites de §6.2. Lanza ValueError si no cumple."""
     kind = _CONTENT_TYPES.get(content_type)

@@ -7,7 +7,8 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 - [DECISIONS.md](DECISIONS.md) — balance del juego y correcciones de producto.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — decisiones técnicas y su porqué.
 
-**Estado**: Fase 0 cerrada — infraestructura en pie, "hola mundo" full-stack funcionando.
+**Estado**: Fase 1 cerrada — registro y sesión, perfil y hábitos personalizables funcionando de
+punta a punta.
 
 ---
 
@@ -28,6 +29,7 @@ git clone <este-repo> && cd Kaizu-App
 make setup     # .env, entorno de Python y node_modules
 make up        # Postgres + almacenamiento local (MinIO)
 make migrate   # crea el esquema
+make seed      # siembra el catálogo de hábitos predefinidos
 ```
 
 Después, en tres terminales:
@@ -38,7 +40,12 @@ make web       # http://localhost:3000
 make worker    # tareas programadas
 ```
 
-En http://localhost:3000 debe verse el backend en verde y las reglas del juego servidas por la API.
+En http://localhost:3000 puedes crear una cuenta, elegir hábitos del catálogo o crear los tuyos, y
+verlos en tu panel.
+
+**El correo no sale a ningún sitio en local**: con `EMAIL_BACKEND=console`, los mensajes de
+confirmación y de recuperación de contraseña se imprimen en la terminal de `make api`. Copia el
+enlace de ahí.
 
 > Si ya tienes un Postgres escuchando en el 5432, cambia `POSTGRES_PORT` en tu `.env` (p. ej. 5433).
 
@@ -60,7 +67,8 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make test` / `make cov` | Tests del backend, con o sin cobertura |
 | `make format` | Formatea backend (Ruff) y frontend (Prettier) |
 | `make migration m="mensaje"` | Autogenera una migración |
-| `make reset-db` | Borra la base de datos y la recrea |
+| `make reset-db` | Borra la base de datos, la recrea y la siembra |
+| `make seed` | Siembra el catálogo de hábitos (idempotente) |
 | `make backup` / `make restore-test` | Volcado y prueba de restauración |
 
 ## Variables de entorno
@@ -79,6 +87,13 @@ backend/    FastAPI · SQLModel · Alembic · worker (APScheduler)
 frontend/   Next.js (App Router) · TypeScript · Tailwind
 scripts/    simulación de balance, backup y prueba de restauración
 ```
+
+### Cómo funciona la sesión en el frontend
+
+Los tokens viven en cookies `httpOnly` y **nunca llegan al JavaScript del navegador**: el frontend
+habla con la API desde Server Components y Server Actions. `src/proxy.ts` corre antes de cada
+navegación, renueva el access token caducado con el refresh y decide quién puede ver qué. El detalle
+está en [ADR-010](ARCHITECTURE.md#adr-010--sesión-en-cookies-httponly-gestionada-en-el-servidor).
 
 El detalle de cada capa y el porqué de cada elección están en [ARCHITECTURE.md](ARCHITECTURE.md).
 

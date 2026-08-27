@@ -4,7 +4,7 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 0 cerrada · **Última revisión**: 2026-08-26
+> **Estado**: Fase 1 cerrada · **Última revisión**: 2026-08-27
 
 ---
 
@@ -35,15 +35,18 @@ El worker escribe en la misma base de datos que la API pero es un proceso aparte
 ```
 Kaizu-App/
 ├── backend/          FastAPI, SQLModel, Alembic, worker
-│   ├── app/core/     configuración, logging, seguridad, constantes de balance
+│   ├── app/core/     configuración, logging, seguridad, tiempo local, balance
 │   ├── app/models/   tablas
+│   ├── app/api/      dependencias de FastAPI (usuario autenticado / verificado)
 │   ├── app/routers/  endpoints
-│   ├── app/services/ lógica de negocio (HP, XP, racha) — Fase 2
+│   ├── app/services/ lógica de negocio: identidad, perfil, hábitos (HP/XP/racha en Fase 2)
 │   ├── app/storage/  evidencia en S3/R2
 │   ├── app/analytics/eventos de producto
 │   ├── app/worker/   scheduler y jobs
 │   └── tests/
 ├── frontend/         Next.js (App Router), TypeScript, Tailwind
+│   ├── src/lib/      cliente de la API, sesión, acceso a datos, Server Actions
+│   └── src/proxy.ts  renovación de sesión y guardas de ruta
 ├── scripts/          simulación de balance, backup y prueba de restauración
 ├── .github/workflows/ CI
 └── docker-compose.yml  Postgres + MinIO + api + worker
@@ -94,6 +97,26 @@ OAuth de Google hay que escribirlos. Es trabajo conocido y acotado, todo en Fase
 **Bcrypt y el límite de 72 bytes**: `bcrypt` ignora en silencio lo que pase de 72 bytes, de modo que
 dos contraseñas distintas con el mismo prefijo validarían igual. `hash_password` lo rechaza
 explícitamente en lugar de truncar.
+
+**Cómo quedó implementado en Fase 1** (`app/services/auth.py`):
+
+- **El access token es JWT y el refresh es opaco.** El access se valida sin tocar la base de datos,
+  que es lo que lo hace barato en cada request; el refresh se consulta y puede revocarse, que es lo
+  que lo hace seguro. Un refresh en JWT seguiría siendo válido tras cerrar sesión.
+- **Nada se guarda en claro**: de los refresh y de los tokens de un solo uso se almacena su SHA-256.
+  Un backup filtrado o un acceso de soporte no puede convertirse en sesiones ajenas. Se usa SHA-256
+  y no bcrypt porque son 256 bits de aleatoriedad —no hay diccionario que los ataque— y la búsqueda
+  por igualdad tiene que usar el índice.
+- **Rotación con detección de reuso**: cada refresh usado se revoca y emite otro de la misma
+  familia. Si vuelve a llegar uno ya revocado, se revoca la familia entera: o lo robaron o el
+  cliente reintentó, y no hay forma de distinguirlo desde el servidor. Al legítimo le cuesta un
+  login; al ladrón, la sesión.
+- **Ninguna respuesta revela si un correo existe**: ni el login, ni el alta con un email repetido,
+  ni la petición de recuperación. El login verifica contra un hash de descarte cuando el usuario no
+  existe, para que ambos casos tarden lo mismo. Al titular real del correo sí se le avisa por email
+  de que alguien intentó registrarse con su dirección — es quien tiene derecho a saberlo.
+- **Cambiar o restablecer la contraseña revoca todas las sesiones.** Quien pudo pedir el reset pudo
+  ser un atacante con acceso al correo.
 
 ---
 
@@ -226,6 +249,83 @@ nunca se ha restaurado no es un backup.
 
 ---
 
+## ADR-010 · Sesión en cookies httpOnly, gestionada en el servidor
+
+**Decisión**: el frontend guarda access y refresh en cookies `httpOnly` y habla con la API solo
+desde Server Components y Server Actions. `src/proxy.ts` renueva el access caducado en cada
+navegación.
+
+**Alternativa descartada**: `localStorage` con un cliente de API en el navegador.
+
+**Por qué**: con los tokens en `localStorage`, cualquier XSS —una dependencia comprometida, un
+`dangerouslySetInnerHTML` mal puesto— se lleva la sesión entera. Aquí la sesión da acceso a fotos y
+vídeos personales que pueden ser dato de salud, así que el listón es más alto que en una app
+cualquiera. Con cookies `httpOnly` el JavaScript de la página no puede leer el token ni aunque
+ejecute código ajeno.
+
+**Por qué la renovación vive en el proxy**: un Server Component no puede escribir cookies durante el
+render. Sin el proxy, la sesión se caería cada 30 minutos aunque el refresh siga vivo 30 días, o
+habría que bajar a `localStorage` para poder renovar desde el cliente.
+
+**Coste asumido**: cada navegación que necesita renovar hace una llamada extra a la API, y las
+páginas con sesión no se pueden servir estáticas. Ambas cosas ya eran ciertas: son datos de una sola
+persona que cambian en cuanto ella actúa.
+
+---
+
+## ADR-011 · Los enums se guardan como texto, no como `ENUM` nativo
+
+**Decisión**: `StrEnumType` (`app/db/types.py`), un `TypeDecorator` que persiste los `StrEnum` como
+`VARCHAR` y devuelve el miembro del enum al leer.
+
+**Por qué**: con un `ENUM` nativo de Postgres, añadir una categoría de hábito —cosa que la Fase 4
+prevé explícitamente, con la comunidad proponiendo plantillas— es un `ALTER TYPE ... ADD VALUE`, que
+Postgres no deja revertir: para quitar un valor hay que recrear el tipo y reescribir todas las
+columnas que lo usan. Eso rompe la regla de que toda migración sea reversible, que el CI verifica.
+En texto, el catálogo de valores lo gobierna la aplicación y la migración es un no-op.
+
+**Coste asumido**: la base de datos deja de validar el conjunto de valores. Lo validan los modelos y
+los schemas, que es donde ya estaba la única definición del catálogo.
+
+`alembic/env.py` renderiza este tipo como `sa.String(...)` mediante `render_item`: una migración no
+puede importar tipos de la aplicación, porque tiene que seguir aplicándose años después con el
+modelo ya reescrito.
+
+---
+
+## ADR-012 · Todo instante se lee tz-aware (`UTCDateTime`)
+
+**Decisión**: las columnas de fecha-hora usan `UTCDateTime`, que además de declarar `timestamptz`
+convierte a UTC al escribir, rechaza los instantes sin zona y garantiza que lo leído es *aware*.
+
+**Por qué**: la columna era ya `DateTime(timezone=True)` desde la Fase 0, pero SQLite —donde corre
+la suite (ADR-008)— no guarda el offset y devolvía datetimes *naive*. Compararlos con
+`datetime.now(UTC)` lanza `TypeError`, y ese fallo aparecía solo en los tests: exactamente la
+divergencia entre motores que ADR-008 asume no tener. Escribir un instante sin zona se rechaza en
+lugar de asumirle una: en un producto cuyo día depende de la zona del usuario, adivinar es cómo se
+cuela un error de horas que nadie ve hasta que una racha se rompe sola.
+
+---
+
+## ADR-013 · Un hábito archivado no se borra, y solo se archiva estando inactivo
+
+**Decisión**: `Habit` tiene `archivado_en` en lugar de borrarse, y `archivar()` exige que el hábito
+esté fuera de la lista activa.
+
+**Por qué no se borra**: la boleta de 30 días de Fase 2 lee el histórico. Un hábito que desaparece
+hace que ese resumen mienta sobre lo que pasó (DECISIONS.md §4.3).
+
+**Por qué exige estar inactivo**: no es una comodidad de implementación. Si se pudiera archivar un
+hábito activo, archivar sería la puerta trasera del cooldown de 7 días: bastaría archivar el hábito
+difícil a las 23:00 para quitárselo de encima. Hay un test que lo fija.
+
+**Pertenencia a la lista activa**: se modela con `activo_desde` / `inactivo_desde` —fechas locales,
+no instantes— y no con una tabla de histórico de activaciones. Solo se guarda el periodo vigente, y
+eso basta porque el cooldown garantiza que dos periodos distintos están separados por al menos 7
+días, más que cualquier backlog que el worker pueda tener que recuperar.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas) (compañero en Fase 2,
@@ -234,4 +334,9 @@ coins, edad mínima, retención). Técnicas pendientes:
 - **Proveedor de hosting concreto** — se cierra al desplegar en Fase 2.
 - **R2 vs S3** — la decisión de región ya está tomada; el proveedor concreto se confirma al crear el
   bucket de producción.
-- **Dominio y marca "Kaizu"** — bloquea la identidad visual de la Fase 1.
+- **Dominio y marca "Kaizu"** — la Fase 1 se cerró con un sistema visual deliberadamente neutro
+  (tokens en `frontend/src/app/globals.css`): estructura y semánticos de juego, sin personalidad de
+  marca. Cuando la marca se cierre, se cambian esas variables y no los componentes.
+- **OAuth de Google** — pospuesto a Fase 2 (era un *stretch goal* de PROJECT.md). El modelo ya lo
+  admite: `User.password_hash` es nullable a propósito, así que añadirlo no es una migración de
+  datos.

@@ -1,26 +1,82 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/**
+ * Sistema visual mínimo.
+ *
+ * Deliberadamente sobrio: la identidad de marca de Kaizu está sin cerrar (depende del
+ * dominio y del registro de marca, ver DECISIONS.md §9), así que esto define la
+ * estructura —escala de grises, un color de marca, semánticos de juego— y no la
+ * personalidad. Todo son variables: cuando llegue la identidad, se cambian aquí y no en
+ * cada componente.
+ *
+ * Los semánticos de juego (HP, XP, racha) son colores propios y no matices del gris
+ * porque el HUD de Fase 2 tiene que leerse de un vistazo: tres barras del mismo color
+ * obligan a leer las etiquetas.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root {
+  --fondo: #fbfbfa;
+  --superficie: #ffffff;
+  --borde: #e4e4e2;
+  --texto: #1a1a19;
+  --texto-suave: #6b6b68;
+
+  --marca: #1b7f5a;
+  --marca-fuerte: #146245;
+  --marca-suave: #e8f3ee;
+
+  --hp: #f59e0b;
+  --xp: #7c5cff;
+  --racha: #f97316;
+  --peligro: #dc2626;
+  --peligro-suave: #fdeaea;
+  --aviso-suave: #fdf6e3;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --fondo: #101211;
+    --superficie: #181b1a;
+    --borde: #2a2e2c;
+    --texto: #ededec;
+    --texto-suave: #9a9a97;
+
+    --marca: #34a97b;
+    --marca-fuerte: #46c491;
+    --marca-suave: #14251f;
+
+    --peligro: #f87171;
+    --peligro-suave: #2a1717;
+    --aviso-suave: #292013;
   }
 }
 
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-borde: var(--borde);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-marca: var(--marca);
+  --color-marca-fuerte: var(--marca-fuerte);
+  --color-marca-suave: var(--marca-suave);
+  --color-hp: var(--hp);
+  --color-xp: var(--xp);
+  --color-racha: var(--racha);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
+  --color-aviso-suave: var(--aviso-suave);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* Foco visible en todo lo interactivo: navegar con teclado no puede ser adivinar. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
 }

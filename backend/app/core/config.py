@@ -63,6 +63,27 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
+    # --- Registro y contraseñas (Fase 1) ---
+    PASSWORD_MIN_LENGTH: int = 10
+    # Verificar el email no bloquea el acceso en Fase 1: el usuario que acaba de
+    # registrarse tiene que poder elegir sus hábitos sin salir a buscar un correo. En
+    # Fase 2 la subida de evidencia sí lo exigirá, y este flag es el que lo activa.
+    REQUIRE_VERIFIED_EMAIL: bool = False
+    EMAIL_VERIFICATION_TTL_HOURS: int = 24
+    PASSWORD_RESET_TTL_MINUTES: int = 60
+
+    # --- Correo transaccional ---
+    # `console` escribe el correo en el log en lugar de enviarlo: en local el enlace de
+    # verificación se copia de la terminal y no hace falta un proveedor SMTP para
+    # desarrollar el flujo completo.
+    EMAIL_BACKEND: Literal["console", "smtp"] = "console"
+    EMAIL_FROM: str = "Kaizu <no-reply@kaizu.app>"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_STARTTLS: bool = True
+
     # --- CORS ---
     FRONTEND_ORIGIN: str = "http://localhost:3000"
     EXTRA_CORS_ORIGINS: str = ""
@@ -86,6 +107,8 @@ class Settings(BaseSettings):
     MAX_VIDEO_BYTES: int = 50 * 1024 * 1024
     MAX_VIDEO_SECONDS: int = 30
     EVIDENCE_RETENTION_DAYS: int = 90
+
+    MAX_AVATAR_BYTES: int = 2 * 1024 * 1024
 
     # --- Cumplimiento (DECISIONS.md §6.1) ---
     MIN_SIGNUP_AGE: int = 16
