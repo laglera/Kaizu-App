@@ -1,0 +1,109 @@
+/**
+ * Se ejecuta antes de cada navegación.
+ *
+ * Hace dos cosas que ningún otro sitio puede hacer bien:
+ *
+ * 1. **Renueva el access token.** Es el único punto del ciclo de render que puede
+ *    escribir cookies durante una navegación normal: un Server Component no puede. Sin
+ *    esto, la sesión se caería cada 30 minutos aunque el refresh siga vivo 30 días.
+ * 2. **Aparta al usuario de donde no le toca**: sin sesión fuera de la aplicación, y con
+ *    sesión fuera de las pantallas de acceso.
+ *
+ * La comprobación es optimista: mira si hay cookie, no si el token es válido. La
+ * autorización de verdad la hace el backend en cada petición.
+ */
+
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+
+import { COOKIE_ACCESS, COOKIE_REFRESH, opcionesCookie } from "@/lib/session";
+import type { TokenPair } from "@/lib/types";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const RUTAS_PUBLICAS = [
+  "/entrar",
+  "/crear-cuenta",
+  "/recuperar-password",
+  "/restablecer-password",
+  "/verificar-email",
+];
+
+export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const esPublica = RUTAS_PUBLICAS.some((ruta) => pathname.startsWith(ruta));
+
+  let access = request.cookies.get(COOKIE_ACCESS)?.value ?? null;
+  const refresh = request.cookies.get(COOKIE_REFRESH)?.value ?? null;
+  let tokensNuevos: TokenPair | null = null;
+
+  if (!access && refresh) {
+    tokensNuevos = await renovar(refresh);
+    access = tokensNuevos?.access_token ?? null;
+  }
+
+  const respuesta = decidirDestino(request, pathname, esPublica, Boolean(access), Boolean(refresh));
+
+  if (tokensNuevos) {
+    respuesta.cookies.set(COOKIE_ACCESS, tokensNuevos.access_token, {
+      ...opcionesCookie,
+      maxAge: tokensNuevos.expires_in,
+    });
+    respuesta.cookies.set(COOKIE_REFRESH, tokensNuevos.refresh_token, {
+      ...opcionesCookie,
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  } else if (!access && refresh) {
+    // El refresh tampoco vale: se limpia para no reintentarlo en cada navegación.
+    respuesta.cookies.delete(COOKIE_REFRESH);
+  }
+
+  return respuesta;
+}
+
+function decidirDestino(
+  request: NextRequest,
+  pathname: string,
+  esPublica: boolean,
+  haySesion: boolean,
+  hayRefresh: boolean,
+) {
+  if (!haySesion && !esPublica && pathname !== "/") {
+    const destino = new URL("/entrar", request.url);
+    // Se recuerda a dónde iba para devolverlo ahí tras identificarse.
+    if (pathname !== "/dashboard") destino.searchParams.set("volver_a", pathname);
+    return NextResponse.redirect(destino);
+  }
+  // `/verificar-email` se deja pasar con sesión: el enlace del correo puede abrirse en el
+  // mismo navegador donde ya se está dentro.
+  if (haySesion && esPublica && !pathname.startsWith("/verificar-email")) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+  if (pathname === "/") {
+    return NextResponse.redirect(
+      new URL(haySesion || hayRefresh ? "/dashboard" : "/entrar", request.url),
+    );
+  }
+  return NextResponse.next();
+}
+
+async function renovar(refresh: string): Promise<TokenPair | null> {
+  try {
+    const respuesta = await fetch(`${API_URL}/api/v1/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: refresh }),
+      cache: "no-store",
+    });
+    if (!respuesta.ok) return null;
+    return (await respuesta.json()) as TokenPair;
+  } catch {
+    // La API caída no puede traducirse en cerrar la sesión de todo el mundo.
+    return null;
+  }
+}
+
+export const config = {
+  // Se excluyen los estáticos: renovar el token no tiene sentido al pedir un icono.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+};

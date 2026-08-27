@@ -4,7 +4,7 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-08-26 · **Estado del repo**: Fase 0 cerrada — ver
+> **Última revisión**: 2026-08-27 · **Estado del repo**: Fase 1 cerrada — ver
 > [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella.
 
 ---
@@ -300,7 +300,7 @@ integridad que es el diferenciador. Mitigaciones:
 - pytest + factories.
 - Backups con restauración probada.
 
-**Fase 1** — añadir:
+**Fase 1** — añadir: ✅ **hecho**
 - `timezone` en el registro (detectada del navegador, editable).
 - Cooldown de cambio de hábitos.
 - Separación plantilla/instancia en el modelo.
@@ -330,8 +330,24 @@ estaba correctamente pospuesto en PROJECT.md.
 |---|---|---|---|
 | A1 | ¿Sube el compañero a la Fase 2? | Sí (recomendado) / No | **Pendiente** — la de mayor impacto |
 | A2 | Coins en Fase 2 | Economía mínima (recomendado) / fuera del HUD hasta Fase 3 | **Pendiente** |
-| A3 | Edad mínima | 14 (mínimo legal en España) / 16 (recomendado) | **Pendiente** |
+| A3 | Edad mínima | 14 (mínimo legal en España) / 16 (recomendado) | **Cerrada en Fase 1: 16**, validada en el registro contra la fecha de nacimiento. Sigue siendo configurable (`MIN_SIGNUP_AGE`) por si el análisis del público objetivo la mueve |
 | A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Pendiente** — el histórico permanente cambia el modelo de coste y debería ir al premium de Fase 5 |
+
+**Cerradas en la Fase 1** además de A3:
+
+- **Consentimiento de evidencia**: casilla separada de los términos, **no obligatoria** para crear
+  la cuenta y revocable desde el perfil. Impedir el registro a quien no la marca convertiría el
+  consentimiento del art. 9 en una condición del servicio, que es justo lo que la norma no admite.
+  A partir de Fase 2, sin ella no se puede subir evidencia.
+- **Verificación de email**: no bloquea el acceso en Fase 1 —el usuario recién registrado tiene que
+  poder elegir sus hábitos sin salir a buscar un correo—, y sí bloqueará la subida de evidencia en
+  Fase 2. El interruptor ya existe (`REQUIRE_VERIFIED_EMAIL`).
+- **Mínimo de 3 hábitos activos**: se comprueba y se comunica, pero no se impone al desactivar. Con
+  el daño normalizado por número de hábitos ([§2.1](#21-hp)), tener menos no da ventaja mecánica, y
+  retener a alguien dentro de una lista de hábitos que ya no quiere es la clase de fricción que
+  acaba en desinstalación.
+- **OAuth de Google**: pospuesto a Fase 2. Era un *stretch goal* en PROJECT.md y el modelo ya lo
+  admite sin migración de datos.
 
 Heredadas de §9 de PROJECT.md: **monorepo** y **JWT propio** quedaron cerradas en la Fase 0
 ([ADR-001](ARCHITECTURE.md#adr-001--monorepo) y

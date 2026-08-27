@@ -4,13 +4,15 @@ import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.analytics.client import init_analytics, shutdown_analytics
 from app.core.config import settings
+from app.core.errors import KaizuError
 from app.core.logging import setup_logging
-from app.routers import health, meta
+from app.routers import auth, habits, health, meta, users
 
 logger = logging.getLogger(__name__)
 
@@ -40,8 +42,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(KaizuError)
+async def kaizu_error_handler(request: Request, exc: KaizuError) -> JSONResponse:
+    """Traduce los errores de dominio a respuestas.
+
+    El cuerpo lleva `detail` (texto para la persona) y `code` (identificador estable): el
+    frontend compara el código, así que reescribir un mensaje no rompe la interfaz.
+    """
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail, "code": exc.code},
+    )
+
+
 app.include_router(health.router)
 app.include_router(meta.router, prefix=settings.API_V1_PREFIX)
+app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
+app.include_router(users.router, prefix=settings.API_V1_PREFIX)
+app.include_router(habits.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", tags=["meta"])

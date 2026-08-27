@@ -3,6 +3,8 @@
 La Fase 0 deja la primitiva lista; los endpoints de registro/login son Fase 1.
 """
 
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
@@ -56,3 +58,26 @@ def decode_token(token: str, expected_type: TokenType = "access") -> dict[str, A
     if claims.get("type") != expected_type:
         return None
     return claims
+
+
+# --- Tokens opacos (refresh, verificación de email, reset de contraseña) ---
+#
+# No son JWT a propósito: un refresh debe poder revocarse antes de expirar, y un JWT es
+# válido mientras no caduque haga lo que haga el servidor. Estos son cadenas aleatorias
+# cuyo hash se guarda en base de datos, así que revocar es escribir una fila.
+
+TOKEN_BYTES = 32
+
+
+def generate_opaque_token() -> str:
+    return secrets.token_urlsafe(TOKEN_BYTES)
+
+
+def hash_token(token: str) -> str:
+    """SHA-256 en hexadecimal.
+
+    Sin bcrypt aquí, a diferencia de las contraseñas: estos tokens son 256 bits de
+    aleatoriedad, no un secreto elegido por una persona, así que no hay diccionario que
+    los ataque y sí hay una búsqueda por igualdad que debe usar el índice.
+    """
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

@@ -45,3 +45,30 @@ def test_password_over_bcrypt_limit_is_rejected():
 
 def test_verify_tolerates_malformed_hash():
     assert not verify_password("x", "esto-no-es-un-hash")
+
+
+# --- Tokens opacos (Fase 1) ---
+
+
+def test_los_tokens_opacos_no_se_repiten():
+    from app.core.security import generate_opaque_token
+
+    generados = {generate_opaque_token() for _ in range(500)}
+    assert len(generados) == 500
+
+
+def test_el_hash_de_un_token_es_estable_y_no_reversible():
+    from app.core.security import generate_opaque_token, hash_token
+
+    token = generate_opaque_token()
+    assert hash_token(token) == hash_token(token)
+    assert len(hash_token(token)) == 64
+    # Lo que se guarda en base de datos no puede contener el token: un backup filtrado no
+    # puede convertirse en sesiones ajenas.
+    assert token not in hash_token(token)
+
+
+def test_tokens_distintos_dan_hashes_distintos():
+    from app.core.security import hash_token
+
+    assert hash_token("uno") != hash_token("dos")

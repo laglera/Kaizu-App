@@ -16,7 +16,7 @@ setup: ## Instala todo (venv del backend + node_modules) y prepara .env
 	@test -f frontend/.env.local || cp frontend/.env.example frontend/.env.local
 	cd backend && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev]"
 	cd frontend && npm install
-	@echo "Listo. Ahora: make up && make migrate"
+	@echo "Listo. Ahora: make up && make migrate && make seed"
 
 .PHONY: up
 up: ## Levanta Postgres y el almacenamiento local (MinIO)
@@ -32,6 +32,7 @@ reset-db: ## Borra la base de datos y la recrea desde cero
 	$(MAKE) up
 	sleep 5
 	$(MAKE) migrate
+	$(MAKE) seed
 
 .PHONY: stack
 stack: ## Levanta la pila completa en Docker (db, storage, api, worker)
@@ -60,6 +61,10 @@ migrate: ## Aplica las migraciones pendientes
 .PHONY: migration
 migration: ## Autogenera una migración: make migration m="mensaje"
 	cd backend && PATH="$$PWD/.venv/bin:$$PATH" .venv/bin/alembic revision --autogenerate -m "$(m)"
+
+.PHONY: seed
+seed: ## Siembra el catálogo de hábitos predefinidos (idempotente)
+	cd backend && .venv/bin/python -m app.db.seed
 
 .PHONY: downgrade
 downgrade: ## Revierte la última migración
