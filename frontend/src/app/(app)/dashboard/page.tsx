@@ -1,24 +1,26 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
+import { HabitoHoy } from "@/components/HabitoHoy";
 import { Hud } from "@/components/Hud";
-import { Alert, Badge, ButtonLink, Card, EmptyState } from "@/components/ui";
+import { Alert, ButtonLink, Card, EmptyState } from "@/components/ui";
 import { publicApi } from "@/lib/api";
-import { getHabitos, getResumenHabitos, getUsuario } from "@/lib/dal";
-import { DIAS, type Habit } from "@/lib/types";
+import { getDia, getProgreso, getResumenHabitos, getUsuario } from "@/lib/dal";
 
-export const metadata: Metadata = { title: "Panel · Kaizu" };
+export const metadata: Metadata = { title: "Hoy · Kaizu" };
 
 export default async function DashboardPage() {
-  const [usuario, habitos, resumen, reglas] = await Promise.all([
+  const [usuario, dia, progreso, resumen, reglas] = await Promise.all([
     getUsuario(),
-    getHabitos(),
+    getDia(),
+    getProgreso(),
     getResumenHabitos(),
     publicApi.gameRules().catch(() => null),
   ]);
 
-  const activos = habitos.filter((h) => h.activo);
-  const hoy = (new Date().getDay() + 6) % 7; // JS empieza en domingo; aquí el lunes es 0.
-  const paraHoy = activos.filter((h) => h.dias_programados.includes(hoy));
+  const { resumen: hoy, habitos } = dia;
+  const pendientes = habitos.filter((h) => h.log === null);
+  const hechos = habitos.filter((h) => h.log !== null);
 
   return (
     <div className="flex flex-col gap-8">
@@ -27,83 +29,131 @@ export default async function DashboardPage() {
           Hola, {usuario.display_name ?? usuario.username}
         </h1>
         <p className="text-texto-suave mt-1 text-sm">
-          Aquí verás tu día. El registro de evidencia y el marcador llegan en la próxima fase.
+          {new Date(hoy.fecha).toLocaleDateString("es-ES", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+          })}
         </p>
       </header>
 
-      <Hud usuario={usuario} reglas={reglas} />
+      <Hud usuario={usuario} reglas={reglas} progreso={progreso} />
 
       {!usuario.email_verificado ? (
         <Alert tipo="aviso">
-          Tu correo aún no está confirmado. Puedes seguir usando Kaizu, pero para subir evidencia
-          hará falta confirmarlo. Reenvía el enlace desde tu perfil.
+          Tu correo aún no está confirmado. Reenvía el enlace desde tu perfil.
+        </Alert>
+      ) : null}
+
+      {!usuario.consent_evidencia ? (
+        <Alert tipo="aviso">
+          No has dado el consentimiento para subir fotos y vídeos, así que solo puedes registrar
+          hábitos de texto.{" "}
+          <Link href="/perfil" className="underline">
+            Darlo desde el perfil
+          </Link>
+          .
         </Alert>
       ) : null}
 
       {!resumen.cumple_minimo ? (
         <Alert tipo="aviso">
-          Tienes {resumen.activos} de los {resumen.minimo} hábitos que recomendamos para empezar.
-          Cuantos más elijas, más completo será tu día — y fallar uno pesa lo mismo tengas 3 o 5.
+          Tienes {resumen.activos} de los {resumen.minimo} hábitos que recomendamos. Fallar uno pesa
+          lo mismo tengas 3 o 5, así que elegir más solo suma.
         </Alert>
       ) : null}
 
-      <section>
-        <div className="flex items-baseline justify-between">
-          <h2 className="font-medium">Hoy toca</h2>
-          <span className="text-texto-suave text-sm">
-            {paraHoy.length} de {activos.length} hábitos activos
-          </span>
-        </div>
+      <ResumenDelDia hoy={hoy} />
 
-        {paraHoy.length === 0 ? (
+      <section>
+        <h2 className="font-medium">
+          {pendientes.length > 0 ? "Te queda por hacer" : "Todo hecho"}
+        </h2>
+
+        {habitos.length === 0 ? (
           <div className="mt-4">
             <EmptyState
-              titulo={activos.length === 0 ? "Todavía no tienes hábitos" : "Hoy no toca ninguno"}
+              titulo="Hoy no toca ningún hábito"
               descripcion={
-                activos.length === 0
+                resumen.activos === 0
                   ? "Elige entre 3 y 5 hábitos para empezar. Pueden ser del catálogo o tuyos."
                   : "Ninguno de tus hábitos activos está programado para hoy. Descansa."
               }
             >
-              {activos.length === 0 ? (
+              {resumen.activos === 0 ? (
                 <ButtonLink href="/habitos/elegir">Elegir hábitos</ButtonLink>
               ) : null}
             </EmptyState>
           </div>
         ) : (
           <ul className="mt-4 flex flex-col gap-3">
-            {paraHoy.map((habit) => (
-              <HabitoDeHoy key={habit.id} habit={habit} />
+            {pendientes.map((habito) => (
+              <HabitoHoy
+                key={habito.habit_id}
+                habito={habito}
+                puedeSubirEvidencia={usuario.consent_evidencia}
+              />
             ))}
           </ul>
         )}
       </section>
+
+      {hechos.length > 0 ? (
+        <section>
+          <h2 className="font-medium">Ya registrado</h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {hechos.map((habito) => (
+              <HabitoHoy
+                key={habito.habit_id}
+                habito={habito}
+                puedeSubirEvidencia={usuario.consent_evidencia}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
 
-function HabitoDeHoy({ habit }: { habit: Habit }) {
-  const todosLosDias = habit.dias_programados.length === 7;
-  // Un hábito recién añadido está en la lista pero todavía no cuenta: los cambios entran
-  // en vigor mañana (DECISIONS.md §2.4). Decirlo aquí evita que el usuario crea que ya
-  // está sumando y se lleve la sorpresa en el primer cierre de día.
-  const empiezaManana =
-    habit.activo_desde !== null && habit.activo_desde > new Date().toISOString().slice(0, 10);
+/**
+ * Los dos deltas del día.
+ *
+ * Enseñar solo el previsto convierte el panel en un marcador de lo perdido. Enseñar
+ * también el de completar el día lo convierte en la razón para levantarse del sofá, que
+ * es exactamente para lo que sirve esta pantalla.
+ */
+function ResumenDelDia({ hoy }: { hoy: Awaited<ReturnType<typeof getDia>>["resumen"] }) {
+  if (hoy.programados === 0) return null;
+
+  const previsto = Number(hoy.delta_hp_previsto);
+  const completo = Number(hoy.delta_hp_si_completo);
 
   return (
-    <li>
-      <Card className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium">{habit.nombre}</p>
-            {empiezaManana ? <Badge tono="aviso">Empieza mañana</Badge> : null}
-          </div>
-          <p className="text-texto-suave mt-0.5 text-sm">{habit.criterio_exito}</p>
+    <Card className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p className="text-texto-suave text-xs tracking-wide uppercase">Hoy llevas</p>
+        <p className="mt-0.5 font-mono text-lg">
+          {hoy.cumplidos} de {hoy.programados}
+        </p>
+      </div>
+      <div>
+        <p className="text-texto-suave text-xs tracking-wide uppercase">Si el día acabara ahora</p>
+        <p className={`mt-0.5 font-mono text-lg ${previsto < 0 ? "text-peligro" : "text-marca"}`}>
+          {previsto > 0 ? "+" : ""}
+          {previsto} vida
+        </p>
+      </div>
+      {!hoy.dia_completo ? (
+        <div>
+          <p className="text-texto-suave text-xs tracking-wide uppercase">Completándolo</p>
+          <p className="text-marca mt-0.5 font-mono text-lg">+{completo} vida</p>
         </div>
-        <span className="text-texto-suave shrink-0 text-xs">
-          {todosLosDias ? "Todos los días" : habit.dias_programados.map((d) => DIAS[d]).join(" · ")}
-        </span>
-      </Card>
-    </li>
+      ) : (
+        <p className="text-marca-fuerte text-sm">
+          Día completo. El bonus y las monedas llegan al cerrarse la jornada.
+        </p>
+      )}
+    </Card>
   );
 }

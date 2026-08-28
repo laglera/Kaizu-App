@@ -1,0 +1,105 @@
+# Despliegue en Render. Railway y Fly.io se configuran igual de fácil desde su panel: lo
+# que importa es que los tres servicios salen de la misma imagen y se distinguen por el
+# comando (ADR-009). El runbook completo está en DEPLOY.md.
+#
+# `region: frankfurt` no es una preferencia: la base de datos y el bucket tienen que estar
+# en la UE (DECISIONS.md §6.1), y moverlos después con vídeos de usuarios activos dentro
+# es una migración, no un ajuste.
+
+services:
+  - type: web
+    name: kaizu-api
+    runtime: docker
+    repo: https://github.com/tu-usuario/kaizu
+    rootDir: backend
+    region: frankfurt
+    plan: starter
+    healthCheckPath: /health
+    dockerCommand: >-
+      sh -c "alembic upgrade head &&
+             python -m app.db.seed &&
+             uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kaizu-db
+          property: connectionString
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: REQUIRE_VERIFIED_EMAIL
+        value: "true"
+      # El resto —FRONTEND_ORIGIN, STORAGE_*, SMTP_*, SENTRY_DSN, POSTHOG_API_KEY— se
+      # introduce a mano: son secretos y URLs que no pueden vivir en el repositorio.
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: STORAGE_ENDPOINT_URL
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: POSTHOG_API_KEY
+        sync: false
+      - key: ANALYTICS_ENABLED
+        value: "true"
+      - key: EMAIL_BACKEND
+        value: smtp
+      - key: EMAIL_FROM
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+
+  - type: worker
+    name: kaizu-worker
+    runtime: docker
+    repo: https://github.com/tu-usuario/kaizu
+    rootDir: backend
+    region: frankfurt
+    plan: starter
+    # Exactamente una instancia. El scheduler no coordina entre procesos: con dos, cada
+    # job se ejecutaría dos veces. La idempotencia de `scheduler_run` impediría el daño
+    # doble, pero es la última barrera y no la primera.
+    numInstances: 1
+    dockerCommand: python -m app.worker.scheduler
+    envVars:
+      - key: ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kaizu-db
+          property: connectionString
+      # El worker firma URLs y borra objetos en la purga: necesita las mismas credenciales
+      # de almacenamiento que la API.
+      - key: STORAGE_ENDPOINT_URL
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: STORAGE_SECRET_ACCESS_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: ANALYTICS_ENABLED
+        value: "true"
+      - key: POSTHOG_API_KEY
+        sync: false
+
+databases:
+  - name: kaizu-db
+    databaseName: kaizu
+    user: kaizu
+    region: frankfurt
+    plan: basic-256mb

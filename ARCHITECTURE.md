@@ -4,7 +4,7 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 1 cerrada · **Última revisión**: 2026-08-27
+> **Estado**: Fase 2 cerrada (MVP) · **Última revisión**: 2026-08-28
 
 ---
 
@@ -35,11 +35,13 @@ El worker escribe en la misma base de datos que la API pero es un proceso aparte
 ```
 Kaizu-App/
 ├── backend/          FastAPI, SQLModel, Alembic, worker
-│   ├── app/core/     configuración, logging, seguridad, tiempo local, balance
+│   ├── app/core/     configuración, logging, seguridad, tiempo local, balance,
+│   │                 aritmética del juego (`scoring`) y tratamiento de media (`media`)
 │   ├── app/models/   tablas
 │   ├── app/api/      dependencias de FastAPI (usuario autenticado / verificado)
 │   ├── app/routers/  endpoints
-│   ├── app/services/ lógica de negocio: identidad, perfil, hábitos (HP/XP/racha en Fase 2)
+│   ├── app/services/ lógica de negocio: identidad, perfil, hábitos, registro diario,
+│   │                 cierre de día, compañero, moderación, boleta, export, retención
 │   ├── app/storage/  evidencia en S3/R2
 │   ├── app/analytics/eventos de producto
 │   ├── app/worker/   scheduler y jobs
@@ -326,17 +328,172 @@ días, más que cualquier backlog que el worker pueda tener que recuperar.
 
 ---
 
+## ADR-014 · La aritmética del juego vive en un módulo puro
+
+**Decisión**: `app/core/scoring.py` contiene todo el cálculo de HP, XP, nivel y racha como
+funciones puras: reciben números y devuelven números, sin sesión, sin reloj y sin modelos.
+`app/core/game.py` guarda las constantes; ningún otro módulo repite una cifra de balance.
+
+**Por qué**: es la lógica que decide cuánto duele fallar, la que más caro sale equivocar y
+la única del sistema que se puede probar exhaustivamente sin levantar nada. La tabla de
+balance de DECISIONS.md §2.1 se comprueba entera en `tests/test_scoring.py`, incluida la
+promesa de que **cumplir dos de cada tres no sangra** —que es la frase del onboarding— y
+que el nivel 50 cuesta 26.950 XP.
+
+**Consecuencia práctica**: recalibrar el balance es cambiar `game.py` y ver qué tests se
+rompen. Si un cambio de cifras no rompe ningún test, es que esa cifra no significaba nada.
+
+**El HP es `Decimal`, no `float`**: el daño por hábito es `20 / n`, y con 3 hábitos son
+6,666… En coma flotante ese resto se acumula día tras día sobre el mismo saldo; hay un test
+que recorre 30 días y exige que el saldo vuelva exactamente a 100,00.
+
+---
+
+## ADR-015 · La evidencia se sube a través de la API, no directa al bucket
+
+**Decisión**: el fichero viaja navegador → servidor de Next → API → bucket. Se descarta la
+subida directa con URL firmada de escritura que la Fase 0 dejaba apuntada.
+
+**Por qué**: hay tres cosas que solo se pueden hacer con el fichero delante, y las tres
+tienen que ocurrir **antes** de guardarlo:
+
+1. **El pHash** (DECISIONS.md §4.4). La detección de fotos reutilizadas es de Fase 3, pero
+   la huella se calcula ahora porque la evidencia se borra a los 90 días: cuando la función
+   llegue, no habría histórico contra el que comparar. Es el dato que no se puede
+   retrofittear.
+2. **Borrar el EXIF.** El móvil escribe las coordenadas GPS en la foto. Guardar la
+   ubicación exacta del gimnasio o de la casa de alguien junto a una evidencia que su
+   compañero puede ver es un dato que nadie ha pedido publicar. `normalizar_foto()`
+   reencodea a JPEG, lo que borra los metadatos y de paso comprime.
+3. **La duración del vídeo.** El límite de 30 s de §6.2 no se puede comprobar por tamaño:
+   un vídeo de dos minutos a baja calidad pesa menos que uno de diez segundos en 4K.
+   `duracion_mp4()` lee la caja `mvhd` recorriendo solo las cajas de primer nivel, en lugar
+   de meter `ffmpeg` en la imagen de la API para leer un número.
+
+**Coste asumido**: el cuerpo de la petición pasa por el proceso web, con el límite de vídeo
+(50 MB) como techo. Es asumible en el MVP y tiene salida conocida: cuando el volumen lo
+pida, la subida se vuelve directa y el pHash pasa a una cola que lee el objeto ya subido.
+El esquema no cambia.
+
+---
+
+## ADR-016 · Un día se cierra una vez y no se reabre
+
+**Decisión**: `services/dayclose.py` aplica HP, racha, bonus, monedas y bloqueo en un solo
+commit junto a la fila de `DayClose`. Ni la moderación posterior, ni editar un hábito, ni
+archivarlo reabren un día ya cerrado.
+
+**Por qué no se reabre**: la racha y el nivel dependen de la *secuencia* de días. Recalcular
+el martes obliga a recalcular en cascada todo lo posterior, y un usuario al que se le mueve
+el nivel una semana después no entiende qué ha pasado. Cuando se rechaza una evidencia se
+revierte su XP y se avisa al autor; el HP y la racha de aquel día quedan como quedaron.
+
+**Doble idempotencia**: la clave `(job_name, run_key)` de `scheduler_run` y el índice único
+`(user_id, fecha_local)` de `day_close`. Con una bastaría en teoría; con dos, un fallo a
+mitad de transacción tampoco produce daño doble al reintentarse.
+
+**La ventana de recuperación está acotada** a 30 días (`MAX_DAY_CLOSE_BACKLOG_DAYS`). Quien
+lleva dos meses sin aparecer está bloqueado desde el quinto día: seguir restando no cambia
+su estado y sí obliga al worker a recorrer sesenta días por usuario. Los días fuera de la
+ventana **no se cierran**, y la boleta los presenta como lo que son —días sin datos—, no
+como días fallados.
+
+**El bloqueo no cierra el camino de salida.** `UnblockedUser` no guarda el registro de
+hábitos, y es deliberado: la salida del bloqueo es completar un día entero (DECISIONS.md
+§2.1). Lo que sí se cierra es lo accesorio —tienda, modo descanso, invitaciones de
+compañero—. Perder el acceso a lo accesorio es lo que hace que el bloqueo se note; perderlo
+a lo esencial es lo que hace que la app se desinstale.
+
+---
+
+## ADR-017 · Moderación: el pHash se implementa, el clasificador se deja enchufado
+
+**Decisión**: la detección de evidencia reutilizada funciona (dHash de 64 bits, distancia
+de Hamming ≤ 10 contra el propio histórico). La clasificación de contenido explícito queda
+como una función con backend `noop` y su punto de conexión escrito
+(`MODERATION_BACKEND`).
+
+**Por qué esa división**: los tres proveedores que DECISIONS.md §6.3 propone —Rekognition,
+Cloudflare Images, Hive— son de pago por volumen, ninguno se puede probar sin cuenta
+contratada, y elegir mal significa reescribir la integración. Lo que sí es irreversible es
+guardar la huella desde el primer día, y eso está hecho.
+
+**Por qué dHash y no SHA-256**: la pregunta no es "¿es el mismo archivo?" sino "¿es la
+misma foto?". Recomprimir un JPEG cambia todos los bytes y no cambia la imagen: un hash
+criptográfico no detectaría la reutilización más obvia, que es volver a subir la misma foto
+desde la galería.
+
+**Se compara solo contra el histórico del propio usuario.** Dos personas fotografiando la
+misma portada de libro no están haciendo trampa, y comparar contra la tabla entera haría
+que el coste de cada subida creciera con el número de usuarios registrados.
+
+**La evidencia en revisión sigue contando para el día.** La cola existe para proteger a los
+demás de la evidencia falsa, no para castigar por adelantado al que da un falso positivo —y
+la foto legítima repetida del mismo rincón del gimnasio entra en esa cola con toda
+naturalidad.
+
+---
+
+## ADR-018 · El permiso de moderación se concede desde la base de datos
+
+**Decisión**: `User.es_admin` es un booleano que se activa con
+`python -m app.db.grant_admin <email>` (o `make admin email=…`). No hay endpoint que lo
+otorgue.
+
+**Por qué un booleano y no roles**: en el MVP hay una sola capacidad extra —entrar en la
+cola de moderación— y un sistema de permisos con un solo permiso es andamiaje.
+
+**Por qué sin endpoint**: un endpoint que otorga administradores es una superficie que se
+puede llamar por error o forzar. El coste de no tenerlo es ejecutar un script las dos veces
+al año que haga falta.
+
+**La suspensión por moderación es distinta del bloqueo por HP 0**: aquel se resuelve solo,
+cumpliendo un día; esta la levanta otra persona. Suspender revoca además todas las
+sesiones, o no surtiría efecto hasta que caducara el access token.
+
+---
+
+## ADR-019 · La descarga de datos pasa por un Route Handler de Next
+
+**Decisión**: `frontend/src/app/api/export/[fichero]/route.ts` —el único Route Handler de
+la aplicación— añade la cabecera de autorización y retransmite la respuesta de la API.
+
+**Por qué existe una excepción a "todo por Server Actions"**: una descarga la inicia el
+navegador siguiendo un enlace, y el navegador no tiene el token —vive en una cookie
+`httpOnly` que solo el servidor lee (ADR-010)—. Una Server Action puede devolver datos pero
+no una respuesta con `Content-Disposition` que el navegador guarde como fichero.
+
+**La lista de ficheros es cerrada.** Sin ella, el segmento de ruta se concatenaría a la URL
+de la API y este endpoint sería un proxy autenticado a cualquier ruta del backend.
+
+**El CSV lleva BOM.** Sin él, Excel en Windows abre un CSV UTF-8 y muestra "hábitos" como
+"hÃ¡bitos" — la mitad de los usuarios de una app en español.
+
+
+---
+
 ## Decisiones que siguen abiertas
 
-Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas) (compañero en Fase 2,
-coins, edad mínima, retención). Técnicas pendientes:
+Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
+pendientes tras la Fase 2:
 
-- **Proveedor de hosting concreto** — se cierra al desplegar en Fase 2.
+- **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
+  `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
+  ejecutar.
 - **R2 vs S3** — la decisión de región ya está tomada; el proveedor concreto se confirma al crear el
   bucket de producción.
-- **Dominio y marca "Kaizu"** — la Fase 1 se cerró con un sistema visual deliberadamente neutro
+- **Proveedor de clasificación de contenido** — el punto de conexión está escrito
+  ([ADR-017](#adr-017--moderación-el-phash-se-implementa-el-clasificador-se-deja-enchufado));
+  falta elegir entre Rekognition, Cloudflare Images y Hive, que es una decisión de coste.
+- **Dominio y marca "Kaizu"** — el sistema visual sigue siendo deliberadamente neutro
   (tokens en `frontend/src/app/globals.css`): estructura y semánticos de juego, sin personalidad de
   marca. Cuando la marca se cierre, se cambian esas variables y no los componentes.
-- **OAuth de Google** — pospuesto a Fase 2 (era un *stretch goal* de PROJECT.md). El modelo ya lo
-  admite: `User.password_hash` es nullable a propósito, así que añadirlo no es una migración de
-  datos.
+- **OAuth de Google** — sigue pospuesto, ahora a Fase 3. No estaba en las tareas de la Fase 2 y no se
+  puede probar sin credenciales de Google. El modelo lo admite sin migración de datos:
+  `User.password_hash` es nullable a propósito.
+- **Subida directa al bucket** — descartada en Fase 2 por los tres motivos de
+  [ADR-015](#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket). Se revisa cuando
+  el volumen de vídeo haga notar el paso por el proceso web.
+- **Transcodificación de vídeo** — §6.2 la pide y no está: exige `ffmpeg` en la imagen y una cola de
+  trabajo. Lo que sí se hace es rechazar el vídeo que se pasa de duración, que es lo que protege el
+  coste. Va con la migración a Celery de Fase 3.

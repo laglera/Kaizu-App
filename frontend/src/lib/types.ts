@@ -42,7 +42,9 @@ export type UserMe = UserPublic & {
   hp_max: number;
   racha_maxima: number;
   coins: number;
+  escudos_racha: number;
   estado_cuenta: AccountStatus;
+  es_admin: boolean;
   consent_evidencia: boolean;
   creado_en: string;
 };
@@ -110,6 +112,18 @@ export type GameRules = {
   min_active_habits: number;
   max_active_habits: number;
   habit_change_cooldown_days: number;
+  xp_level_base: number;
+  xp_level_step: number;
+  streak_bonus_per_week: number;
+  streak_bonus_cap: number;
+  difficulty_multipliers: Record<Difficulty, number>;
+  coins_perfect_day: number;
+  coins_level_up: number;
+  streak_shield_cost: number;
+  max_streak_shields: number;
+  rest_days_per_year: number;
+  rest_mode_notice_hours: number;
+  hp_low_threshold: number;
   leagues: League[];
 };
 
@@ -139,3 +153,223 @@ export const EVIDENCIAS: Record<EvidenceType, string> = {
 };
 
 export const DIAS = ["L", "M", "X", "J", "V", "S", "D"] as const;
+
+// --- Fase 2: el núcleo del juego ---
+
+export type LogStatus = "aprobado" | "en_revision" | "rechazado";
+export type ModerationFlag = "ninguna" | "duplicada" | "contenido" | "reportada";
+export type ReportReason = "contenido_inapropiado" | "no_demuestra_habito" | "reutilizada" | "otro";
+export type BuddyStatus = "pendiente" | "aceptada" | "terminada";
+
+export type HabitLog = {
+  id: number;
+  habit_id: number;
+  fecha_local: string;
+  registrado_en: string;
+  tipo_evidencia: EvidenceType;
+  estado: LogStatus;
+  motivo_revision: ModerationFlag;
+  evidencia_texto: string | null;
+  /** URL firmada, viva unos minutos. No se cachea ni se guarda. */
+  evidencia_url: string | null;
+  evidencia_purgada: boolean;
+  valor_metrica: string | null;
+  nota: string | null;
+  xp_otorgado: number;
+  aplausos: number;
+  he_aplaudido: boolean;
+};
+
+export type HabitoDelDia = {
+  habit_id: number;
+  nombre: string;
+  criterio_exito: string;
+  tipo_evidencia: EvidenceType;
+  dificultad: Difficulty;
+  metrica_nombre: string | null;
+  metrica_unidad: string | null;
+  log: HabitLog | null;
+};
+
+export type ResumenHoy = {
+  fecha: string;
+  programados: number;
+  cumplidos: number;
+  pendientes: number;
+  dia_completo: boolean;
+  delta_hp_previsto: string;
+  delta_hp_si_completo: string;
+};
+
+export type Dia = { resumen: ResumenHoy; habitos: HabitoDelDia[] };
+
+export type PuntoDiario = {
+  fecha: string;
+  programados: number;
+  cumplidos: number;
+  hp: string;
+  racha: number;
+  en_descanso: boolean;
+};
+
+export type MetricaHabito = {
+  habit_id: number;
+  nombre: string;
+  dificultad: Difficulty;
+  programados: number;
+  cumplidos: number;
+  porcentaje: number;
+  metrica_nombre: string | null;
+  metrica_unidad: string | null;
+  metrica_total: string | null;
+  metrica_media: string | null;
+};
+
+export type Boleta = {
+  desde: string;
+  hasta: string;
+  dias_con_datos: number;
+  dias_perfectos: number;
+  dias_cumplidos: number;
+  habitos_programados: number;
+  habitos_cumplidos: number;
+  cumplimiento: number;
+  xp_ganado: number;
+  nivel: number;
+  liga: string;
+  racha_actual: number;
+  racha_maxima: number;
+  hp_actual: string;
+  hp_max: number;
+  evidencias: number;
+  serie: PuntoDiario[];
+  por_habito: MetricaHabito[];
+};
+
+export type ProgresoNivel = {
+  nivel: number;
+  liga: string;
+  xp_total: number;
+  xp_del_nivel: number;
+  xp_para_siguiente: number;
+};
+
+export type BuddyEstado = {
+  estado: BuddyStatus | null;
+  companero: UserPublic | null;
+  desde: string | null;
+  invitacion_pendiente: { creada_en: string; expira_en: string } | null;
+};
+
+export type Invitacion = { codigo: string; enlace: string; expira_en: string };
+
+export type InvitacionPreview = { solicitante: UserPublic; expira_en: string };
+
+export type DiaDelCompanero = {
+  companero: UserPublic;
+  fecha: string;
+  hp_actual: string;
+  hp_max: number;
+  habitos: HabitoDelDia[];
+};
+
+export type NotificationType =
+  | "habito_pendiente"
+  | "dia_cerrado"
+  | "nivel_subido"
+  | "hp_bajo"
+  | "cuenta_bloqueada"
+  | "cuenta_desbloqueada"
+  | "racha_rota"
+  | "escudo_usado"
+  | "evidencia_rechazada"
+  | "buddy_invitacion"
+  | "buddy_aceptado"
+  | "buddy_dia_completo"
+  | "buddy_reaccion";
+
+export type Notificacion = {
+  id: number;
+  tipo: NotificationType;
+  titulo: string;
+  cuerpo: string;
+  payload: Record<string, unknown> | null;
+  creada_en: string;
+  leida: boolean;
+};
+
+export type Notificaciones = { no_leidas: number; items: Notificacion[] };
+
+export type PeriodoDescanso = {
+  id: number;
+  desde: string;
+  hasta: string;
+  dias: number;
+  cancelado: boolean;
+};
+
+export type SaldoDescanso = {
+  disponibles: number;
+  usados: number;
+  total_anual: number;
+  primer_dia_solicitable: string;
+  periodos: PeriodoDescanso[];
+};
+
+export type Articulo = {
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  precio: number;
+  en_posesion: number;
+  maximo: number;
+  asequible: boolean;
+  motivo_no_disponible: string | null;
+};
+
+export type Reporte = {
+  id: number;
+  habit_log_id: number;
+  motivo: ReportReason;
+  comentario: string | null;
+  estado: string;
+  creado_en: string;
+};
+
+export type EnCola = {
+  log_id: number;
+  usuario: string;
+  habito: string;
+  criterio_exito: string;
+  fecha_local: string;
+  registrado_en: string;
+  tipo_evidencia: EvidenceType;
+  estado: LogStatus;
+  motivo_revision: ModerationFlag;
+  evidencia_url: string | null;
+  evidencia_texto: string | null;
+  nota: string | null;
+  reportes: Reporte[];
+};
+
+export type ColaModeracion = { pendientes: number; items: EnCola[] };
+
+export const MOTIVOS_REVISION: Record<ModerationFlag, string> = {
+  ninguna: "",
+  duplicada: "La misma foto ya se usó antes",
+  contenido: "Marcada por el filtro de contenido",
+  reportada: "Alguien la ha reportado",
+};
+
+export const MOTIVOS_REPORTE: Record<ReportReason, string> = {
+  contenido_inapropiado: "Contenido inapropiado",
+  no_demuestra_habito: "No demuestra el hábito",
+  reutilizada: "Foto reutilizada",
+  otro: "Otro motivo",
+};
+
+export const ESTADOS_LOG: Record<LogStatus, string> = {
+  aprobado: "Registrado",
+  en_revision: "En revisión",
+  rechazado: "Retirada",
+};

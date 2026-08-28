@@ -66,6 +66,10 @@ migration: ## Autogenera una migración: make migration m="mensaje"
 seed: ## Siembra el catálogo de hábitos predefinidos (idempotente)
 	cd backend && .venv/bin/python -m app.db.seed
 
+.PHONY: admin
+admin: ## Concede moderación a una cuenta: make admin email=persona@ejemplo.es
+	cd backend && .venv/bin/python -m app.db.grant_admin "$(email)"
+
 .PHONY: downgrade
 downgrade: ## Revierte la última migración
 	cd backend && .venv/bin/alembic downgrade -1

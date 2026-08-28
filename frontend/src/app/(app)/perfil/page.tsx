@@ -7,7 +7,7 @@ import {
   ProfileForm,
   VerificationCard,
 } from "@/components/forms/ProfileForms";
-import { Card } from "@/components/ui";
+import { ButtonLink, Card } from "@/components/ui";
 import { publicApi } from "@/lib/api";
 import { getUsuario } from "@/lib/dal";
 
@@ -41,9 +41,35 @@ export default async function PerfilPage() {
       <Card>
         <h2 className="font-medium">Tus datos</h2>
         <p className="text-texto-suave mt-2 text-sm">
-          Todo tu progreso será exportable. La descarga en CSV y JSON llega con el resto del
-          registro diario, en la próxima fase.
+          Todo tu progreso es tuyo y se descarga entero: hábitos, registros, cierres de día y
+          descansos. El JSON lo lleva todo; los CSV son los que abre una hoja de cálculo.
         </p>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          <a className="text-marca underline" href="/api/export/datos.json">
+            Descargar JSON
+          </a>
+          <a className="text-marca underline" href="/api/export/registros.csv">
+            Registros (CSV)
+          </a>
+          <a className="text-marca underline" href="/api/export/dias.csv">
+            Días (CSV)
+          </a>
+        </div>
+        <p className="text-texto-suave mt-3 text-xs">
+          Las fotos y vídeos no van dentro del fichero: se borran a los 90 días y hasta entonces los
+          tienes en la pantalla de cada día.
+        </p>
+      </Card>
+
+      <Card>
+        <h2 className="font-medium">Tienda y modo descanso</h2>
+        <p className="text-texto-suave mt-2 text-sm">
+          Gasta tus monedas en escudos de racha y programa los días en los que la vida y la racha se
+          congelan.
+        </p>
+        <ButtonLink href="/tienda" variante="secundario" className="mt-3">
+          Abrir
+        </ButtonLink>
       </Card>
 
       <DeleteAccountForm />

@@ -61,6 +61,10 @@ class User(SQLModel, table=True):
     racha_actual: int = Field(default=0, ge=0)
     racha_maxima: int = Field(default=0, ge=0)
     coins: int = Field(default=0, ge=0)
+    # Escudos de racha comprados en la tienda (DECISIONS.md §2.5). Cada uno absorbe un día
+    # fallado sin romper la racha. Es un contador y no filas: no hay nada que distinga un
+    # escudo de otro, y el histórico de compras no cambia ninguna decisión del juego.
+    escudos_racha: int = Field(default=0, ge=0)
 
     estado_cuenta: AccountStatus = Field(
         default=AccountStatus.ACTIVA,
@@ -70,6 +74,18 @@ class User(SQLModel, table=True):
     # Qué día local cerró el worker por última vez para este usuario: es lo que le permite
     # saber qué días le faltan tras una caída, en vez de asumir que solo falta el de ayer.
     fecha_ultimo_cierre: date | None = Field(default=None, sa_column=Column(Date))
+
+    # --- Moderación (DECISIONS.md §6.3) ---
+    # Un booleano y no una tabla de roles: en el MVP solo hay una capacidad extra —entrar
+    # en la cola de moderación— y un sistema de permisos con un solo permiso es andamiaje.
+    # Se concede desde la base de datos (`python -m app.db.grant_admin <email>`), nunca
+    # desde la API: un endpoint que otorga administradores es un endpoint que se puede
+    # llamar por error.
+    es_admin: bool = Field(default=False, index=True)
+    # Suspensión por moderación, distinta del bloqueo por HP 0: aquella se resuelve
+    # cumpliendo un día, esta no se resuelve sola.
+    suspendido_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
+    motivo_suspension: str | None = Field(default=None, max_length=280)
 
     # --- Cumplimiento (DECISIONS.md §6.1) ---
     email_verificado_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
@@ -98,3 +114,7 @@ class User(SQLModel, table=True):
     @property
     def email_verificado(self) -> bool:
         return self.email_verificado_en is not None
+
+    @property
+    def suspendido(self) -> bool:
+        return self.suspendido_en is not None

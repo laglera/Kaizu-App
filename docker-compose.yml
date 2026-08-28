@@ -27,6 +27,13 @@ services:
     environment:
       MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY_ID:-kaizu-dev}
       MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_ACCESS_KEY:-kaizu-dev-secret}
+      # Clave de cifrado en reposo para desarrollo. Sin ella, MinIO responde
+      # `NotImplemented` a cualquier PutObject con `ServerSideEncryption`, y como el
+      # código cifra siempre (ADR-007) la subida de evidencia y de avatar fallaría solo
+      # en local — el peor sitio para que un fallo aparezca es aquel donde no aparece.
+      # La clave es fija y pública a propósito: cifra datos de juguete en un contenedor
+      # que se borra con `make down`.
+      MINIO_KMS_SECRET_KEY: kaizu-dev-key:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
     ports:
       - "9000:9000"
       - "9001:9001"

@@ -12,7 +12,20 @@ from app.analytics.client import init_analytics, shutdown_analytics
 from app.core.config import settings
 from app.core.errors import KaizuError
 from app.core.logging import setup_logging
-from app.routers import auth, habits, health, meta, users
+from app.observability import init_sentry
+from app.routers import (
+    account,
+    admin,
+    auth,
+    buddy,
+    habits,
+    health,
+    logs,
+    meta,
+    notifications,
+    progress,
+    users,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +33,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     setup_logging()
+    init_sentry()
     init_analytics()
     logger.info("API arrancada", extra={"env": settings.ENV})
     yield
@@ -61,6 +75,12 @@ app.include_router(meta.router, prefix=settings.API_V1_PREFIX)
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(users.router, prefix=settings.API_V1_PREFIX)
 app.include_router(habits.router, prefix=settings.API_V1_PREFIX)
+app.include_router(logs.router, prefix=settings.API_V1_PREFIX)
+app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
+app.include_router(account.router, prefix=settings.API_V1_PREFIX)
+app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)
+app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
+app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", tags=["meta"])

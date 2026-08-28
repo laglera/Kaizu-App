@@ -31,6 +31,19 @@ class GameRulesResponse(BaseModel):
     min_active_habits: int
     max_active_habits: int
     habit_change_cooldown_days: int
+    # Fase 2: el frontend las necesita para explicar la mecánica sin duplicar las cifras.
+    xp_level_base: int
+    xp_level_step: int
+    streak_bonus_per_week: float
+    streak_bonus_cap: float
+    difficulty_multipliers: dict[str, float]
+    coins_perfect_day: int
+    coins_level_up: int
+    streak_shield_cost: int
+    max_streak_shields: int
+    rest_days_per_year: int
+    rest_mode_notice_hours: int
+    hp_low_threshold: int
     leagues: list[League]
 
 

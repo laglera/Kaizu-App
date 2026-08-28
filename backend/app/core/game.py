@@ -51,3 +51,18 @@ COST_STREAK_SHIELD: Final[int] = 500
 # --- Modo descanso (§2.6) ---
 REST_DAYS_PER_YEAR: Final[int] = 7
 REST_MODE_NOTICE_HOURS: Final[int] = 24
+
+# --- Cierre de día (§2.1, §2.3) ---
+# Cuántos días de retraso recupera el worker como máximo en una sola pasada. Más allá de
+# esa ventana los días se cierran sin efecto: quien lleva un mes sin aparecer ya está
+# bloqueado desde el quinto día (HP llega a 0 con −20/día), así que seguir restando no
+# cambia su estado y sí obliga al worker a recorrer cientos de días por usuario.
+MAX_DAY_CLOSE_BACKLOG_DAYS: Final[int] = 30
+
+# Umbral de aviso de HP bajo: por debajo de esto se notifica al usuario.
+HP_LOW_THRESHOLD: Final[int] = 30
+
+# --- Detección de evidencia reutilizada (DECISIONS.md §4.4) ---
+# Distancia de Hamming máxima entre dos pHash para considerarlos la misma imagen. 64 bits
+# de hash: 0 es idéntica, ≤10 tolera recortes y recompresiones sin marcar fotos distintas.
+PHASH_DUPLICATE_DISTANCE: Final[int] = 10

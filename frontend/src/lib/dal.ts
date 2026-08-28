@@ -16,7 +16,21 @@ import { cache } from "react";
 
 import { ApiError, PREFIJO, apiFetch } from "./api";
 import { getAccessToken } from "./session";
-import type { ActiveHabitsSummary, Habit, HabitTemplate, UserMe } from "./types";
+import type {
+  ActiveHabitsSummary,
+  Boleta,
+  BuddyEstado,
+  ColaModeracion,
+  Dia,
+  DiaDelCompanero,
+  Habit,
+  HabitTemplate,
+  Notificaciones,
+  ProgresoNivel,
+  SaldoDescanso,
+  Articulo,
+  UserMe,
+} from "./types";
 
 async function conSesion<T>(path: string, opciones: Parameters<typeof apiFetch>[1] = {}) {
   const token = await getAccessToken();
@@ -47,4 +61,64 @@ export const getResumenHabitos = cache(async (): Promise<ActiveHabitsSummary> =>
 
 export const getCatalogo = cache(async (): Promise<HabitTemplate[]> => {
   return conSesion<HabitTemplate[]>(`${PREFIJO}/habit-templates`);
+});
+
+// --- Fase 2 ---
+
+export const getDia = cache(async (): Promise<Dia> => {
+  return conSesion<Dia>(`${PREFIJO}/dia`);
+});
+
+export const getProgreso = cache(async (): Promise<ProgresoNivel> => {
+  return conSesion<ProgresoNivel>(`${PREFIJO}/progreso`);
+});
+
+export const getBoleta = cache(async (dias = 30): Promise<Boleta> => {
+  return conSesion<Boleta>(`${PREFIJO}/boleta?dias=${dias}`);
+});
+
+export const getNotificaciones = cache(async (): Promise<Notificaciones> => {
+  return conSesion<Notificaciones>(`${PREFIJO}/notificaciones`);
+});
+
+export const getBuddy = cache(async (): Promise<BuddyEstado> => {
+  return conSesion<BuddyEstado>(`${PREFIJO}/buddy`);
+});
+
+/**
+ * El día del compañero. Devuelve `null` en lugar de propagar cuando no hay pareja: para
+ * la pantalla, "aún no tienes compañero" es un estado normal y no un error.
+ */
+export const getDiaDelCompanero = cache(async (): Promise<DiaDelCompanero | null> => {
+  try {
+    return await conSesion<DiaDelCompanero>(`${PREFIJO}/buddy/dia`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+});
+
+/**
+ * La tienda y el descanso exigen cuenta desbloqueada. Un 403 aquí no es un fallo: es que
+ * la cuenta está a 0 de vida, y la pantalla lo cuenta con su propio mensaje.
+ */
+async function siNoEstaBloqueado<T>(path: string): Promise<T | null> {
+  try {
+    return await conSesion<T>(path);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403) return null;
+    throw error;
+  }
+}
+
+export const getDescanso = cache(async (): Promise<SaldoDescanso | null> => {
+  return siNoEstaBloqueado<SaldoDescanso>(`${PREFIJO}/descanso`);
+});
+
+export const getTienda = cache(async (): Promise<Articulo[] | null> => {
+  return siNoEstaBloqueado<Articulo[]>(`${PREFIJO}/tienda`);
+});
+
+export const getColaModeracion = cache(async (): Promise<ColaModeracion> => {
+  return conSesion<ColaModeracion>(`${PREFIJO}/admin/cola`);
 });
