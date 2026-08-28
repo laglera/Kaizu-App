@@ -73,3 +73,52 @@ def auth_client_fixture(client, user):
 
     client.headers["Authorization"] = f"Bearer {create_token(str(user.id), 'access')}"
     return client
+
+
+@pytest.fixture(name="bucket", autouse=True)
+def bucket_fixture(monkeypatch):
+    """Bucket en memoria.
+
+    Los tests no hablan con S3 ni con MinIO: subir un objeto de verdad haría que la suite
+    dependiera de un servicio levantado, que es justo lo que ADR-008 evita. Lo que sí se
+    comprueba es el contrato —qué clave se guarda, que el objeto se borra cuando toca— y
+    para eso basta con un diccionario.
+    """
+    from app.storage import client as storage
+
+    objetos: dict[str, bytes] = {}
+
+    def _subir(key, data, content_type):
+        objetos[key] = data
+        return key
+
+    monkeypatch.setattr(storage, "upload_bytes", _subir)
+    monkeypatch.setattr(
+        storage, "signed_url", lambda key, ttl_seconds=None: f"https://firmada/{key}"
+    )
+    monkeypatch.setattr(storage, "delete_object", lambda key: objetos.pop(key, None))
+    monkeypatch.setattr(storage, "delete_prefix", lambda prefix: 0)
+    return objetos
+
+
+@pytest.fixture(name="foto")
+def foto_fixture():
+    """Un JPEG real y pequeño. Lo genera Pillow porque el pHash y la normalización tienen
+    que decodificarlo de verdad: unos bytes inventados no ejercitarían nada."""
+
+    def _hacer(color: tuple[int, int, int] = (200, 30, 30), tamano: tuple[int, int] = (64, 48)):
+        import io
+
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        imagen = Image.new("RGB", tamano, color)
+        # Un degradado: una imagen de color plano da un dHash de ceros y dos fotos
+        # cualesquiera parecerían la misma.
+        for x in range(tamano[0]):
+            for y in range(tamano[1]):
+                imagen.putpixel((x, y), ((color[0] + x * 3) % 256, color[1], (color[2] + y) % 256))
+        imagen.save(buffer, format="JPEG")
+        return buffer.getvalue()
+
+    return _hacer

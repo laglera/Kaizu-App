@@ -1,0 +1,211 @@
+# DEPLOY.md — poner Kaizu en producción
+
+> Runbook del primer despliegue del MVP (PROJECT.md Fase 2, tarea 11). Está escrito para
+> ejecutarse de arriba abajo una vez; después, los despliegues son `git push`.
+>
+> **Lo que este documento no puede hacer por ti**: crear cuentas, contratar servicios,
+> firmar el DPA y registrar el dominio. Todo lo demás —imágenes, comandos, variables,
+> comprobaciones— está aquí.
+
+---
+
+## 0. Antes de empezar: lo que hay que tener contratado
+
+| Pieza | Servicio | Por qué ese |
+|---|---|---|
+| Frontend | Vercel | Next.js sin configuración; el plan gratuito cubre el MVP |
+| API + worker + base de datos | Railway, Render o Fly.io — **región UE** | Los tres despliegan la misma imagen Docker con dos comandos distintos ([ADR-009](ARCHITECTURE.md#adr-009--hosting)) |
+| Evidencia | Cloudflare R2, jurisdicción EU | Egreso cero; el patrón es escribir una vez y leer muchas ([ADR-003](ARCHITECTURE.md#adr-003--evidencia-en-almacenamiento-s3-compatible-región-ue)) |
+| Errores | Sentry | Gratis hasta 5.000 eventos/mes |
+| Producto | PostHog, `eu.i.posthog.com` | Hosting UE ([ADR-006](ARCHITECTURE.md#adr-006--analítica-posthog-con-hosting-ue)) |
+| Correo | Cualquier SMTP transaccional | Verificación de email y recuperación de contraseña |
+
+**La región no es una preferencia.** Base de datos y bucket en la UE. Mover terabytes de
+vídeo de usuarios activos entre regiones es una migración, no un ajuste de configuración
+(DECISIONS.md §6.1).
+
+---
+
+## 1. Base de datos
+
+1. Crea una Postgres 16 gestionada **en región UE**.
+2. Activa **PITR** o backups diarios en el propio proveedor.
+3. Copia la `DATABASE_URL`. El código normaliza el driver: `postgresql://` a secas
+   también vale (`config.sqlalchemy_url`).
+
+---
+
+## 2. Bucket de evidencia
+
+1. Crea el bucket con **jurisdicción EU**, por ejemplo `kaizu-evidence-prod`.
+2. **Privado sin excepción.** Nada de acceso público: toda lectura pasa por una URL
+   firmada de cinco minutos.
+3. Cifrado en reposo activado.
+4. Crea un token con permisos solo sobre ese bucket.
+5. Regla de ciclo de vida: **no hace falta**. La purga la ejecuta el worker
+   (`purge_evidence`), que además marca la fila como purgada — una regla del bucket
+   borraría el objeto y dejaría la base de datos apuntando a algo que ya no existe.
+
+```
+STORAGE_ENDPOINT_URL=https://<account>.eu.r2.cloudflarestorage.com
+STORAGE_REGION=auto            # para R2; `eu-central-1` si es AWS S3
+STORAGE_BUCKET=kaizu-evidence-prod
+STORAGE_ACCESS_KEY_ID=...
+STORAGE_SECRET_ACCESS_KEY=...
+```
+
+---
+
+## 3. API y worker
+
+Los dos servicios usan **la misma imagen** (`backend/Dockerfile`) y se distinguen solo por
+el comando de arranque. Es lo que hace que añadir el worker sea declarar un servicio más y
+no montar otra pipeline.
+
+### Servicio `api`
+
+```
+Comando: alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+Health check: /health
+```
+
+El seed es idempotente por slug: reiniciar el contenedor no duplica el catálogo ni pisa
+los hábitos que la gente ya creó a partir de él.
+
+### Servicio `worker`
+
+```
+Comando: python -m app.worker.scheduler
+Health check: ninguno (no expone puerto)
+```
+
+**Exactamente una réplica.** El scheduler no coordina entre procesos: con dos réplicas,
+cada job se ejecutaría dos veces. La idempotencia de `scheduler_run` impediría el daño
+doble, pero es la última barrera, no la primera.
+
+### Variables de entorno (los dos servicios)
+
+```
+ENV=production
+DEBUG=false
+DATABASE_URL=...
+JWT_SECRET_KEY=<32+ bytes aleatorios; genera con `openssl rand -hex 32`>
+FRONTEND_ORIGIN=https://<tu-dominio>
+STORAGE_*=...                  # ver §2
+EMAIL_BACKEND=smtp
+EMAIL_FROM=Kaizu <no-reply@tu-dominio>
+SMTP_HOST=... SMTP_PORT=587 SMTP_USER=... SMTP_PASSWORD=...
+SENTRY_DSN=...
+SENTRY_TRACES_SAMPLE_RATE=0.1
+ANALYTICS_ENABLED=true
+POSTHOG_API_KEY=...
+REQUIRE_VERIFIED_EMAIL=true    # ver §6
+```
+
+`JWT_SECRET_KEY` tiene un valor por defecto que dice `cambiame-en-produccion`. Cambiarlo
+más tarde invalida todas las sesiones vivas: hazlo ahora.
+
+---
+
+## 4. Frontend
+
+En Vercel, con **Root Directory** en `frontend/`:
+
+```
+NEXT_PUBLIC_API_URL=https://<url-de-la-api>
+```
+
+Es la única variable. Todo lo demás lo sirve el backend (`/api/v1/meta/game-rules`), y es
+deliberado: recalibrar el balance del juego no debe exigir un despliegue del frontend.
+
+**No pongas secretos en `NEXT_PUBLIC_*`**: van dentro del bundle que descarga el navegador.
+
+---
+
+## 5. CORS y dominios
+
+`FRONTEND_ORIGIN` en la API tiene que ser el origen exacto del frontend, con esquema y sin
+barra final. Si hay más de uno (dominio y `*.vercel.app` de previsualización), añade los
+demás a `EXTRA_CORS_ORIGINS` separados por comas.
+
+---
+
+## 6. Interruptores que se encienden al abrir al público
+
+| Variable | Valor | Por qué ahora y no antes |
+|---|---|---|
+| `REQUIRE_VERIFIED_EMAIL` | `true` | En Fase 1 no bloqueaba nada para que el registro no tuviera fricción. Con evidencia multimedia en juego, sí |
+| `ANALYTICS_ENABLED` | `true` | Las métricas de PROJECT.md §8 se trackean desde la Fase 2 |
+| `DEBUG` | `false` | Con `ENV=production` además desaparece `/docs` |
+
+---
+
+## 7. Antes de abrir: la lista que no se salta
+
+```bash
+# 1. El backup se restaura de verdad. Un backup que nunca se ha restaurado no es un backup.
+./scripts/restore_test.sh
+
+# 2. El health check responde y la base de datos contesta.
+curl -fsS https://<api>/health
+curl -fsS https://<api>/health/ready
+
+# 3. El worker está vivo. `heartbeat` escribe una fila por hora.
+#    Si esta consulta no devuelve nada, el worker está caído y nadie va a notarlo
+#    hasta que alguien pregunte por qué no pierde vida.
+psql "$DATABASE_URL" -c \
+  "select job_name, run_key, finished_at from scheduler_run order by started_at desc limit 5;"
+
+# 4. El registro completo funciona: crea una cuenta, elige tres hábitos, sube una foto.
+#    Comprueba en el bucket que el objeto está bajo `evidence/<user_id>/` y que
+#    no es accesible sin firmar.
+
+# 5. Concede moderación a tu cuenta. No hay endpoint para esto, a propósito.
+python -m app.db.grant_admin tu@correo
+```
+
+---
+
+## 8. Qué vigilar la primera semana
+
+| Señal | Dónde | Qué significa si falla |
+|---|---|---|
+| `scheduler_run` con `job_name='close_day'` cada día | Base de datos | El cierre no corre: nadie pierde ni gana vida, y el juego no existe |
+| `ok = false` en `scheduler_run` | Base de datos | Un cierre falló a mitad; el usuario afectado tiene el día sin cerrar |
+| Errores de `logs.registrar` | Sentry | La subida de evidencia es el camino crítico: si falla, la app no sirve para nada |
+| Tamaño del bucket | Proveedor | La retención de 90 días la ejecuta `purge_evidence`; si el bucket solo crece, ese job no está corriendo |
+| `evidence_submitted` y `day_closed` | PostHog | Sin estos dos eventos no hay embudo de retención que medir |
+
+Alerta mínima recomendada: **si no ha habido ningún `close_day` en 26 horas, avisa.** Es
+el único fallo del sistema que no produce ningún error visible —simplemente no pasa nada—
+y el que más caro sale descubrir tarde.
+
+---
+
+## 9. Pendiente de acción administrativa, no de código
+
+Esto no lo resuelve ningún despliegue y bloquea la apertura al público:
+
+- **DPA firmado** con el proveedor de almacenamiento y con el de analítica.
+- **Registro de actividades de tratamiento** (art. 30 RGPD).
+- **Política de privacidad** publicada, que explique la retención de 90 días, la base
+  legal del consentimiento separado para la evidencia y el derecho de portabilidad —que
+  la app ya cumple con la exportación de `/perfil`.
+- **Dominio y marca "Kaizu"**: sigue abierto (DECISIONS.md §9). El sistema visual es
+  neutro a propósito; cuando la marca se cierre se cambian las variables de
+  `frontend/src/app/globals.css` y no los componentes.
+
+---
+
+## 10. Vuelta atrás
+
+```bash
+# El frontend: en Vercel, "Promote to Production" sobre el despliegue anterior.
+
+# La API: redespliega la imagen anterior. Si la migración hay que revertirla,
+# es reversible por contrato —el CI lo verifica en cada PR—:
+alembic downgrade -1
+```
+
+**Orden importante**: revierte primero el frontend y después la base de datos. Al revés,
+hay una ventana en la que la interfaz nueva pide columnas que ya no existen.

@@ -6,9 +6,25 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 - [PROJECT.md](PROJECT.md) — visión, alcance y fases.
 - [DECISIONS.md](DECISIONS.md) — balance del juego y correcciones de producto.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — decisiones técnicas y su porqué.
+- [DEPLOY.md](DEPLOY.md) — runbook de puesta en producción.
 
-**Estado**: Fase 1 cerrada — registro y sesión, perfil y hábitos personalizables funcionando de
-punta a punta.
+**Estado**: Fase 2 cerrada — **el MVP está completo**. El bucle diario funciona de punta a punta:
+registrar el hábito con evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y
+recuperarse. Con compañero, boleta de 30 días, moderación y exportación de datos.
+
+### Qué hace la app hoy
+
+| Bloque | Qué incluye |
+|---|---|
+| Cuenta | Registro, sesión con rotación de refresh, verificación de correo, recuperación de contraseña, borrado en cascada real |
+| Hábitos | Catálogo predefinido y hábitos propios, de 3 a 5 activos, cooldown de 7 días, archivado en vez de borrado |
+| Día a día | Completar con foto, vídeo o texto; métrica opcional; deshacer lo de hoy |
+| Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
+| Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
+| Compañero | Invitación por enlace, su día y su evidencia, aplauso, avisos |
+| Válvulas | Escudo de racha comprable con monedas, modo descanso de 7 días al año |
+| Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
+| Datos | Boleta de 30 días, exportación en JSON y CSV, retención de 90 días ejecutada por el worker |
 
 ---
 
@@ -40,8 +56,32 @@ make web       # http://localhost:3000
 make worker    # tareas programadas
 ```
 
-En http://localhost:3000 puedes crear una cuenta, elegir hábitos del catálogo o crear los tuyos, y
-verlos en tu panel.
+En http://localhost:3000 puedes crear una cuenta, elegir hábitos, completarlos con evidencia y ver
+cómo se mueven la vida, el XP y la racha.
+
+**El cierre de día no espera a las 04:00 para probarlo.** Es una función normal, así que se puede
+llamar a mano:
+
+```bash
+cd backend && .venv/bin/python -c "
+from datetime import date, timedelta
+from sqlmodel import Session, select
+from app.db.session import engine
+from app.models.user import User
+from app.services import dayclose
+
+with Session(engine) as s:
+    user = s.exec(select(User)).first()
+    print(dayclose.cerrar_dia(s, user, date.today()))
+"
+```
+
+**Para entrar en el panel de moderación**, concédete el permiso —no hay endpoint que lo haga, a
+propósito ([ADR-018](ARCHITECTURE.md#adr-018--el-permiso-de-moderación-se-concede-desde-la-base-de-datos)):
+
+```bash
+make admin email=tu@correo
+```
 
 **El correo no sale a ningún sitio en local**: con `EMAIL_BACKEND=console`, los mensajes de
 confirmación y de recuperación de contraseña se imprimen en la terminal de `make api`. Copia el
@@ -69,6 +109,7 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make migration m="mensaje"` | Autogenera una migración |
 | `make reset-db` | Borra la base de datos, la recrea y la siembra |
 | `make seed` | Siembra el catálogo de hábitos (idempotente) |
+| `make admin email=…` | Concede el permiso de moderación a una cuenta |
 | `make backup` / `make restore-test` | Volcado y prueba de restauración |
 
 ## Variables de entorno
@@ -95,14 +136,24 @@ habla con la API desde Server Components y Server Actions. `src/proxy.ts` corre 
 navegación, renueva el access token caducado con el refresh y decide quién puede ver qué. El detalle
 está en [ADR-010](ARCHITECTURE.md#adr-010--sesión-en-cookies-httponly-gestionada-en-el-servidor).
 
+### Por dónde entra la evidencia
+
+El fichero va navegador → servidor de Next → API → bucket, y no directo al bucket con una URL
+firmada. El motivo son tres cosas que solo se pueden hacer con el fichero delante y antes de
+guardarlo: calcular la huella perceptual, **borrar el EXIF** —donde el móvil escribe las coordenadas
+GPS— y comprobar la duración del vídeo.
+Está razonado en [ADR-015](ARCHITECTURE.md#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket).
+
 El detalle de cada capa y el porqué de cada elección están en [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Cómo se trabaja aquí
 
 - Una rama y un PR por unidad de trabajo; el CI (lint, tipos, tests, migraciones reversibles y build
   de la imagen) debe estar en verde para mezclar.
-- La lógica de HP, XP y racha es pura y determinista: se prueba con tests unitarios, incluidos los
-  casos de cambio de zona horaria, día parcialmente cumplido y worker ejecutado dos veces.
+- La lógica de HP, XP y racha es pura y determinista (`backend/app/core/scoring.py`): se prueba con
+  tests unitarios, incluidos los casos de cambio de zona horaria, día parcialmente cumplido y worker
+  ejecutado dos veces. Si un cambio de cifras de balance no rompe ningún test, es que esa cifra no
+  significaba nada.
 - Los valores de balance viven en `backend/app/core/game.py`, nunca incrustados en la lógica.
   Simulación reproducible: `python3 scripts/balance_sim.py`.
 - Toda decisión de arquitectura relevante se anota como ADR en [ARCHITECTURE.md](ARCHITECTURE.md).

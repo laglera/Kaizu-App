@@ -15,7 +15,8 @@ from apscheduler.triggers.cron import CronTrigger
 
 from app.core.config import settings
 from app.core.logging import setup_logging
-from app.worker.jobs import close_day, heartbeat
+from app.observability import init_sentry
+from app.worker.jobs import close_day, heartbeat, purge_evidence, remind_pending
 
 logger = logging.getLogger(__name__)
 
@@ -32,19 +33,28 @@ def build_scheduler() -> BlockingScheduler:
         coalesce=True,
         misfire_grace_time=3600,
     )
-    scheduler.add_job(
-        close_day,
-        trigger=trigger,
-        id="close_day",
-        max_instances=1,
-        coalesce=True,
-        misfire_grace_time=3600,
-    )
+    # Los tres jobs de juego comparten disparador —una vez por hora— porque los tres
+    # deciden a quién tocan mirando qué zonas horarias acaban de cruzar *su* umbral. El
+    # reparto por horas locales lo hace el job, no el planificador.
+    for job, nombre in (
+        (close_day, "close_day"),
+        (remind_pending, "remind_pending"),
+        (purge_evidence, "purge_evidence"),
+    ):
+        scheduler.add_job(
+            job,
+            trigger=trigger,
+            id=nombre,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=3600,
+        )
     return scheduler
 
 
 def main() -> None:
     setup_logging()
+    init_sentry()
     scheduler = build_scheduler()
     logger.info(
         "Worker arrancado",

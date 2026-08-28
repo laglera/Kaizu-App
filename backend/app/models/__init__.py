@@ -7,9 +7,30 @@ importe solo `app.models.habit` revienta al primer `select`, y el fallo aparece 
 su causa. Importando aquí, tocar cualquier modelo los registra todos.
 """
 
+from app.models.buddy import Buddy
+from app.models.day_close import DayClose
 from app.models.habit import Habit, HabitTemplate
+from app.models.habit_log import HabitLog
+from app.models.notification import Notification
+from app.models.reaction import Reaction
+from app.models.report import EvidenceReport
+from app.models.rest import RestPeriod
 from app.models.scheduler_run import SchedulerRun
 from app.models.token import OneTimeToken, RefreshToken
 from app.models.user import User
 
-__all__ = ["Habit", "HabitTemplate", "OneTimeToken", "RefreshToken", "SchedulerRun", "User"]
+__all__ = [
+    "Buddy",
+    "DayClose",
+    "EvidenceReport",
+    "Habit",
+    "HabitLog",
+    "HabitTemplate",
+    "Notification",
+    "OneTimeToken",
+    "Reaction",
+    "RefreshToken",
+    "RestPeriod",
+    "SchedulerRun",
+    "User",
+]

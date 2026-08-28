@@ -6,14 +6,17 @@ se quiere que respete el cooldown. Una factory que salte esas reglas produce fil
 aplicación nunca generaría, y los tests dejan de decir nada sobre el sistema real.
 """
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 import factory
 from sqlmodel import Session
 
-from app.core.security import hash_password
-from app.models.enums import Difficulty, EvidenceType, Frequency
+from app.core.security import hash_password, hash_token
+from app.models.buddy import Buddy
+from app.models.enums import BuddyStatus, Difficulty, EvidenceType, Frequency, LogStatus
 from app.models.habit import TODOS_LOS_DIAS, Habit
+from app.models.habit_log import HabitLog
 from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
 
@@ -68,6 +71,10 @@ def crear_habito(
     user: User,
     *,
     nombre: str = "Leer 20 páginas",
+    tipo_evidencia: EvidenceType = EvidenceType.FOTO,
+    dificultad: Difficulty = Difficulty.FACIL,
+    metrica_nombre: str | None = None,
+    metrica_unidad: str | None = None,
     activo: bool = False,
     activo_desde: date | None = None,
     inactivo_desde: date | None = None,
@@ -78,8 +85,10 @@ def crear_habito(
         user_id=user.id,
         nombre=nombre,
         criterio_exito="20 páginas de un libro",
-        tipo_evidencia=EvidenceType.FOTO,
-        dificultad=Difficulty.FACIL,
+        tipo_evidencia=tipo_evidencia,
+        dificultad=dificultad,
+        metrica_nombre=metrica_nombre,
+        metrica_unidad=metrica_unidad,
         frecuencia=Frequency.DIARIO,
         dias_programados=dias_programados,
         activo=activo,
@@ -91,3 +100,50 @@ def crear_habito(
     session.commit()
     session.refresh(habit)
     return habit
+
+
+def crear_log(
+    session: Session,
+    user: User,
+    habit: Habit,
+    *,
+    fecha_local: date | None = None,
+    estado: LogStatus = LogStatus.APROBADO,
+    valor_metrica: Decimal | None = None,
+    evidencia_hash: str | None = None,
+    xp_otorgado: int = 10,
+) -> HabitLog:
+    """Un registro ya hecho. Se inserta directo y no por el servicio: los tests del cierre
+    de día necesitan poder colocar logs en días pasados, cosa que el servicio prohíbe."""
+    log = HabitLog(
+        habit_id=habit.id,
+        user_id=user.id,
+        fecha_local=fecha_local or date.today(),
+        tipo_evidencia=habit.tipo_evidencia,
+        evidencia_texto="hecho" if habit.tipo_evidencia == EvidenceType.TEXTO else None,
+        evidencia_key="evidence/x/y.jpg" if habit.tipo_evidencia == EvidenceType.FOTO else None,
+        evidencia_hash=evidencia_hash,
+        valor_metrica=valor_metrica,
+        estado=estado,
+        xp_otorgado=xp_otorgado,
+    )
+    session.add(log)
+    session.commit()
+    session.refresh(log)
+    return log
+
+
+def emparejar(session: Session, uno: User, otro: User) -> Buddy:
+    """Deja a dos usuarios ya emparejados, saltándose el enlace de invitación."""
+    relacion = Buddy(
+        solicitante_id=uno.id,
+        invitado_id=otro.id,
+        estado=BuddyStatus.ACEPTADA,
+        codigo_hash=hash_token(f"pareja-{uno.id}-{otro.id}"),
+        expira_en=datetime.now(UTC) + timedelta(days=1),
+        aceptada_en=datetime.now(UTC),
+    )
+    session.add(relacion)
+    session.commit()
+    session.refresh(relacion)
+    return relacion

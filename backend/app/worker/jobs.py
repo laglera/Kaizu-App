@@ -1,8 +1,18 @@
-"""Jobs del worker.
+"""Jobs del worker: cierre de día, recordatorios y purga de evidencia.
 
-Fase 0 solo trae `heartbeat`, pero deliberadamente con la misma forma que tendrá el
-cierre de día de Fase 2: se ejecuta por franja horaria y se registra con clave de
-idempotencia, de modo que la lógica real se enchufa sin rediseñar el worker.
+**Ninguno corre "a medianoche".** Todos barren zonas horarias hora a hora y actúan sobre
+los usuarios cuya hora local acaba de cruzar el umbral que a cada uno le corresponde
+(DECISIONS.md §3). Un job a una hora fija en UTC serviría a una zona horaria y sería
+arbitrario para el resto.
+
+**Todos son idempotentes.** `record_run` con `(job_name, run_key)` es la primera barrera;
+el cierre de día tiene además el índice único de `day_close`, y las notificaciones el suyo
+de deduplicación. Un despliegue fallido no puede traducirse ni en un día sin daño ni en
+daño doble al recuperarse.
+
+**Un usuario que falla no detiene el barrido.** Cada uno se procesa en su propio bloque
+`try`: una fila corrupta o un bucket que no responde no puede dejar sin cerrar el día de
+todos los demás.
 """
 
 from __future__ import annotations
@@ -12,27 +22,33 @@ from datetime import UTC, datetime
 from zoneinfo import ZoneInfo, available_timezones
 
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from app.core.config import settings
+from app.core.time import local_today
 from app.db.session import engine
+from app.models.enums import AccountStatus
 from app.models.scheduler_run import SchedulerRun
+from app.models.user import User
+from app.services import dayclose as dayclose_service
+from app.services import logs as logs_service
+from app.services import notifications
+from app.services import retention as retention_service
 
 logger = logging.getLogger(__name__)
 
 
-def timezones_at_cutoff(now_utc: datetime | None = None) -> list[str]:
-    """Zonas horarias cuya hora local es justo la hora de corte (04:00 por defecto).
-
-    El job no corre "a medianoche" en absoluto (DECISIONS.md §3): barre las zonas hora a
-    hora y cierra el día de quienes acaban de cruzar su propio corte.
-    """
+def timezones_at_hour(hora_local: int, now_utc: datetime | None = None) -> list[str]:
+    """Zonas horarias cuya hora local es la indicada, en este instante."""
     now_utc = now_utc or datetime.now(UTC)
     return sorted(
-        tz
-        for tz in available_timezones()
-        if now_utc.astimezone(ZoneInfo(tz)).hour == settings.DAY_CLOSE_HOUR_LOCAL
+        tz for tz in available_timezones() if now_utc.astimezone(ZoneInfo(tz)).hour == hora_local
     )
+
+
+def timezones_at_cutoff(now_utc: datetime | None = None) -> list[str]:
+    """Zonas cuya hora local es la de corte del cierre de día (04:00 por defecto)."""
+    return timezones_at_hour(settings.DAY_CLOSE_HOUR_LOCAL, now_utc)
 
 
 def record_run(
@@ -55,35 +71,173 @@ def record_run(
     return run
 
 
+def _cerrar_run(session: Session, run: SchedulerRun, detail: dict | None = None) -> None:
+    run.finished_at = datetime.now(UTC)
+    if detail is not None:
+        run.detail = {**(run.detail or {}), **detail}
+    session.add(run)
+    session.commit()
+
+
+def _usuarios_en(session: Session, zonas: list[str]) -> list[User]:
+    """Usuarios de esas zonas horarias, suspendidos aparte.
+
+    Se consulta con `IN` sobre la columna indexada `timezone`: el barrido horario toca
+    unas pocas zonas de las más de seiscientas que existen, y traer la tabla entera para
+    filtrar en Python sería recorrer todos los usuarios veinticuatro veces al día.
+    """
+    if not zonas:
+        return []
+    return list(
+        session.exec(
+            select(User).where(col(User.timezone).in_(zonas), col(User.suspendido_en).is_(None))
+        )
+    )
+
+
+# --- Cierre de día ---
+
+
+def close_day(now_utc: datetime | None = None) -> int:
+    """Cierra el día de los usuarios que acaban de cruzar su hora de corte.
+
+    Devuelve cuántos días se han cerrado en total. La cifra la usa el log y la prueba de
+    humo del despliegue: un worker que dice haber cerrado 0 días con usuarios activos es
+    un worker roto que por fuera parece sano.
+    """
+    zonas = timezones_at_cutoff(now_utc)
+    if not zonas:
+        return 0
+
+    total = 0
+    with Session(engine) as session:
+        for user in _usuarios_en(session, zonas):
+            hasta = dayclose_service.dia_a_cerrar(user.timezone, now_utc)
+            for dia in dayclose_service.dias_pendientes(user, hasta):
+                # La clave de idempotencia es por usuario y día: reintentar el barrido
+                # entero no reprocesa lo ya hecho, y el backlog de una caída se recupera
+                # sin duplicar daño.
+                run = record_run(
+                    session,
+                    dayclose_service.JOB_CIERRE,
+                    f"{user.id}:{dia.isoformat()}",
+                    {"timezone": user.timezone},
+                )
+                if run is None:
+                    continue
+                try:
+                    cierre = dayclose_service.cerrar_dia(session, user, dia)
+                except Exception:  # noqa: BLE001
+                    session.rollback()
+                    logger.exception(
+                        "Fallo al cerrar el día", extra={"user_id": user.id, "dia": str(dia)}
+                    )
+                    _cerrar_run(session, run, {"ok": False})
+                    # Se corta el bucle de *este* usuario: los días siguientes dependen del
+                    # que ha fallado (la racha es una secuencia), y cerrarlos ahora daría
+                    # un resultado que no se puede reconstruir después.
+                    break
+                _cerrar_run(
+                    session,
+                    run,
+                    {"cerrado": cierre is not None, "dia": dia.isoformat()},
+                )
+                total += 1 if cierre is not None else 0
+
+    logger.info("Cierre de día ejecutado", extra={"zonas": len(zonas), "dias_cerrados": total})
+    return total
+
+
+# --- Recordatorio de hábitos pendientes ---
+
+
+def remind_pending(now_utc: datetime | None = None) -> int:
+    """Avisa a quien le quedan hábitos por registrar hoy (PROJECT.md Fase 2 §8).
+
+    A las 20:00 locales, no a las 23:30: un recordatorio que llega cuando ya no da tiempo
+    a hacer nada no es un recordatorio, es un reproche.
+    """
+    zonas = timezones_at_hour(settings.REMINDER_HOUR_LOCAL, now_utc)
+    if not zonas:
+        return 0
+
+    enviados = 0
+    with Session(engine) as session:
+        for user in _usuarios_en(session, zonas):
+            if user.estado_cuenta is AccountStatus.BLOQUEADA:
+                # Ya tiene su propio aviso de bloqueo; encima recordarle lo que le falta
+                # es acumular malas noticias.
+                continue
+            try:
+                hoy = local_today(user.timezone, now_utc)
+                habitos = logs_service.habitos_del_dia(session, user, hoy)
+                if not habitos:
+                    continue
+                registrados = logs_service.logs_del_dia(session, user, hoy)
+                pendientes = sum(
+                    1
+                    for h in habitos
+                    if (log := registrados.get(h.id)) is None or not log.cuenta_como_cumplido
+                )
+                if pendientes == 0:
+                    continue
+                if notifications.habito_pendiente(session, user, hoy, pendientes) is not None:
+                    enviados += 1
+            except Exception:  # noqa: BLE001
+                session.rollback()
+                logger.exception("Fallo al recordar pendientes", extra={"user_id": user.id})
+
+    logger.info("Recordatorios enviados", extra={"zonas": len(zonas), "avisos": enviados})
+    return enviados
+
+
+# --- Purga de evidencia caducada ---
+
+
+def purge_evidence(now_utc: datetime | None = None) -> int:
+    """Borra del bucket la evidencia que ha cumplido su retención (ADR-007).
+
+    Sin este job, la retención de 90 días sería una frase en un documento de cumplimiento.
+    """
+    zonas = timezones_at_hour(settings.PURGE_HOUR_LOCAL, now_utc)
+    if not zonas:
+        return 0
+
+    borrados = 0
+    with Session(engine) as session:
+        for user in _usuarios_en(session, zonas):
+            try:
+                borrados += retention_service.purgar_usuario(
+                    session, user, local_today(user.timezone, now_utc)
+                )
+            except Exception:  # noqa: BLE001
+                session.rollback()
+                logger.exception("Fallo al purgar evidencia", extra={"user_id": user.id})
+
+    if borrados:
+        logger.info("Purga de evidencia", extra={"objetos": borrados})
+    return borrados
+
+
+# --- Latido ---
+
+
 def heartbeat() -> None:
-    """Job de prueba de la Fase 0: demuestra worker -> DB -> registro idempotente."""
+    """Señal de vida del worker: demuestra worker -> DB -> registro idempotente.
+
+    Se mantiene desde la Fase 0 porque es lo que distingue "el worker está caído" de "hoy
+    no había nada que cerrar", y esas dos cosas se ven igual desde fuera.
+    """
     now = datetime.now(UTC)
     run_key = now.strftime("%Y-%m-%dT%H")
-    zones = timezones_at_cutoff(now)
     with Session(engine) as session:
         run = record_run(
             session,
             job_name="heartbeat",
             run_key=run_key,
-            detail={"timezones_at_cutoff": len(zones), "sample": zones[:5]},
+            detail={"timezones_at_cutoff": len(timezones_at_cutoff(now))},
         )
         if run is None:
             return
-        run.finished_at = datetime.now(UTC)
-        session.add(run)
-        session.commit()
-    logger.info(
-        "Heartbeat ejecutado",
-        extra={"run_key": run_key, "timezones_at_cutoff": len(zones)},
-    )
-
-
-def close_day() -> None:
-    """Cierre de día. Placeholder de Fase 0 — la lógica de HP/racha llega en Fase 2.
-
-    Cuando se implemente: por cada zona en `timezones_at_cutoff()`, para cada usuario de
-    esa zona con `fecha_ultimo_cierre` anterior al día que acaba de terminar, procesar el
-    backlog día a día con `run_key = f"{user_id}:{fecha_local}"`.
-    """
-    zones = timezones_at_cutoff()
-    logger.info("close_day pendiente de Fase 2", extra={"timezones_at_cutoff": len(zones)})
+        _cerrar_run(session, run)
+    logger.info("Heartbeat ejecutado", extra={"run_key": run_key})

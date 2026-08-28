@@ -1,0 +1,264 @@
+"""Creación y lectura de avisos in-app.
+
+Todas las notificaciones del sistema se escriben desde aquí, con el texto ya redactado.
+La razón está en el modelo: una notificación es un hecho fechado y tiene que seguir
+diciendo lo que dijo aunque el copy cambie.
+
+**Crear una notificación no puede tumbar la operación que la provoca.** El cierre de día
+que falla al insertar un aviso habría aplicado ya el daño de HP; reintentar ese cierre
+duplicaría el daño si la idempotencia no lo parase, y confiar en que lo pare no es motivo
+para provocarlo. Por eso `_crear` traga sus propios errores igual que hace `capture()` con
+la analítica.
+"""
+
+from __future__ import annotations
+
+import logging
+from datetime import date
+from typing import Any
+
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, func, select
+
+from app.db.types import utcnow
+from app.models.enums import NotificationType
+from app.models.notification import Notification
+from app.models.user import User
+
+logger = logging.getLogger(__name__)
+
+
+def _crear(
+    session: Session,
+    user_id: int,
+    tipo: NotificationType,
+    titulo: str,
+    cuerpo: str,
+    payload: dict[str, Any] | None = None,
+    dedupe_key: str | None = None,
+) -> Notification | None:
+    """Inserta un aviso. `None` si ya existía uno con la misma clave, o si falló.
+
+    La deduplicación se apoya en el índice único y no en un `SELECT` previo: el worker
+    puede recuperar un backlog desde dos procesos y solo la restricción los separa.
+    """
+    aviso = Notification(
+        user_id=user_id,
+        tipo=tipo,
+        titulo=titulo,
+        cuerpo=cuerpo,
+        payload=payload,
+        dedupe_key=dedupe_key,
+    )
+    try:
+        session.add(aviso)
+        session.commit()
+        session.refresh(aviso)
+        return aviso
+    except IntegrityError:
+        session.rollback()
+        return None
+    except Exception:  # noqa: BLE001
+        session.rollback()
+        logger.warning("No se pudo crear la notificación", extra={"tipo": str(tipo)}, exc_info=True)
+        return None
+
+
+# --- Consultas ---
+
+
+def listar(session: Session, user: User, solo_no_leidas: bool = False, limite: int = 50):
+    consulta = select(Notification).where(Notification.user_id == user.id)
+    if solo_no_leidas:
+        consulta = consulta.where(col(Notification.leida_en).is_(None))
+    return list(session.exec(consulta.order_by(col(Notification.creada_en).desc()).limit(limite)))
+
+
+def contar_no_leidas(session: Session, user: User) -> int:
+    return int(
+        session.exec(
+            select(func.count())
+            .select_from(Notification)
+            .where(Notification.user_id == user.id, col(Notification.leida_en).is_(None))
+        ).one()
+    )
+
+
+def marcar_leidas(session: Session, user: User, ids: list[int] | None = None) -> int:
+    consulta = select(Notification).where(
+        Notification.user_id == user.id, col(Notification.leida_en).is_(None)
+    )
+    if ids is not None:
+        consulta = consulta.where(col(Notification.id).in_(ids))
+    ahora = utcnow()
+    avisos = list(session.exec(consulta))
+    for aviso in avisos:
+        aviso.leida_en = ahora
+        session.add(aviso)
+    session.commit()
+    return len(avisos)
+
+
+# --- Emisores ---
+#
+# Uno por situación, en lugar de que cada servicio componga su texto. Así el catálogo de
+# lo que Kaizu le dice al usuario cabe en una pantalla y se puede revisar de una sentada.
+
+
+def habito_pendiente(session: Session, user: User, dia: date, pendientes: int) -> None:
+    plural = "hábito" if pendientes == 1 else "hábitos"
+    _crear(
+        session,
+        user.id,
+        NotificationType.HABITO_PENDIENTE,
+        f"Te {'queda' if pendientes == 1 else 'quedan'} {pendientes} {plural} hoy",
+        "Aún estás a tiempo. Recuerda que basta con cumplir dos de cada tres para no perder vida.",
+        {"fecha": dia.isoformat(), "pendientes": pendientes},
+        dedupe_key=f"pendiente:{dia.isoformat()}",
+    )
+
+
+def dia_cerrado(
+    session: Session, user: User, dia: date, cumplidos: int, programados: int, delta_hp
+) -> None:
+    signo = "+" if delta_hp >= 0 else ""
+    _crear(
+        session,
+        user.id,
+        NotificationType.DIA_CERRADO,
+        f"Día cerrado: {cumplidos} de {programados}",
+        f"Tu vida ha cambiado en {signo}{delta_hp} puntos.",
+        {"fecha": dia.isoformat(), "cumplidos": cumplidos, "programados": programados},
+        dedupe_key=f"cierre:{dia.isoformat()}",
+    )
+
+
+def nivel_subido(session: Session, user: User, nivel: int, liga: str) -> None:
+    _crear(
+        session,
+        user.id,
+        NotificationType.NIVEL_SUBIDO,
+        f"Nivel {nivel}",
+        f"Sigues en {liga}. Cada nivel cuesta un poco más que el anterior.",
+        {"nivel": nivel, "liga": liga},
+        dedupe_key=f"nivel:{nivel}",
+    )
+
+
+def hp_bajo(session: Session, user: User, hp, dia: date) -> None:
+    _crear(
+        session,
+        user.id,
+        NotificationType.HP_BAJO,
+        f"Te quedan {hp} puntos de vida",
+        "Un día completo te devuelve 10. Si llegas a 0, la cuenta se bloquea.",
+        {"hp": str(hp)},
+        dedupe_key=f"hp_bajo:{dia.isoformat()}",
+    )
+
+
+def cuenta_bloqueada(session: Session, user: User, dia: date) -> None:
+    _crear(
+        session,
+        user.id,
+        NotificationType.CUENTA_BLOQUEADA,
+        "Tu cuenta se ha bloqueado",
+        "Has llegado a 0 de vida. Completa un día entero y recuperas 30 puntos y el acceso.",
+        {"fecha": dia.isoformat()},
+        dedupe_key=f"bloqueo:{dia.isoformat()}",
+    )
+
+
+def cuenta_desbloqueada(session: Session, user: User, dia: date) -> None:
+    _crear(
+        session,
+        user.id,
+        NotificationType.CUENTA_DESBLOQUEADA,
+        "Cuenta recuperada",
+        "Día completo. Vuelves con 30 puntos de vida: ve despacio.",
+        {"fecha": dia.isoformat()},
+        dedupe_key=f"desbloqueo:{dia.isoformat()}",
+    )
+
+
+def racha_rota(session: Session, user: User, racha: int, dia: date) -> None:
+    _crear(
+        session,
+        user.id,
+        NotificationType.RACHA_ROTA,
+        f"Se ha roto tu racha de {racha} días",
+        "Empieza otra hoy. La marca que tienes que batir sigue guardada en tu perfil.",
+        {"racha": racha, "fecha": dia.isoformat()},
+        dedupe_key=f"racha_rota:{dia.isoformat()}",
+    )
+
+
+def escudo_usado(session: Session, user: User, restantes: int, dia: date) -> None:
+    quedan = "queda" if restantes == 1 else "quedan"
+    _crear(
+        session,
+        user.id,
+        NotificationType.ESCUDO_USADO,
+        "Tu escudo ha salvado la racha",
+        f"Ayer no llegaste, pero el escudo lo absorbió. Te {quedan} {restantes}.",
+        {"restantes": restantes, "fecha": dia.isoformat()},
+        dedupe_key=f"escudo:{dia.isoformat()}",
+    )
+
+
+def evidencia_rechazada(session: Session, user: User, log_id: int, nota: str | None) -> None:
+    _crear(
+        session,
+        user.id,
+        NotificationType.EVIDENCIA_RECHAZADA,
+        "Una evidencia tuya se ha retirado",
+        nota or "No cumplía las normas de la comunidad. El XP correspondiente se ha revertido.",
+        {"habit_log_id": log_id},
+        dedupe_key=f"rechazo:{log_id}",
+    )
+
+
+def buddy_invitacion(session: Session, invitado: User, solicitante: User) -> None:
+    _crear(
+        session,
+        invitado.id,
+        NotificationType.BUDDY_INVITACION,
+        f"{solicitante.display_name or solicitante.username} quiere ser tu compañero",
+        "Veréis el día del otro y podréis animaros. Puedes aceptar o dejarlo pasar.",
+        {"solicitante": solicitante.username},
+    )
+
+
+def buddy_aceptado(session: Session, solicitante: User, invitado: User) -> None:
+    _crear(
+        session,
+        solicitante.id,
+        NotificationType.BUDDY_ACEPTADO,
+        f"{invitado.display_name or invitado.username} es tu compañero",
+        "Ya podéis ver el día del otro desde la pantalla de compañero.",
+        {"companero": invitado.username},
+    )
+
+
+def buddy_dia_completo(session: Session, destinatario: User, companero: User, dia: date) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.BUDDY_DIA_COMPLETO,
+        f"{companero.display_name or companero.username} ha completado su día",
+        "Pásate a verlo y déjale un aplauso.",
+        {"companero": companero.username, "fecha": dia.isoformat()},
+        dedupe_key=f"buddy_dia:{companero.id}:{dia.isoformat()}",
+    )
+
+
+def buddy_reaccion(session: Session, destinatario: User, autor: User, log_id: int) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.BUDDY_REACCION,
+        f"{autor.display_name or autor.username} te ha aplaudido",
+        "Alguien ha visto lo que hiciste hoy.",
+        {"autor": autor.username, "habit_log_id": log_id},
+        dedupe_key=f"reaccion:{log_id}:{autor.id}",
+    )

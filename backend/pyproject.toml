@@ -18,6 +18,10 @@ dependencies = [
     "boto3>=1.35",
     "posthog>=3.7",
     "httpx>=0.28",
+    # Fase 2: huella perceptual de la evidencia y compresión de fotos en la subida.
+    "pillow>=11.0",
+    # Monitorización de errores. Inerte sin SENTRY_DSN.
+    "sentry-sdk[fastapi]>=2.19",
 ]
 
 [project.optional-dependencies]

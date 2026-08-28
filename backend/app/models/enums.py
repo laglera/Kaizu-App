@@ -56,3 +56,63 @@ class HabitCategory(StrEnum):
 class TokenPurpose(StrEnum):
     VERIFICAR_EMAIL = "verificar_email"
     RESET_PASSWORD = "reset_password"
+
+
+class LogStatus(StrEnum):
+    """Estado de una evidencia.
+
+    En el MVP la evidencia se autoaprueba (`APROBADO` en el momento de subirla), pero el
+    catálogo contempla ya los otros dos: la moderación automática de la subida puede
+    dejarla `EN_REVISION`, y un administrador puede rechazarla después. Sin estos estados
+    desde el día uno, el XP otorgado no tendría cómo revertirse.
+    """
+
+    APROBADO = "aprobado"
+    EN_REVISION = "en_revision"
+    RECHAZADO = "rechazado"
+
+
+class ModerationFlag(StrEnum):
+    """Por qué una evidencia acabó en la cola de revisión."""
+
+    NINGUNA = "ninguna"
+    DUPLICADA = "duplicada"  # el pHash coincide con otra evidencia previa
+    CONTENIDO = "contenido"  # el clasificador la marcó como posible contenido explícito
+    REPORTADA = "reportada"  # otra persona la reportó
+
+
+class ReportReason(StrEnum):
+    CONTENIDO_INAPROPIADO = "contenido_inapropiado"
+    NO_DEMUESTRA_HABITO = "no_demuestra_habito"
+    REUTILIZADA = "reutilizada"
+    OTRO = "otro"
+
+
+class ReportStatus(StrEnum):
+    ABIERTO = "abierto"
+    RESUELTO_VALIDA = "resuelto_valida"
+    RESUELTO_RETIRADA = "resuelto_retirada"
+
+
+class BuddyStatus(StrEnum):
+    PENDIENTE = "pendiente"
+    ACEPTADA = "aceptada"
+    TERMINADA = "terminada"
+
+
+class NotificationType(StrEnum):
+    """Tipos de aviso in-app (Fase 2; el push llega en Fase 3)."""
+
+    HABITO_PENDIENTE = "habito_pendiente"
+    DIA_CERRADO = "dia_cerrado"
+    NIVEL_SUBIDO = "nivel_subido"
+    HP_BAJO = "hp_bajo"
+    CUENTA_BLOQUEADA = "cuenta_bloqueada"
+    CUENTA_DESBLOQUEADA = "cuenta_desbloqueada"
+    RACHA_ROTA = "racha_rota"
+    ESCUDO_USADO = "escudo_usado"
+    EVIDENCIA_RECHAZADA = "evidencia_rechazada"
+    BUDDY_INVITACION = "buddy_invitacion"
+    BUDDY_ACEPTADO = "buddy_aceptado"
+    BUDDY_DIA_COMPLETO = "buddy_dia_completo"
+    BUDDY_REACCION = "buddy_reaccion"

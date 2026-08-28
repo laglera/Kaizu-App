@@ -122,9 +122,28 @@ class Settings(BaseSettings):
     SCHEDULER_ENABLED: bool = False  # el worker se arranca como proceso propio
     DAY_CLOSE_HOUR_LOCAL: int = Field(default=4, ge=0, le=23)  # corte a las 04:00 locales
     SCHEDULER_TICK_MINUTE: int = 5  # minuto de cada hora en que barre zonas horarias
+    # Hora local a la que se avisa de los hábitos que quedan por registrar. Las 20:00
+    # dejan margen para hacer algo al respecto; un recordatorio a las 23:30 solo informa
+    # de que el día ya está perdido.
+    REMINDER_HOUR_LOCAL: int = Field(default=20, ge=0, le=23)
+    # Hora local a la que se purga la evidencia que ha cumplido la retención (ADR-007).
+    PURGE_HOUR_LOCAL: int = Field(default=5, ge=0, le=23)
+
+    # --- Compañero (DECISIONS.md §5) ---
+    BUDDY_INVITE_TTL_HOURS: int = 72
+
+    # --- Moderación de contenido (DECISIONS.md §6.3) ---
+    # `noop` no clasifica nada y deja pasar la evidencia; la detección de reutilización por
+    # pHash funciona igualmente porque no depende de ningún proveedor externo. Cuando se
+    # contrate uno (Rekognition, Cloudflare Images, Hive), se implementa su backend en
+    # `app/services/moderation.py` y se cambia este valor: nada más del código cambia.
+    MODERATION_BACKEND: Literal["noop"] = "noop"
 
     # --- Observabilidad ---
     SENTRY_DSN: str = ""
+    # Fracción de peticiones con traza de rendimiento. 0.1 en producción es suficiente
+    # para ver percentiles y no convierte la monitorización en el mayor coste del mes.
+    SENTRY_TRACES_SAMPLE_RATE: float = Field(default=0.1, ge=0.0, le=1.0)
     LOG_LEVEL: str = "INFO"
 
 

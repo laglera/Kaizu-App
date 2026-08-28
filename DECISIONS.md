@@ -4,8 +4,9 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-08-27 · **Estado del repo**: Fase 1 cerrada — ver
-> [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella.
+> **Última revisión**: 2026-08-28 · **Estado del repo**: Fase 2 cerrada (MVP) — ver
+> [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella y
+> [DEPLOY.md](DEPLOY.md) para el runbook de puesta en producción.
 
 ---
 
@@ -305,13 +306,19 @@ integridad que es el diferenciador. Mitigaciones:
 - Cooldown de cambio de hábitos.
 - Separación plantilla/instancia en el modelo.
 
-**Fase 2** — añadir:
+**Fase 2** — añadir: ✅ **hecho**
 - Compañero: invitación, vista del día ajeno, reacción.
 - Cierre de día idempotente en el worker.
 - Moderación automática de contenido y flujo de reporte.
 - Export de datos.
 - Economía mínima de coins, o su retirada del HUD.
 - Modo descanso.
+
+Lo único que quedó a medias de esta lista es la **clasificación automática de contenido
+explícito**: el punto de conexión está escrito y el backend por defecto no clasifica nada
+([ADR-017](ARCHITECTURE.md#adr-017--moderación-el-phash-se-implementa-el-clasificador-se-deja-enchufado)).
+La parte que sí funciona —y la que era irreversible— es la huella perceptual: se guarda
+desde la primera evidencia, porque a los 90 días ya no habría contra qué comparar.
 
 **Fase 3** — quitar lo adelantado a Fase 2; añadir jurado cruzado entre clanes y reputación de validador.
 
@@ -328,10 +335,34 @@ estaba correctamente pospuesto en PROJECT.md.
 
 | # | Decisión | Opciones | Estado |
 |---|---|---|---|
-| A1 | ¿Sube el compañero a la Fase 2? | Sí (recomendado) / No | **Pendiente** — la de mayor impacto |
-| A2 | Coins en Fase 2 | Economía mínima (recomendado) / fuera del HUD hasta Fase 3 | **Pendiente** |
+| A1 | ¿Sube el compañero a la Fase 2? | Sí (recomendado) / No | **Cerrada: sí.** Implementado en Fase 2: invitación por enlace con código hasheado, pantalla del día ajeno, aplauso y aviso in-app |
+| A2 | Coins en Fase 2 | Economía mínima (recomendado) / fuera del HUD hasta Fase 3 | **Cerrada: economía mínima.** +10 por día perfecto, +50 por nivel; escudo de racha a 500, con tope de 3 acumulables |
 | A3 | Edad mínima | 14 (mínimo legal en España) / 16 (recomendado) | **Cerrada en Fase 1: 16**, validada en el registro contra la fecha de nacimiento. Sigue siendo configurable (`MIN_SIGNUP_AGE`) por si el análisis del público objetivo la mueve |
-| A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Pendiente** — el histórico permanente cambia el modelo de coste y debería ir al premium de Fase 5 |
+| A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Cerrada: 90 días**, y con job que lo ejecuta (`purge_evidence`). El histórico permanente cambia el modelo de coste y es candidato al premium de Fase 5 |
+
+**Cerradas en la Fase 2**, además de A1, A2 y A4:
+
+- **El escudo protege la racha, no la vida.** Si protegiera las dos cosas, comprar escudos
+  sería comprar inmunidad y el riesgo dejaría de existir. Hay tope de 3 acumulables por la
+  misma razón: sin él, quien lleva medio año jugando no vuelve a perder una racha nunca.
+- **La evidencia en revisión cuenta para el día.** Marcarla como dudosa no puede restar HP
+  antes de que un humano la mire: la cola protege a los demás de la evidencia falsa, no
+  castiga por adelantado al que da un falso positivo.
+- **Rechazar una evidencia no baja de nivel.** Se revierte el XP y se avisa, pero quitar un
+  nivel que la persona vio ganar convierte un caso de moderación en un motivo para
+  desinstalar. El XP revertido ya impide que ese fraude cuente hacia el siguiente nivel.
+- **El bloqueo por HP 0 no cierra el registro de hábitos.** Es la única salida (un día
+  completo devuelve 30 HP), así que bloquearlo sería una trampa sin puerta. Lo que sí se
+  cierra es la tienda, el modo descanso y las invitaciones de compañero.
+- **Un día sin hábitos programados no cuenta para la racha, pero tampoco la rompe.** El
+  hábito de 5 días/semana no puede sangrar los otros dos, ni regalar racha por no hacer
+  nada.
+- **La recuperación de días atrasados se limita a 30 días.** Quien lleva dos meses fuera
+  está bloqueado desde el quinto día; los días anteriores a la ventana no se cierran y la
+  boleta los presenta como días sin datos, no como días fallados.
+- **Solo se puede reportar la evidencia del compañero.** Es lo único visible de otra
+  persona, y aceptar cualquier id convertiría el endpoint en una forma de averiguar qué
+  registros existen sin haberlos visto.
 
 **Cerradas en la Fase 1** además de A3:
 
