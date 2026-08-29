@@ -1,6 +1,9 @@
 # Atajos de desarrollo. `make help` lista todo.
 SHELL := /bin/bash
 PY := backend/.venv/bin
+# El puerto de la API sale del .env para no divergir del frontend (NEXT_PUBLIC_API_URL).
+API_PORT := $(shell grep -E "^API_PORT=" .env 2>/dev/null | tail -1 | cut -d= -f2)
+API_PORT := $(or $(API_PORT),8000)
 
 .DEFAULT_GOAL := help
 
@@ -41,8 +44,8 @@ stack: ## Levanta la pila completa en Docker (db, storage, api, worker)
 # --- Desarrollo ---
 
 .PHONY: api
-api: ## Arranca la API en local con recarga automática
-	cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000
+api: ## Arranca la API en local con recarga automática (puerto: API_PORT del .env)
+	cd backend && .venv/bin/uvicorn app.main:app --reload --port $(API_PORT)
 
 .PHONY: worker
 worker: ## Arranca el worker de tareas programadas
