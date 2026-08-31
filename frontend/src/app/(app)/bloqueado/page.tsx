@@ -26,14 +26,14 @@ export default async function BloqueadoPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Tu cuenta está bloqueada</h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>Tu cuenta está bloqueada</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           Te quedaste sin vida. Pasa, y tiene arreglo.
         </p>
       </header>
 
       <Card className="flex flex-col gap-4">
-        <h2 className="font-medium">Cómo salir</h2>
+        <h2>Cómo salir</h2>
         <ol className="flex flex-col gap-3 text-sm">
           <Paso numero={1}>
             Completa <strong>todos</strong> los hábitos que te tocan hoy, con su evidencia.
@@ -50,15 +50,15 @@ export default async function BloqueadoPage() {
       </Card>
 
       <Card>
-        <h2 className="font-medium">Mientras tanto</h2>
+        <h2>Mientras tanto</h2>
         <p className="text-texto-suave mt-2 text-sm">
           Se quedan en pausa la tienda, el modo descanso y las invitaciones de compañero. Lo demás
-          —tus hábitos, tu boleta, tus datos— sigue donde estaba.
+          sigue donde estaba: tus hábitos, tu boleta y tus datos.
         </p>
       </Card>
 
       <Card>
-        <h2 className="font-medium">Y para que no vuelva a pasar</h2>
+        <h2>Y para que no vuelva a pasar</h2>
         <p className="text-texto-suave mt-2 text-sm">
           La regla es una sola: cumplir <strong>dos de cada tres</strong> hábitos no te resta vida.
           Por encima de eso subes. Si sabes que vienen días imposibles, programa un descanso con 24
@@ -72,7 +72,7 @@ export default async function BloqueadoPage() {
 function Paso({ numero, children }: { numero: number; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="bg-marca-suave text-marca-fuerte flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium">
+      <span className="bg-marca-suave text-marca-fuerte rounded-pastilla flex size-6 shrink-0 items-center justify-center text-xs font-medium">
         {numero}
       </span>
       <span>{children}</span>

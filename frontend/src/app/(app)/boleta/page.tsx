@@ -49,7 +49,7 @@ export default async function BoletaPage() {
       </section>
 
       <section>
-        <h2 className="font-medium">Tu vida, día a día</h2>
+        <h2>Tu vida, día a día</h2>
         <p className="text-texto-suave mt-1 text-sm">
           Cada barra es un día cerrado. Los huecos son días sin datos, no días fallados.
         </p>
@@ -59,10 +59,10 @@ export default async function BoletaPage() {
       </section>
 
       <section>
-        <h2 className="font-medium">Por hábito</h2>
+        <h2>Por hábito</h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[32rem] text-sm">
-            <thead className="text-texto-suave text-left text-xs tracking-wide uppercase">
+            <thead className="text-texto-suave text-left text-xs">
               <tr className="border-borde border-b">
                 <th className="py-2 pr-4 font-medium">Hábito</th>
                 <th className="py-2 pr-4 font-medium">Cumplidos</th>
@@ -79,11 +79,13 @@ export default async function BoletaPage() {
                   </td>
                   <td className="py-2 pr-4 font-mono">{metrica.porcentaje}%</td>
                   <td className="py-2">
-                    {metrica.metrica_total
-                      ? `${Number(metrica.metrica_total).toLocaleString("es-ES")} ${
-                          metrica.metrica_unidad ?? ""
-                        }`
-                      : "—"}
+                    {metrica.metrica_total ? (
+                      `${Number(metrica.metrica_total).toLocaleString("es-ES")} ${
+                        metrica.metrica_unidad ?? ""
+                      }`
+                    ) : (
+                      <span className="text-texto-suave">Sin métrica</span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -93,7 +95,7 @@ export default async function BoletaPage() {
       </section>
 
       <Card>
-        <h2 className="font-medium">Llévate tus datos</h2>
+        <h2>Llévate tus datos</h2>
         <p className="text-texto-suave mt-2 text-sm">
           Todo tu progreso es tuyo y se descarga entero, no solo estos 30 días.
         </p>
@@ -118,8 +120,8 @@ function Cabecera({ boleta }: { boleta: Boleta }) {
     new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
   return (
     <header>
-      <h1 className="text-2xl font-semibold tracking-tight">Tu boleta</h1>
-      <p className="text-texto-suave mt-1 text-sm">
+      <h1>Tu boleta</h1>
+      <p className="text-texto-suave mt-1 max-w-prose text-sm">
         Del {formato(boleta.desde)} al {formato(boleta.hasta)}. El día en curso entra mañana, cuando
         se cierre.
       </p>
@@ -130,7 +132,7 @@ function Cabecera({ boleta }: { boleta: Boleta }) {
 function Cifra({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota: string }) {
   return (
     <Card>
-      <p className="text-texto-suave text-xs tracking-wide uppercase">{etiqueta}</p>
+      <p className="text-texto-suave text-xs">{etiqueta}</p>
       <p className="mt-1 font-mono text-2xl">{valor}</p>
       <p className="text-texto-suave mt-1 text-xs">{nota}</p>
     </Card>

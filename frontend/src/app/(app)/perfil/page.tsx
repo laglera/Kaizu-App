@@ -22,8 +22,8 @@ export default async function PerfilPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Tu perfil</h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>Tu perfil</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           @{usuario.username} · en Kaizu desde{" "}
           {new Date(usuario.creado_en).toLocaleDateString("es-ES", {
             day: "numeric",
@@ -39,7 +39,7 @@ export default async function PerfilPage() {
       <PasswordForm minLength={politica.min_length} />
 
       <Card>
-        <h2 className="font-medium">Tus datos</h2>
+        <h2>Tus datos</h2>
         <p className="text-texto-suave mt-2 text-sm">
           Todo tu progreso es tuyo y se descarga entero: hábitos, registros, cierres de día y
           descansos. El JSON lo lleva todo; los CSV son los que abre una hoja de cálculo.
@@ -62,7 +62,7 @@ export default async function PerfilPage() {
       </Card>
 
       <Card>
-        <h2 className="font-medium">Tienda y modo descanso</h2>
+        <h2>Tienda y modo descanso</h2>
         <p className="text-texto-suave mt-2 text-sm">
           Gasta tus monedas en escudos de racha y programa los días en los que la vida y la racha se
           congelan.

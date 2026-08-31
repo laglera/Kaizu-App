@@ -29,7 +29,7 @@ export function ProfileForm({ usuario }: { usuario: UserMe }) {
 
   return (
     <Card>
-      <h2 className="font-medium">Tus datos</h2>
+      <h2>Tus datos</h2>
       <form action={accion} className="mt-4 flex flex-col gap-5">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
         {estado.exito ? <Alert tipo="exito">{estado.exito}</Alert> : null}
@@ -88,7 +88,7 @@ export function AvatarForm({ usuario }: { usuario: UserMe }) {
 
   return (
     <Card>
-      <h2 className="font-medium">Foto de perfil</h2>
+      <h2>Foto de perfil</h2>
       <form action={accion} className="mt-4 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
         {estado.exito ? <Alert tipo="exito">{estado.exito}</Alert> : null}
@@ -103,10 +103,10 @@ export function AvatarForm({ usuario }: { usuario: UserMe }) {
               alt=""
               width={64}
               height={64}
-              className="border-borde size-16 rounded-full border object-cover"
+              className="border-borde rounded-pastilla size-16 border object-cover"
             />
           ) : (
-            <div className="bg-marca-suave text-marca-fuerte flex size-16 items-center justify-center rounded-full text-xl font-semibold">
+            <div className="bg-marca-suave text-marca-fuerte rounded-pastilla flex size-16 items-center justify-center text-xl font-semibold">
               {(usuario.display_name ?? usuario.username).charAt(0).toUpperCase()}
             </div>
           )}
@@ -129,7 +129,7 @@ export function PasswordForm({ minLength }: { minLength: number }) {
 
   return (
     <Card>
-      <h2 className="font-medium">Cambiar contraseña</h2>
+      <h2>Cambiar contraseña</h2>
       <form action={accion} className="mt-4 flex flex-col gap-5">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
 
@@ -181,7 +181,7 @@ export function VerificationCard({ verificado }: { verificado: boolean }) {
   if (verificado) {
     return (
       <Card>
-        <h2 className="font-medium">Correo</h2>
+        <h2>Correo</h2>
         <p className="text-texto-suave mt-2 text-sm">Tu correo está confirmado.</p>
       </Card>
     );
@@ -189,7 +189,7 @@ export function VerificationCard({ verificado }: { verificado: boolean }) {
 
   return (
     <Card>
-      <h2 className="font-medium">Correo sin confirmar</h2>
+      <h2>Correo sin confirmar</h2>
       <p className="text-texto-suave mt-2 text-sm">
         Puedes usar Kaizu igualmente, pero subir evidencia requerirá tener el correo confirmado.
       </p>
@@ -221,7 +221,7 @@ export function DeleteAccountForm() {
 
   return (
     <Card className="border-peligro/30">
-      <h2 className="text-peligro font-medium">Borrar mi cuenta</h2>
+      <h2 className="text-peligro">Borrar mi cuenta</h2>
       <p className="text-texto-suave mt-2 text-sm">
         Se borran tus datos y también las fotos y vídeos que hayas subido. No hay vuelta atrás.
       </p>

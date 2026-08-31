@@ -1,9 +1,13 @@
 /**
  * Piezas de interfaz compartidas.
  *
- * Sin librería de componentes: son ocho elementos, y una dependencia externa aquí
+ * Sin librería de componentes: son nueve elementos, y una dependencia externa aquí
  * costaría más en configuración y en peso que lo que ahorra. Cuando la identidad visual
  * se cierre, este archivo es el único sitio donde hay que tocar.
+ *
+ * Los radios salen de la escala de `globals.css` y no de números sueltos: `caja` para lo
+ * que contiene, `control` para lo que se pulsa o se escribe, `pastilla` para lo que
+ * etiqueta. Ninguna clase de aquí inventa un radio propio.
  */
 
 import Link from "next/link";
@@ -11,7 +15,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`bg-superficie border-borde rounded-xl border p-5 ${className}`}>
+    <div className={`bg-superficie border-borde rounded-caja border p-5 ${className}`}>
       {children}
     </div>
   );
@@ -33,7 +37,7 @@ export function Alert({
   return (
     <p
       role={tipo === "error" ? "alert" : "status"}
-      className={`rounded-lg border px-4 py-3 text-sm ${estilos}`}
+      className={`rounded-caja border px-4 py-3 text-sm ${estilos}`}
     >
       {children}
     </p>
@@ -42,15 +46,24 @@ export function Alert({
 
 type VarianteBoton = "primario" | "secundario" | "peligro" | "fantasma";
 
+/**
+ * El primario lleva `text-marca-contraste` y no `text-white`: en modo oscuro la marca es
+ * un verde claro y el texto blanco encima se queda en 2,9:1, por debajo del mínimo AA.
+ * El token cambia a casi negro ahí y el botón vuelve a leerse.
+ */
 const BOTON: Record<VarianteBoton, string> = {
-  primario: "bg-marca text-white hover:bg-marca-fuerte",
-  secundario: "border border-borde bg-superficie hover:bg-marca-suave",
-  peligro: "border border-peligro/50 text-peligro hover:bg-peligro-suave",
+  primario: "bg-marca text-marca-contraste hover:bg-marca-fuerte",
+  secundario: "border-borde-fuerte bg-superficie hover:bg-marca-suave border",
+  peligro: "border-peligro/50 text-peligro hover:bg-peligro-suave border",
   fantasma: "text-texto-suave hover:text-texto",
 };
 
+/**
+ * `active:scale` da la respuesta física de que el botón se ha hundido. Sin ella, entre
+ * pulsar y que la Server Action conteste no pasa nada en pantalla y la app parece colgada.
+ */
 const BASE_BOTON =
-  "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 export function Button({
   variante = "primario",
@@ -96,8 +109,13 @@ export function Field({
   );
 }
 
+/**
+ * El borde del control es `--borde-fuerte` y no `--borde`: el mismo gris que separa
+ * tarjetas es demasiado tenue para decir "aquí se escribe". El marcador de posición usa
+ * su propio token en vez de una opacidad sobre el texto suave, que caía a 2,4:1.
+ */
 const CONTROL =
-  "border-borde bg-superficie w-full rounded-lg border px-3 py-2 text-sm placeholder:text-texto-suave/60";
+  "border-borde-fuerte bg-superficie placeholder:text-texto-tenue rounded-control w-full border px-3 py-2 text-sm transition-colors duration-150";
 
 export function Input({ className = "", ...props }: ComponentProps<"input">) {
   return <input className={`${CONTROL} ${className}`} {...props} />;
@@ -124,7 +142,7 @@ export function Badge({
     aviso: "border-hp/40 bg-aviso-suave text-texto",
   }[tono];
   return (
-    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${estilos}`}>
+    <span className={`rounded-pastilla border px-2.5 py-0.5 text-xs font-medium ${estilos}`}>
       {children}
     </span>
   );
@@ -140,10 +158,27 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-borde flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
+    <div className="border-borde rounded-caja flex flex-col items-center gap-3 border border-dashed px-6 py-12 text-center">
       <p className="font-medium">{titulo}</p>
       <p className="text-texto-suave max-w-sm text-sm">{descripcion}</p>
       {children}
     </div>
+  );
+}
+
+/**
+ * Bloque gris que ocupa el sitio de un dato que aún no ha llegado.
+ *
+ * Se usa desde los `loading.tsx` para dibujar la forma de la pantalla mientras el
+ * servidor resuelve. Un esqueleto con la silueta correcta evita el salto de layout que
+ * produce cualquier indicador centrado: cuando llega el contenido, todo está ya en su
+ * sitio. Es `aria-hidden` porque el estado de carga ya lo anuncia el navegador.
+ */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`bg-superficie-hundida rounded-control animate-pulse ${className}`}
+    />
   );
 }

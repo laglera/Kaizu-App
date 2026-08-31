@@ -22,7 +22,7 @@ export function SignupForm({ minLength, edadMinima }: { minLength: number; edadM
 
   return (
     <Card>
-      <h1 className="text-lg font-semibold">Crear cuenta</h1>
+      <h1>Crear cuenta</h1>
       <form action={enviar} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
 

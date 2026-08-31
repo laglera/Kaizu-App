@@ -17,8 +17,8 @@ export default async function HabitosPage() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Mis hábitos</h1>
-          <p className="text-texto-suave mt-1 text-sm">
+          <h1>Mis hábitos</h1>
+          <p className="text-texto-suave mt-1 max-w-prose text-sm">
             {resumen.activos} de {resumen.maximo} activos. Se recomiendan al menos {resumen.minimo}.
           </p>
         </div>
@@ -76,7 +76,7 @@ function Seccion({
   if (habitos.length === 0) return null;
   return (
     <section>
-      <h2 className="font-medium">{titulo}</h2>
+      <h2>{titulo}</h2>
       {nota ? <p className="text-texto-suave mt-1 text-xs">{nota}</p> : null}
       <ul className="mt-3 flex flex-col gap-3">
         {habitos.map((habit) => (

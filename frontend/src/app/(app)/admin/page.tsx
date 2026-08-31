@@ -26,8 +26,8 @@ export default async function AdminPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Moderación</h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>Moderación</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           {cola.pendientes === 0
             ? "No hay nada pendiente."
             : `${cola.pendientes} pendientes, lo más antiguo primero.`}
@@ -74,26 +74,26 @@ export default async function AdminPage() {
                     <video
                       controls
                       src={item.evidencia_url}
-                      className="border-borde max-h-72 w-full rounded-lg border"
+                      className="border-borde rounded-caja max-h-72 w-full border"
                     />
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element -- URL firmada.
                     <img
                       src={item.evidencia_url}
                       alt={`Evidencia de @${item.usuario}`}
-                      className="border-borde max-h-72 w-full rounded-lg border object-contain"
+                      className="border-borde rounded-caja max-h-72 w-full border object-contain"
                     />
                   )
                 ) : null}
 
                 {item.reportes.length > 0 ? (
                   <div>
-                    <p className="text-texto-suave text-xs tracking-wide uppercase">Reportes</p>
+                    <p className="text-texto-suave text-xs">Reportes</p>
                     <ul className="mt-1 flex flex-col gap-1 text-sm">
                       {item.reportes.map((reporte) => (
                         <li key={reporte.id}>
                           {MOTIVOS_REPORTE[reporte.motivo]}
-                          {reporte.comentario ? ` — ${reporte.comentario}` : ""}
+                          {reporte.comentario ? `: ${reporte.comentario}` : ""}
                         </li>
                       ))}
                     </ul>

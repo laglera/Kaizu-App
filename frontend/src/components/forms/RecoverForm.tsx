@@ -19,7 +19,7 @@ export function RecoverForm() {
 
   return (
     <Card>
-      <h1 className="text-lg font-semibold">Recuperar contraseña</h1>
+      <h1>Recuperar contraseña</h1>
       <p className="text-texto-suave mt-2 text-sm">Te enviamos un enlace para elegir una nueva.</p>
       <form action={accion} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
@@ -63,7 +63,7 @@ export function ResetForm({ token, minLength }: { token: string; minLength: numb
 
   return (
     <Card>
-      <h1 className="text-lg font-semibold">Elige una contraseña nueva</h1>
+      <h1>Elige una contraseña nueva</h1>
       <form action={accion} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
 

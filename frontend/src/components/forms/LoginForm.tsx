@@ -12,7 +12,7 @@ export function LoginForm({ volverA, aviso }: { volverA?: string; aviso?: string
 
   return (
     <Card>
-      <h1 className="text-lg font-semibold">Entrar</h1>
+      <h1>Entrar</h1>
       <form action={accion} className="mt-5 flex flex-col gap-4">
         {aviso ? <Alert tipo="exito">{aviso}</Alert> : null}
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}

@@ -125,7 +125,7 @@ function Filtro({
       type="button"
       onClick={onClick}
       aria-pressed={activo}
-      className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+      className={`rounded-pastilla border px-3 py-1 text-sm transition-colors duration-150 ${
         activo
           ? "border-marca bg-marca-suave text-marca-fuerte"
           : "border-borde text-texto-suave hover:text-texto"
