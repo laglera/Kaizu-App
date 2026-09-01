@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Badge, Card, EmptyState } from "@/components/ui";
+import { Badge, ButtonLink, Card, EmptyState } from "@/components/ui";
 import { getClasificacion, getTemporadaAnterior } from "@/lib/dal";
 import { DIVISIONES, type Clasificacion, type Puesto } from "@/lib/types";
 
@@ -31,6 +31,12 @@ export default async function LigaPage() {
           </p>
         </Card>
       ) : null}
+
+      <div>
+        <ButtonLink href="/retos" variante="secundario">
+          Retar a alguien cara a cara
+        </ButtonLink>
+      </div>
 
       {tabla.puestos.length === 0 ? (
         <EmptyState

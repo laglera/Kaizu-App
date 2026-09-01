@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.logging import setup_logging
 from app.observability import init_sentry
 from app.worker.jobs import (
+    close_challenges,
     close_day,
     close_season,
     heartbeat,
@@ -50,6 +51,7 @@ def build_scheduler() -> BlockingScheduler:
         (purge_evidence, "purge_evidence"),
         (resolve_jury, "resolve_jury"),
         (close_season, "close_season"),
+        (close_challenges, "close_challenges"),
     ):
         scheduler.add_job(
             job,

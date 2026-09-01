@@ -321,6 +321,43 @@ export type DiaDeMiembro = {
   habitos: HabitoDelDia[];
 };
 
+export type ChallengeStatus = "pendiente" | "activo" | "terminado" | "cancelado";
+
+export type LadoDelReto = {
+  usuario: UserPublic;
+  habito: string;
+  dias_cumplidos: number;
+};
+
+export type Reto = {
+  id: number;
+  titulo: string;
+  dias: number;
+  estado: ChallengeStatus;
+  inicio: string | null;
+  fin: string | null;
+  yo: LadoDelReto;
+  rival: LadoDelReto | null;
+  /** `null` mientras está en curso y también en un empate, que es un resultado normal. */
+  ganador_id: number | null;
+  soy_el_ganador: boolean;
+};
+
+export type InvitacionReto = { codigo: string; enlace: string; expira_en: string };
+
+export type PreviewReto = {
+  titulo: string;
+  dias: number;
+  retador: UserPublic;
+  habito_del_retador: string;
+};
+
+export type EstadoRetos = {
+  activo: Reto | null;
+  invitacion_abierta: InvitacionReto | null;
+  historial: Reto[];
+};
+
 export type Division = "bronce" | "plata" | "oro" | "platino" | "diamante";
 export type MovimientoDivision = "sube" | "sigue" | "baja";
 
@@ -410,7 +447,9 @@ export type NotificationType =
   | "clan_liderazgo"
   | "jurado_pendiente"
   | "jurado_validada"
-  | "temporada_cerrada";
+  | "temporada_cerrada"
+  | "reto_aceptado"
+  | "reto_terminado";
 
 export type Notificacion = {
   id: number;

@@ -120,6 +120,15 @@ class ClanRole(StrEnum):
     MIEMBRO = "miembro"
 
 
+class ChallengeStatus(StrEnum):
+    PENDIENTE = "pendiente"
+    ACTIVO = "activo"
+    TERMINADO = "terminado"
+    # Cancelado antes de empezar o abandonado por alguien: son el mismo estado porque en
+    # los dos casos el reto no llegó a tener un resultado que contar.
+    CANCELADO = "cancelado"
+
+
 class Division(StrEnum):
     """Las divisiones de la competición semanal, de menor a mayor.
 
@@ -167,3 +176,5 @@ class NotificationType(StrEnum):
     JURADO_PENDIENTE = "jurado_pendiente"
     JURADO_VALIDADA = "jurado_validada"
     TEMPORADA_CERRADA = "temporada_cerrada"
+    RETO_ACEPTADO = "reto_aceptado"
+    RETO_TERMINADO = "reto_terminado"

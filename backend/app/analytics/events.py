@@ -23,3 +23,6 @@ class Event(StrEnum):
     JURY_VOTE = "jury_vote"
     JURY_RESOLVED = "jury_resolved"
     SEASON_CLOSED = "season_closed"
+    CHALLENGE_CREATED = "challenge_created"
+    CHALLENGE_ACCEPTED = "challenge_accepted"
+    CHALLENGE_FINISHED = "challenge_finished"

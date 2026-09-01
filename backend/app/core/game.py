@@ -77,6 +77,16 @@ SEASON_RELEGATED_RATIO: Final[float] = 0.20
 # inactivas ascendería quien no hizo nada, y el ascenso dejaría de significar algo.
 SEASON_MIN_XP_TO_PROMOTE: Final[int] = 1
 
+# --- Retos (Fase 3, PROJECT.md §7 tarea 4) ---
+# Entre tres días y un mes. Menos de tres no es un reto y más de treinta deja de ser un
+# compromiso con fecha de fin, que es justo lo que lo hace aceptable.
+CHALLENGE_MIN_DAYS: Final[int] = 3
+CHALLENGE_MAX_DAYS: Final[int] = 30
+CHALLENGE_INVITE_TTL_HOURS: Final[int] = 72
+# Cuántos retos activos a la vez. Uno: el reto compite por la misma atención que los
+# hábitos, y tres retos simultáneos son cinco hábitos disfrazados de competición.
+CHALLENGE_MAX_ACTIVOS: Final[int] = 1
+
 # --- Modo descanso (§2.6) ---
 REST_DAYS_PER_YEAR: Final[int] = 7
 REST_MODE_NOTICE_HOURS: Final[int] = 24
