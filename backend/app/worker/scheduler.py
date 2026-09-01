@@ -18,6 +18,7 @@ from app.core.logging import setup_logging
 from app.observability import init_sentry
 from app.worker.jobs import (
     close_day,
+    close_season,
     heartbeat,
     purge_evidence,
     remind_pending,
@@ -48,6 +49,7 @@ def build_scheduler() -> BlockingScheduler:
         (remind_pending, "remind_pending"),
         (purge_evidence, "purge_evidence"),
         (resolve_jury, "resolve_jury"),
+        (close_season, "close_season"),
     ):
         scheduler.add_job(
             job,

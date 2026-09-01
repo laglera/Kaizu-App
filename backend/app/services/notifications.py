@@ -22,7 +22,7 @@ from sqlmodel import Session, col, func, select
 
 from app.db.types import utcnow
 from app.models.clan import Clan
-from app.models.enums import NotificationType
+from app.models.enums import Division, MovimientoDivision, NotificationType
 from app.models.notification import Notification
 from app.models.user import User
 
@@ -351,4 +351,39 @@ def jurado_validada(session: Session, destinatario: User, log_id: int) -> None:
         "Dos personas la han validado.",
         {"habit_log_id": log_id},
         dedupe_key=f"jurado_ok:{log_id}",
+    )
+
+
+# --- Temporada (Fase 3) ---
+
+_TEXTO_MOVIMIENTO = {
+    MovimientoDivision.SUBE: ("Subes de división", "Has ascendido a {destino}."),
+    MovimientoDivision.BAJA: ("Bajas de división", "La semana que viene compites en {destino}."),
+    MovimientoDivision.SIGUE: ("Sigues en {division}", "Otra semana en la misma división."),
+}
+
+
+def temporada_cerrada(
+    session: Session,
+    destinatario: User,
+    numero: int,
+    division: Division,
+    movimiento: MovimientoDivision,
+    posicion: int,
+) -> None:
+    """El resultado de la semana. Uno por persona y temporada, deduplicado por si el
+    worker reintenta el cierre."""
+    from app.services.ligas import mover
+
+    destino = mover(division, movimiento)
+    titulo, cuerpo = _TEXTO_MOVIMIENTO[movimiento]
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.TEMPORADA_CERRADA,
+        titulo.format(division=str(division).capitalize()),
+        f"Temporada {numero}: acabaste en el puesto {posicion}. "
+        + cuerpo.format(destino=str(destino).capitalize()),
+        {"temporada": numero, "posicion": posicion, "movimiento": str(movimiento)},
+        dedupe_key=f"temporada:{numero}:{destinatario.id}",
     )

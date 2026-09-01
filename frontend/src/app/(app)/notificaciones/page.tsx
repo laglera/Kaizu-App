@@ -15,6 +15,7 @@ import {
   MoonStarsIcon,
   SignOutIcon,
   ShieldCheckIcon,
+  TrophyIcon,
   UsersThreeIcon,
   WarningIcon,
 } from "@phosphor-icons/react/dist/ssr";
@@ -57,6 +58,7 @@ const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
   clan_liderazgo: { glifo: CrownSimpleIcon, color: "text-marca" },
   jurado_pendiente: { glifo: GavelIcon, color: "text-texto-suave" },
   jurado_validada: { glifo: CheckCircleIcon, color: "text-marca" },
+  temporada_cerrada: { glifo: TrophyIcon, color: "text-marca" },
 };
 
 export default async function NotificacionesPage() {

@@ -22,3 +22,4 @@ class Event(StrEnum):
     CLAN_LEFT = "clan_left"
     JURY_VOTE = "jury_vote"
     JURY_RESOLVED = "jury_resolved"
+    SEASON_CLOSED = "season_closed"

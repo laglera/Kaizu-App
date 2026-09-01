@@ -321,6 +321,45 @@ export type DiaDeMiembro = {
   habitos: HabitoDelDia[];
 };
 
+export type Division = "bronce" | "plata" | "oro" | "platino" | "diamante";
+export type MovimientoDivision = "sube" | "sigue" | "baja";
+
+export const DIVISIONES: Record<Division, string> = {
+  bronce: "Bronce",
+  plata: "Plata",
+  oro: "Oro",
+  platino: "Platino",
+  diamante: "Diamante",
+};
+
+export type Puesto = {
+  posicion: number;
+  usuario: UserPublic;
+  xp: number;
+  soy_yo: boolean;
+};
+
+export type Clasificacion = {
+  temporada: number;
+  inicio: string;
+  fin: string;
+  abierta: boolean;
+  division: Division;
+  mi_posicion: number | null;
+  mi_xp: number;
+  suben: number;
+  bajan: number;
+  puestos: Puesto[];
+};
+
+export type ResultadoTemporada = {
+  temporada: number;
+  division: Division;
+  posicion: number | null;
+  xp_final: number;
+  movimiento: MovimientoDivision | null;
+};
+
 export type VotoJurado = "valida" | "no_valida";
 
 export type EvidenciaAJuzgar = {
@@ -370,7 +409,8 @@ export type NotificationType =
   | "clan_disuelto"
   | "clan_liderazgo"
   | "jurado_pendiente"
-  | "jurado_validada";
+  | "jurado_validada"
+  | "temporada_cerrada";
 
 export type Notificacion = {
   id: number;
