@@ -79,6 +79,14 @@ class ModerationFlag(StrEnum):
     DUPLICADA = "duplicada"  # el pHash coincide con otra evidencia previa
     CONTENIDO = "contenido"  # el clasificador la marcó como posible contenido explícito
     REPORTADA = "reportada"  # otra persona la reportó
+    JURADO = "jurado"  # espera el voto del clan (Fase 3), no una sospecha
+
+
+class VotoJurado(StrEnum):
+    """El veredicto de un miembro del clan sobre la evidencia de otro."""
+
+    VALIDA = "valida"
+    NO_VALIDA = "no_valida"
 
 
 class ReportReason(StrEnum):
@@ -134,3 +142,5 @@ class NotificationType(StrEnum):
     CLAN_EXPULSADO = "clan_expulsado"
     CLAN_DISUELTO = "clan_disuelto"
     CLAN_LIDERAZGO = "clan_liderazgo"
+    JURADO_PENDIENTE = "jurado_pendiente"
+    JURADO_VALIDADA = "jurado_validada"

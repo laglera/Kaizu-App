@@ -21,6 +21,7 @@ from app.routers import (
     clanes,
     habits,
     health,
+    jurado,
     logs,
     meta,
     notifications,
@@ -81,6 +82,7 @@ app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
 app.include_router(account.router, prefix=settings.API_V1_PREFIX)
 app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)
 app.include_router(clanes.router, prefix=settings.API_V1_PREFIX)
+app.include_router(jurado.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 

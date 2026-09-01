@@ -160,6 +160,12 @@ def registrar(
                 code="subida_fallida",
             ) from exc
 
+    # El jurado del clan (Fase 3) se aplica solo si no hay ya un motivo de revisión: una
+    # foto que el detector marcó como reutilizada tiene que ir a moderación de verdad, no
+    # al voto de cinco compañeros que no pueden ver el histórico de nadie.
+    if motivo is ModerationFlag.NINGUNA and _hay_jurado(session, user):
+        motivo = ModerationFlag.JURADO
+
     log = HabitLog(
         habit_id=habit.id,
         user_id=user.id,
@@ -203,6 +209,8 @@ def registrar(
         },
     )
     _avisar_al_companero_si_dia_completo(session, user, hoy)
+    if log.motivo_revision is ModerationFlag.JURADO:
+        _avisar_al_jurado(session, user, log)
     return log
 
 
@@ -330,6 +338,31 @@ def _otorgar_xp(session: Session, user: User, xp: int) -> None:
     session.refresh(user)
     if user.nivel > nivel_previo:
         notifications.nivel_subido(session, user, user.nivel, scoring.liga_de_nivel(user.nivel))
+
+
+def _hay_jurado(session: Session, user: User) -> bool:
+    """Si el clan de esta persona valida por pares. Import diferido: `jurado` importa
+    `clanes`, que a su vez importa este módulo para componer el día del grupo."""
+    from app.services import jurado as jurado_service
+
+    return jurado_service.jurado_activo_para(session, user) is not None
+
+
+def _avisar_al_jurado(session: Session, user: User, log: HabitLog) -> None:
+    """Avisa a los compañeros de clan de que hay evidencia esperando su voto.
+
+    Uno por evidencia y no un resumen diario: la evidencia caduca a las 48 horas y un
+    resumen que llegue después no sirve para votar. La deduplicación de `notifications`
+    impide que un reintento lo mande dos veces.
+    """
+    from app.services import clanes as clanes_service
+
+    clan = clanes_service.clan_de(session, user)
+    if clan is None:
+        return
+    for companero in clanes_service.usuarios_del_clan(session, clan):
+        if companero.id != user.id:
+            notifications.jurado_pendiente(session, companero, user, log.id)
 
 
 def _avisar_al_companero_si_dia_completo(session: Session, user: User, hoy: date) -> None:

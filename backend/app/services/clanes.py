@@ -122,7 +122,7 @@ def rotar_codigo(session: Session, user: User) -> str:
     Es la única defensa contra un código filtrado: como no caduca solo, alguien tiene que
     poder retirarlo.
     """
-    clan, membresia = _clan_del_lider(session, user)
+    clan, membresia = exigir_lider(session, user)
     codigo = generate_opaque_token()
     clan.codigo_hash = hash_token(codigo)
     session.add(clan)
@@ -193,7 +193,7 @@ def salir(session: Session, user: User) -> None:
 
 def expulsar(session: Session, user: User, miembro_id: int) -> None:
     """El líder saca a alguien del clan."""
-    clan, _ = _clan_del_lider(session, user)
+    clan, _ = exigir_lider(session, user)
     if miembro_id == user.id:
         raise ConflictError(
             "Para salir del clan usa salir, no expulsarte a ti mismo", code="autoexpulsion"
@@ -218,7 +218,7 @@ def expulsar(session: Session, user: User, miembro_id: int) -> None:
 
 def disolver(session: Session, user: User) -> None:
     """Cierra el clan para todos. Solo el líder."""
-    clan, _ = _clan_del_lider(session, user)
+    clan, _ = exigir_lider(session, user)
 
     afectados = [u for u in usuarios_del_clan(session, clan) if u.id != user.id]
     ahora = utcnow()
@@ -299,7 +299,7 @@ def _traspasar_liderazgo(session: Session, clan: Clan, restantes: list[ClanMembe
         notifications.clan_liderazgo(session, nuevo_lider, clan)
 
 
-def _clan_del_lider(session: Session, user: User) -> tuple[Clan, ClanMember]:
+def exigir_lider(session: Session, user: User) -> tuple[Clan, ClanMember]:
     membresia = membresia_activa(session, user)
     if membresia is None:
         raise NotFoundError("No perteneces a ningún clan", code="sin_clan")

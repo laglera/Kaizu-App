@@ -325,3 +325,30 @@ def clan_liderazgo(session: Session, destinatario: User, clan: Clan) -> None:
         "Quien lo lideraba se ha ido. Puedes invitar, expulsar y disolver el clan.",
         {"clan_id": clan.id},
     )
+
+
+# --- Jurado (Fase 3) ---
+
+
+def jurado_pendiente(session: Session, destinatario: User, autor: User, log_id: int) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.JURADO_PENDIENTE,
+        f"{autor.display_name or autor.username} espera tu voto",
+        "Ha subido una evidencia y tu clan decide si vale. Caduca en 48 horas.",
+        {"autor": autor.username, "habit_log_id": log_id},
+        dedupe_key=f"jurado:{log_id}:{destinatario.id}",
+    )
+
+
+def jurado_validada(session: Session, destinatario: User, log_id: int) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.JURADO_VALIDADA,
+        "Tu clan ha dado por buena tu evidencia",
+        "Dos personas la han validado.",
+        {"habit_log_id": log_id},
+        dedupe_key=f"jurado_ok:{log_id}",
+    )
