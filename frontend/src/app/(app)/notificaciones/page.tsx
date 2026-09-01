@@ -4,6 +4,7 @@ import {
   CheckCircleIcon,
   EnvelopeIcon,
   HandsClappingIcon,
+  CrownSimpleIcon,
   HandshakeIcon,
   HeartBreakIcon,
   HeartbeatIcon,
@@ -11,7 +12,9 @@ import {
   LockIcon,
   LockOpenIcon,
   MoonStarsIcon,
+  SignOutIcon,
   ShieldCheckIcon,
+  UsersThreeIcon,
   WarningIcon,
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
@@ -26,8 +29,8 @@ export const metadata: Metadata = { title: "Avisos · Kaizu" };
 /**
  * Un icono por tipo de aviso.
  *
- * De una familia sola (Phosphor) y con un peso único: trece glifos dibujados a mano o
- * trece emojis distintos dan trece estilos distintos, que es exactamente lo que hace que
+ * De una familia sola (Phosphor) y con un peso único: una docena larga de glifos
+ * dibujados a mano o de emojis sueltos dan una docena de estilos, que es lo que hace que
  * una lista parezca montada a trozos. El color sale de los mismos tokens semánticos que
  * usa el HUD, así que un aviso de vida baja es del color de la barra de vida sin que
  * haya que aprenderse nada nuevo.
@@ -46,6 +49,11 @@ const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
   buddy_aceptado: { glifo: HandshakeIcon, color: "text-marca" },
   buddy_dia_completo: { glifo: CheckCircleIcon, color: "text-marca" },
   buddy_reaccion: { glifo: HandsClappingIcon, color: "text-texto-suave" },
+  clan_miembro_nuevo: { glifo: UsersThreeIcon, color: "text-marca" },
+  clan_miembro_salio: { glifo: SignOutIcon, color: "text-texto-suave" },
+  clan_expulsado: { glifo: SignOutIcon, color: "text-peligro" },
+  clan_disuelto: { glifo: UsersThreeIcon, color: "text-texto-suave" },
+  clan_liderazgo: { glifo: CrownSimpleIcon, color: "text-marca" },
 };
 
 export default async function NotificacionesPage() {

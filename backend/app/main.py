@@ -18,6 +18,7 @@ from app.routers import (
     admin,
     auth,
     buddy,
+    clanes,
     habits,
     health,
     logs,
@@ -79,6 +80,7 @@ app.include_router(logs.router, prefix=settings.API_V1_PREFIX)
 app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
 app.include_router(account.router, prefix=settings.API_V1_PREFIX)
 app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)
+app.include_router(clanes.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 

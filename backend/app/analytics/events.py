@@ -17,3 +17,6 @@ class Event(StrEnum):
     STREAK_BROKEN = "streak_broken"
     BUDDY_INVITED = "buddy_invited"
     BUDDY_ACCEPTED = "buddy_accepted"
+    CLAN_CREATED = "clan_created"
+    CLAN_JOINED = "clan_joined"
+    CLAN_LEFT = "clan_left"

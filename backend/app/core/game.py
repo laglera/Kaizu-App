@@ -43,6 +43,13 @@ MIN_ACTIVE_HABITS: Final[int] = 3
 MAX_ACTIVE_HABITS: Final[int] = 5
 HABIT_CHANGE_COOLDOWN_DAYS: Final[int] = 7
 
+# --- Clanes (Fase 3, PROJECT.md §7) ---
+# 3-6 personas. El mínimo no se impone al crear —un clan nace con una— sino que marca
+# cuándo el grupo tiene masa crítica para que la validación por pares funcione: con dos
+# miembros, el jurado es una sola persona y deja de ser un jurado.
+CLAN_MIN_MIEMBROS: Final[int] = 3
+CLAN_MAX_MIEMBROS: Final[int] = 6
+
 # --- Coins (§2.5, opción A) ---
 COINS_PERFECT_DAY: Final[int] = 10
 COINS_LEVEL_UP: Final[int] = 50

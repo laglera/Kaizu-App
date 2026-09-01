@@ -14,7 +14,15 @@ from sqlmodel import Session
 
 from app.core.security import hash_password, hash_token
 from app.models.buddy import Buddy
-from app.models.enums import BuddyStatus, Difficulty, EvidenceType, Frequency, LogStatus
+from app.models.clan import Clan, ClanMember
+from app.models.enums import (
+    BuddyStatus,
+    ClanRole,
+    Difficulty,
+    EvidenceType,
+    Frequency,
+    LogStatus,
+)
 from app.models.habit import TODOS_LOS_DIAS, Habit
 from app.models.habit_log import HabitLog
 from app.models.scheduler_run import SchedulerRun
@@ -147,3 +155,27 @@ def emparejar(session: Session, uno: User, otro: User) -> Buddy:
     session.commit()
     session.refresh(relacion)
     return relacion
+
+
+def crear_clan(session: Session, lider: User, *, nombre: str = "Los madrugadores") -> Clan:
+    """Un clan ya fundado con su líder dentro, saltándose el enlace de invitación."""
+    clan = Clan(
+        nombre=nombre,
+        fundador_id=lider.id,
+        codigo_hash=hash_token(f"clan-{lider.id}-{nombre}"),
+    )
+    session.add(clan)
+    session.commit()
+    session.refresh(clan)
+    session.add(ClanMember(clan_id=clan.id, user_id=lider.id, rol=ClanRole.LIDER))
+    session.commit()
+    return clan
+
+
+def meter_en_clan(session: Session, clan: Clan, user: User) -> ClanMember:
+    """Añade a alguien al clan sin pasar por el código, para montar el escenario."""
+    membresia = ClanMember(clan_id=clan.id, user_id=user.id, rol=ClanRole.MIEMBRO)
+    session.add(membresia)
+    session.commit()
+    session.refresh(membresia)
+    return membresia
