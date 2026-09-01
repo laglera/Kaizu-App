@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
 from app.db.types import utcnow
+from app.models.clan import Clan
 from app.models.enums import NotificationType
 from app.models.notification import Notification
 from app.models.user import User
@@ -261,4 +262,66 @@ def buddy_reaccion(session: Session, destinatario: User, autor: User, log_id: in
         "Alguien ha visto lo que hiciste hoy.",
         {"autor": autor.username, "habit_log_id": log_id},
         dedupe_key=f"reaccion:{log_id}:{autor.id}",
+    )
+
+
+# --- Clan (Fase 3) ---
+# El clan no notifica cada evidencia de cada miembro: con seis personas y cinco hábitos,
+# eso son treinta avisos diarios y la campana deja de significar nada. Solo se avisa de
+# lo que cambia la composición del grupo, que es lo que nadie puede deducir mirando.
+
+
+def clan_miembro_nuevo(session: Session, destinatario: User, nuevo: User, clan: Clan) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.CLAN_MIEMBRO_NUEVO,
+        f"{nuevo.display_name or nuevo.username} se ha unido a {clan.nombre}",
+        "Ya podéis ver vuestros días y aplaudiros.",
+        {"miembro": nuevo.username, "clan_id": clan.id},
+        dedupe_key=f"clan_alta:{clan.id}:{nuevo.id}",
+    )
+
+
+def clan_miembro_salio(session: Session, destinatario: User, saliente: User, clan: Clan) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.CLAN_MIEMBRO_SALIO,
+        f"{saliente.display_name or saliente.username} ha dejado {clan.nombre}",
+        "El clan sigue en marcha con el resto.",
+        {"miembro": saliente.username, "clan_id": clan.id},
+    )
+
+
+def clan_expulsado(session: Session, destinatario: User, clan: Clan) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.CLAN_EXPULSADO,
+        f"Ya no formas parte de {clan.nombre}",
+        "Puedes entrar en otro clan o fundar el tuyo cuando quieras.",
+        {"clan_id": clan.id},
+    )
+
+
+def clan_disuelto(session: Session, destinatario: User, clan: Clan) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.CLAN_DISUELTO,
+        f"{clan.nombre} se ha disuelto",
+        "Puedes entrar en otro clan o fundar el tuyo cuando quieras.",
+        {"clan_id": clan.id},
+    )
+
+
+def clan_liderazgo(session: Session, destinatario: User, clan: Clan) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.CLAN_LIDERAZGO,
+        f"Ahora lideras {clan.nombre}",
+        "Quien lo lideraba se ha ido. Puedes invitar, expulsar y disolver el clan.",
+        {"clan_id": clan.id},
     )

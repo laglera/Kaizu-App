@@ -100,8 +100,20 @@ class BuddyStatus(StrEnum):
     TERMINADA = "terminada"
 
 
+class ClanRole(StrEnum):
+    """Quién manda dentro de un clan.
+
+    Dos roles y no una tabla de permisos: las únicas capacidades que el líder tiene de más
+    son rotar el enlace, expulsar y disolver. Un sistema de permisos con tres permisos es
+    andamiaje, igual que lo sería para `es_admin`.
+    """
+
+    LIDER = "lider"
+    MIEMBRO = "miembro"
+
+
 class NotificationType(StrEnum):
-    """Tipos de aviso in-app (Fase 2; el push llega en Fase 3)."""
+    """Tipos de aviso in-app."""
 
     HABITO_PENDIENTE = "habito_pendiente"
     DIA_CERRADO = "dia_cerrado"
@@ -116,3 +128,9 @@ class NotificationType(StrEnum):
     BUDDY_ACEPTADO = "buddy_aceptado"
     BUDDY_DIA_COMPLETO = "buddy_dia_completo"
     BUDDY_REACCION = "buddy_reaccion"
+    # --- Clan (Fase 3) ---
+    CLAN_MIEMBRO_NUEVO = "clan_miembro_nuevo"
+    CLAN_MIEMBRO_SALIO = "clan_miembro_salio"
+    CLAN_EXPULSADO = "clan_expulsado"
+    CLAN_DISUELTO = "clan_disuelto"
+    CLAN_LIDERAZGO = "clan_liderazgo"

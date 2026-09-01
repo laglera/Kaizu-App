@@ -27,9 +27,8 @@ from app.db.types import utcnow
 from app.models.buddy import Buddy
 from app.models.enums import BuddyStatus
 from app.models.habit_log import HabitLog
-from app.models.reaction import APLAUSO, Reaction
 from app.models.user import User
-from app.services import notifications
+from app.services import notifications, reacciones
 
 logger = logging.getLogger(__name__)
 
@@ -206,40 +205,20 @@ def exigir_companeros(session: Session, user: User, otro: User) -> None:
 
 
 def aplaudir(session: Session, user: User, log: HabitLog) -> int:
-    """Aplaude una evidencia del compañero. Devuelve el total de aplausos."""
+    """Aplaude una evidencia del compañero. Devuelve el total de aplausos.
+
+    La comprobación de que son compañeros se queda aquí; escribir la reacción es de
+    `reacciones`, que comparte con el clan (Fase 3).
+    """
     autor = session.get(User, log.user_id)
     if autor is None:
         raise NotFoundError("Ese registro no existe", code="log_no_encontrado")
     exigir_companeros(session, user, autor)
-
-    ya = session.exec(
-        select(Reaction).where(
-            Reaction.habit_log_id == log.id,
-            Reaction.user_id == user.id,
-            Reaction.tipo == APLAUSO,
-        )
-    ).first()
-    if ya is None:
-        session.add(Reaction(habit_log_id=log.id, user_id=user.id, tipo=APLAUSO))
-        session.commit()
-        notifications.buddy_reaccion(session, autor, user, log.id)
-        session.refresh(log)
-    return len(log.reacciones)
+    return reacciones.aplaudir(session, user, log, autor)
 
 
 def quitar_aplauso(session: Session, user: User, log: HabitLog) -> int:
-    reaccion = session.exec(
-        select(Reaction).where(
-            Reaction.habit_log_id == log.id,
-            Reaction.user_id == user.id,
-            Reaction.tipo == APLAUSO,
-        )
-    ).first()
-    if reaccion is not None:
-        session.delete(reaccion)
-        session.commit()
-    session.refresh(log)
-    return len(log.reacciones)
+    return reacciones.quitar_aplauso(session, user, log)
 
 
 def dia_del_companero(session: Session, user: User, dia: date | None = None):
