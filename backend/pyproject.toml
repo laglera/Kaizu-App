@@ -22,6 +22,11 @@ dependencies = [
     "pillow>=11.0",
     # Monitorización de errores. Inerte sin SENTRY_DSN.
     "sentry-sdk[fastapi]>=2.19",
+    # Fase 3: notificaciones push por Web Push (VAPID). Es el estándar del navegador, no
+    # un servicio contratado: no hay cuenta que abrir ni factura, y funciona en Chrome,
+    # Firefox, Edge y en Safari con la app añadida a la pantalla de inicio. Inerte sin
+    # VAPID_PRIVATE_KEY, igual que Sentry sin DSN.
+    "pywebpush>=2.0",
 ]
 
 [project.optional-dependencies]
