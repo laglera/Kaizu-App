@@ -472,10 +472,107 @@ de la API y este endpoint sería un proxy autenticado a cualquier ruta del backe
 
 ---
 
+## ADR-019 · El estado derivado se calcula, no se acumula
+
+**Contexto.** La Fase 3 introduce cuatro marcadores que dependen del XP y de la evidencia:
+la clasificación semanal, el progreso de un reto, las métricas de las insignias y el
+recuento del jurado. El camino corto para todos ellos es un contador que se incrementa
+cuando pasa algo.
+
+**Decisión.** Ninguno acumula. Los cuatro se calculan al leer, consultando `habit_log`,
+`day_close` y `peer_vote`.
+
+**Por qué.** Hay cinco sitios que suman o restan XP, y dos de ellos lo **revocan**: el
+rechazo de moderación y el del jurado. Un contador habría que corregirlo desde todos, y el
+primero que se olvidara dejaría una clasificación premiando una trampa ya retirada o un
+reto ganado con evidencia que ya no existe. Calcular al leer hace que retirar una foto
+descuente su efecto en todas partes sin que nadie tenga que acordarse.
+
+**Coste que se acepta.** Consultas agregadas en el camino de lectura. Se paga con los
+índices que ya existían (`ix_habit_log_user_fecha`), y las cifras son de decenas de filas
+por persona y semana, no de millones.
+
+**Excepción deliberada.** Al cerrar una temporada, el XP final **sí** se congela en
+`season_entry.xp_final`. Eso ya no es estado derivado sino histórico: un resultado pasado
+que no debe cambiar aunque cambie lo que lo produjo.
+
+---
+
+## ADR-020 · La validación por pares vive detrás de un interruptor por clan
+
+**Contexto.** El jurado (Fase 3, tarea 2) cambia el estado de la evidencia, que es del que
+cuelgan XP, HP y racha. Es el cambio más invasivo de la fase sobre el núcleo del juego.
+
+**Decisión.** `Clan.jurado_activo`, apagado por defecto. La autoaprobación sigue siendo el
+camino normal; un clan lo enciende si quiere jugar así, y apagarlo devuelve el
+comportamiento anterior sin migrar nada ni reabrir lo ya juzgado.
+
+**Por qué.** No sabemos todavía si el jurado motiva o si es fricción, y esa pregunta se
+responde con gente usándolo, no discutiéndola. Un interruptor por clan permite que
+convivan las dos formas de jugar y que apagarlo sea una decisión de producto y no un
+despliegue de emergencia.
+
+**Lo que el interruptor no toca**: el XP se otorga al subir la evidencia, no al validarla.
+Si dependiera del voto, el marcador de una persona dependería de a qué hora abren la
+aplicación sus compañeros, y el cierre de día encontraría sin recompensa un trabajo hecho.
+Y la evidencia que espera voto cuenta como cumplida, igual que la que espera a un
+administrador: castigar por adelantado a quien espera el veredicto ajeno sería peor que no
+tener jurado.
+
+**Y el silencio no es un veredicto.** A las 48 horas la evidencia sin votos se aprueba
+sola, porque la inactividad de los compañeros es lo único del sistema sobre lo que una
+persona no puede hacer nada.
+
+---
+
+## ADR-021 · La boleta compartida es una copia, no una consulta
+
+**Contexto.** La tarea 6 pide una boleta compartible en redes: la primera superficie de
+Kaizu que se ve sin sesión.
+
+**Decisión.** Al compartir se congela un snapshot en `shared_card.datos` y el enlace sirve
+esa copia. No consulta al usuario.
+
+**Por qué.** Un enlace que consultara en vivo iría enseñando cada día lo que la persona
+hace hoy. Compartir una vez no puede convertirse en publicar para siempre, y quien pulsa
+"compartir" está enseñando cómo le fue ese mes, no abriendo una ventana permanente.
+
+**Qué entra**: nombre visible, porcentaje, días perfectos, rachas, nivel y número de
+pruebas. **Qué no**: los nombres de los hábitos —describen a la persona más de lo que
+espera—, la evidencia, el correo y cualquier forma de contactar con ella. El slug es un
+token opaco de 43 caracteres porque con ids correlativos cualquiera recorrería las boletas
+de todo el mundo, y se puede retirar en cualquier momento.
+
+---
+
+## ADR-022 · El push es Web Push con VAPID, sin servicio contratado
+
+**Contexto.** La tarea 7 pide notificaciones push. El camino habitual es Firebase Cloud
+Messaging o un servicio de terceros.
+
+**Decisión.** Web Push con VAPID, el estándar del navegador. `pywebpush` en el servidor y
+un service worker de cuarenta líneas en el cliente.
+
+**Por qué.** No hay cuenta que abrir, ni SDK propietario, ni factura, ni un intermediario
+que vea el contenido de los avisos —van cifrados con las claves que da el navegador—.
+Funciona en Chrome, Firefox y Edge, y en Safari con la aplicación añadida a la pantalla de
+inicio, que es el motivo de que exista el manifiesto.
+
+**Inerte sin claves**, como Sentry sin DSN: el aviso in-app se crea siempre y el push es un
+extra que puede no estar configurado. Rotar las claves invalida todas las suscripciones
+vivas, así que no se rotan a la ligera.
+
+**No todo aviso se empuja.** La lista de tipos empujables es corta, explícita y con un
+criterio escrito: "¿esto pierde valor si se lee dentro de tres horas?". Un clan de seis
+personas genera decenas de avisos al día, y empujarlos todos es la forma más rápida de que
+alguien apague las notificaciones y deje de enterarse también de lo que importa.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
-pendientes tras la Fase 2:
+pendientes tras la Fase 3:
 
 - **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
   `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
@@ -488,8 +585,8 @@ pendientes tras la Fase 2:
 - **Dominio y marca "Kaizu"** — el sistema visual sigue siendo deliberadamente neutro
   (tokens en `frontend/src/app/globals.css`): estructura y semánticos de juego, sin personalidad de
   marca. Cuando la marca se cierre, se cambian esas variables y no los componentes.
-- **OAuth de Google** — sigue pospuesto, ahora a Fase 3. No estaba en las tareas de la Fase 2 y no se
-  puede probar sin credenciales de Google. El modelo lo admite sin migración de datos:
+- **OAuth de Google** — sigue pospuesto. No estaba en las tareas de la Fase 2 ni en las de la Fase 3,
+  y no se puede probar sin credenciales de Google. El modelo lo admite sin migración de datos:
   `User.password_hash` es nullable a propósito.
 - **Subida directa al bucket** — descartada en Fase 2 por los tres motivos de
   [ADR-015](#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket). Se revisa cuando

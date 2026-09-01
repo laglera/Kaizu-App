@@ -46,6 +46,7 @@ make setup     # .env, entorno de Python y node_modules
 make up        # Postgres + almacenamiento local (MinIO)
 make migrate   # crea el esquema
 make seed      # siembra el catálogo de hábitos predefinidos
+make dev-user  # cuenta de desarrollo lista para entrar
 ```
 
 Después, en tres terminales:
@@ -57,7 +58,10 @@ make worker    # tareas programadas
 ```
 
 En http://localhost:3000 puedes crear una cuenta, elegir hábitos, completarlos con evidencia y ver
-cómo se mueven la vida, el XP y la racha.
+cómo se mueven la vida, el XP y la racha. Para saltarte el registro, el botón **«Entrar como dev»**
+de la pantalla de acceso —solo en desarrollo— usa la cuenta que crea `make dev-user`
+(`dev` / `kaizu-dev-1234`), que ya viene con el correo verificado y tres hábitos, uno de cada tipo
+de evidencia.
 
 **El cierre de día no espera a las 04:00 para probarlo.** Es una función normal, así que se puede
 llamar a mano:
@@ -82,6 +86,16 @@ propósito ([ADR-018](ARCHITECTURE.md#adr-018--el-permiso-de-moderación-se-conc
 ```bash
 make admin email=tu@correo
 ```
+
+**Las notificaciones push necesitan claves** y sin ellas quedan inertes, como Sentry sin DSN. Para
+probarlas en local:
+
+```bash
+make push-keys   # imprime el par VAPID; pégalo en tu .env y reinicia la API
+```
+
+Después, el botón de activar avisos aparece en la pantalla de avisos. En Chrome y Firefox funciona
+en `localhost`; en Safari hay que añadir la aplicación a la pantalla de inicio primero.
 
 **El correo no sale a ningún sitio en local**: con `EMAIL_BACKEND=console`, los mensajes de
 confirmación y de recuperación de contraseña se imprimen en la terminal de `make api`. Copia el
@@ -111,6 +125,8 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make seed` | Siembra el catálogo de hábitos (idempotente) |
 | `make admin email=…` | Concede el permiso de moderación a una cuenta |
 | `make backup` / `make restore-test` | Volcado y prueba de restauración |
+| `make dev-user` | Crea la cuenta de desarrollo (idempotente) |
+| `make push-keys` | Genera el par de claves VAPID para el push |
 
 ## Variables de entorno
 
