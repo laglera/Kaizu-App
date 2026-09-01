@@ -27,9 +27,31 @@ function texto(datos: FormData, campo: string): string {
   return String(datos.get(campo) ?? "").trim();
 }
 
+// Cuenta de desarrollo: los mismos valores que `backend/app/db/dev_user.py`. No son
+// secretos —la cuenta solo existe en local— pero se quedan en el servidor de todos modos.
+const DEV_IDENTIFICADOR = process.env.DEV_USER_IDENTIFICADOR ?? "dev";
+const DEV_PASSWORD = process.env.DEV_USER_PASSWORD ?? "kaizu-dev-1234";
+
 function comoError(error: unknown): EstadoFormulario {
   if (error instanceof ApiError) return { error: error.message };
   throw error;
+}
+
+/** Autentica y guarda la sesión. Devuelve `null` si salió bien, o el error a pintar. */
+async function autenticar(
+  identificador: string,
+  password: string,
+): Promise<EstadoFormulario | null> {
+  try {
+    const tokens = await apiFetch<TokenPair>(`${PREFIJO}/auth/login`, {
+      method: "POST",
+      body: { identificador, password },
+    });
+    await guardarSesion(tokens);
+    return null;
+  } catch (error) {
+    return comoError(error);
+  }
 }
 
 export async function entrar(
@@ -42,18 +64,38 @@ export async function entrar(
     return { error: "Rellena tu correo o usuario y la contraseña" };
   }
 
-  try {
-    const tokens = await apiFetch<TokenPair>(`${PREFIJO}/auth/login`, {
-      method: "POST",
-      body: { identificador, password },
-    });
-    await guardarSesion(tokens);
-  } catch (error) {
-    return comoError(error);
-  }
+  const fallo = await autenticar(identificador, password);
+  if (fallo) return fallo;
 
   // Fuera del try: `redirect` funciona lanzando una excepción de control que el
   // framework captura, y un `catch` genérico se la comería.
+  redirect(texto(datos, "volver_a") || "/dashboard");
+}
+
+/**
+ * Atajo de desarrollo: entra con la cuenta que crea `make dev-user`
+ * (`backend/app/db/dev_user.py`), sin pasar por el formulario.
+ *
+ * Las credenciales viven en el servidor y no viajan al navegador, y la acción se niega a
+ * hacer nada fuera de desarrollo. Las dos cosas importan: la comprobación de entorno del
+ * cliente solo decide si se pinta el botón, y esconder un botón no es impedir que se
+ * llame a la acción —una Server Action es un endpoint como cualquier otro—.
+ */
+export async function entrarComoDev(
+  _previo: EstadoFormulario,
+  datos: FormData,
+): Promise<EstadoFormulario> {
+  if (process.env.NODE_ENV === "production") {
+    return { error: "El acceso de desarrollo no existe en producción" };
+  }
+
+  const fallo = await autenticar(DEV_IDENTIFICADOR, DEV_PASSWORD);
+  if (fallo) {
+    // El fallo típico no es la contraseña: es una base de datos recién creada donde la
+    // cuenta todavía no existe. Decirlo aquí ahorra el viaje al backend a buscar por qué.
+    return { error: `${fallo.error} — ¿has ejecutado \`make dev-user\`?` };
+  }
+
   redirect(texto(datos, "volver_a") || "/dashboard");
 }
 

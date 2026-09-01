@@ -14,5 +14,13 @@ export default async function EntrarPage({ searchParams }: PageProps<"/entrar">)
   const volverA = typeof params.volver_a === "string" ? params.volver_a : undefined;
   const aviso = Object.keys(AVISOS).find((clave) => params[clave] === "1");
 
-  return <LoginForm volverA={volverA} aviso={aviso ? AVISOS[aviso] : undefined} />;
+  return (
+    <LoginForm
+      volverA={volverA}
+      aviso={aviso ? AVISOS[aviso] : undefined}
+      // Se decide en el servidor y en tiempo de compilación: en el build de producción la
+      // condición es constante y el atajo no llega ni al HTML.
+      accesoDev={process.env.NODE_ENV !== "production"}
+    />
+  );
 }
