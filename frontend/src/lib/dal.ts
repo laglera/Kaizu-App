@@ -20,6 +20,7 @@ import type {
   ActiveHabitsSummary,
   Boleta,
   BuddyEstado,
+  ColaJurado,
   DiaDelClan,
   EstadoClan,
   ColaModeracion,
@@ -142,4 +143,9 @@ export const getDiaDelClan = cache(async (): Promise<DiaDelClan | null> => {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
+});
+
+/** Lo que espera el voto de esta persona. Vacío y apagado si su clan no juzga. */
+export const getColaJurado = cache(async (): Promise<ColaJurado> => {
+  return conSesion<ColaJurado>(`${PREFIJO}/jurado`);
 });

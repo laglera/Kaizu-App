@@ -291,6 +291,8 @@ export type Clan = {
   max_miembros: number;
   num_miembros: number;
   soy_lider: boolean;
+  /** Si el clan valida por pares. Lo enciende quien lidera. */
+  jurado_activo: boolean;
   miembros: MiembroClan[];
 };
 
@@ -319,6 +321,29 @@ export type DiaDeMiembro = {
   habitos: HabitoDelDia[];
 };
 
+export type VotoJurado = "valida" | "no_valida";
+
+export type EvidenciaAJuzgar = {
+  habit_log_id: number;
+  autor: UserPublic;
+  habito: string;
+  criterio_exito: string;
+  fecha_local: string;
+  registrado_en: string;
+  /** Cuándo se aprueba sola si nadie vota. */
+  caduca_en: string;
+  tipo_evidencia: EvidenceType;
+  evidencia_texto: string | null;
+  evidencia_url: string | null;
+  nota: string | null;
+};
+
+export type ColaJurado = {
+  activo: boolean;
+  pendientes: number;
+  items: EvidenciaAJuzgar[];
+};
+
 export type DiaDelClan = {
   clan_id: number;
   nombre: string;
@@ -343,7 +368,9 @@ export type NotificationType =
   | "clan_miembro_salio"
   | "clan_expulsado"
   | "clan_disuelto"
-  | "clan_liderazgo";
+  | "clan_liderazgo"
+  | "jurado_pendiente"
+  | "jurado_validada";
 
 export type Notificacion = {
   id: number;

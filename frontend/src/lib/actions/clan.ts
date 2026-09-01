@@ -119,3 +119,39 @@ export async function alternarAplausoDeClan(
   refresh();
   return {};
 }
+
+// --- Jurado (Fase 3, tarea 2) ---
+
+export async function activarJurado(activo: boolean): Promise<EstadoClanAccion> {
+  try {
+    await llamar(`${PREFIJO}/jurado/activar`, { method: "POST", body: { activo } });
+  } catch (error) {
+    return comoError(error);
+  }
+  refresh();
+  return {};
+}
+
+/**
+ * Emite el voto sobre una evidencia del clan.
+ *
+ * El motivo es obligatorio para el "no válida" y lo comprueba el backend: aquí se manda
+ * tal cual para que el mensaje que vea la persona sea el suyo y no una segunda redacción
+ * de la misma regla que un día dejará de coincidir.
+ */
+export async function votarEvidencia(
+  logId: number,
+  voto: "valida" | "no_valida",
+  motivo?: string,
+): Promise<EstadoClanAccion> {
+  try {
+    await llamar(`${PREFIJO}/jurado/${logId}/voto`, {
+      method: "POST",
+      body: { voto, motivo: motivo?.trim() || null },
+    });
+  } catch (error) {
+    return comoError(error);
+  }
+  refresh();
+  return {};
+}
