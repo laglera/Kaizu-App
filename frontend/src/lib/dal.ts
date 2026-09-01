@@ -21,6 +21,7 @@ import type {
   Boleta,
   BuddyEstado,
   ColaJurado,
+  EstadoRetos,
   Clasificacion,
   ResultadoTemporada,
   DiaDelClan,
@@ -159,4 +160,8 @@ export const getClasificacion = cache(async (): Promise<Clasificacion> => {
 
 export const getTemporadaAnterior = cache(async (): Promise<ResultadoTemporada | null> => {
   return conSesion<ResultadoTemporada | null>(`${PREFIJO}/liga/anterior`);
+});
+
+export const getRetos = cache(async (): Promise<EstadoRetos> => {
+  return conSesion<EstadoRetos>(`${PREFIJO}/retos`);
 });

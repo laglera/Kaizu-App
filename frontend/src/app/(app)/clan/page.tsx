@@ -94,7 +94,12 @@ export default async function ClanPage() {
         )}
       </section>
 
-      <SalirDelClan soyLider={clan.soy_lider} />
+      <div className="flex flex-wrap items-center gap-4">
+        <SalirDelClan soyLider={clan.soy_lider} />
+        <ButtonLink href="/retos" variante="fantasma">
+          Retar a alguien
+        </ButtonLink>
+      </div>
     </div>
   );
 }

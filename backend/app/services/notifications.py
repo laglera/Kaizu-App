@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
 from app.db.types import utcnow
+from app.models.challenge import Challenge
 from app.models.clan import Clan
 from app.models.enums import Division, MovimientoDivision, NotificationType
 from app.models.notification import Notification
@@ -386,4 +387,47 @@ def temporada_cerrada(
         + cuerpo.format(destino=str(destino).capitalize()),
         {"temporada": numero, "posicion": posicion, "movimiento": str(movimiento)},
         dedupe_key=f"temporada:{numero}:{destinatario.id}",
+    )
+
+
+# --- Retos (Fase 3) ---
+
+
+def reto_aceptado(session: Session, destinatario: User, rival: User, reto: Challenge) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.RETO_ACEPTADO,
+        f"{rival.display_name or rival.username} acepta tu reto",
+        f"«{reto.titulo}», {reto.dias} días. Empieza hoy.",
+        {"reto_id": reto.id, "rival": rival.username},
+        dedupe_key=f"reto_ok:{reto.id}",
+    )
+
+
+def reto_terminado(
+    session: Session,
+    destinatario: User,
+    reto: Challenge,
+    *,
+    gano: bool,
+    empate: bool = False,
+) -> None:
+    """El resultado. El empate se cuenta como lo que es —los dos cumplieron— y no como una
+    derrota compartida."""
+    if empate:
+        titulo, cuerpo = "Empate", "Los dos habéis aguantado. Cuenta como ganar."
+    elif gano:
+        titulo, cuerpo = "Has ganado el reto", "Más días cumplidos que tu rival."
+    else:
+        titulo, cuerpo = "Se acabó el reto", "Esta vez no ha salido. Los días hechos siguen ahí."
+
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.RETO_TERMINADO,
+        titulo,
+        f"«{reto.titulo}» · {cuerpo}",
+        {"reto_id": reto.id, "gano": gano, "empate": empate},
+        dedupe_key=f"reto_fin:{reto.id}:{destinatario.id}",
     )

@@ -8,6 +8,7 @@ su causa. Importando aquí, tocar cualquier modelo los registra todos.
 """
 
 from app.models.buddy import Buddy
+from app.models.challenge import Challenge
 from app.models.clan import Clan, ClanMember
 from app.models.day_close import DayClose
 from app.models.habit import Habit, HabitTemplate
@@ -24,6 +25,7 @@ from app.models.user import User
 
 __all__ = [
     "Buddy",
+    "Challenge",
     "Clan",
     "ClanMember",
     "DayClose",

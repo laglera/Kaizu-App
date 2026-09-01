@@ -15,6 +15,7 @@ import {
   MoonStarsIcon,
   SignOutIcon,
   ShieldCheckIcon,
+  SwordIcon,
   TrophyIcon,
   UsersThreeIcon,
   WarningIcon,
@@ -59,6 +60,8 @@ const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
   jurado_pendiente: { glifo: GavelIcon, color: "text-texto-suave" },
   jurado_validada: { glifo: CheckCircleIcon, color: "text-marca" },
   temporada_cerrada: { glifo: TrophyIcon, color: "text-marca" },
+  reto_aceptado: { glifo: SwordIcon, color: "text-marca" },
+  reto_terminado: { glifo: SwordIcon, color: "text-texto-suave" },
 };
 
 export default async function NotificacionesPage() {

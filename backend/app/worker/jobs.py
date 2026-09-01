@@ -36,6 +36,7 @@ from app.services import ligas as ligas_service
 from app.services import logs as logs_service
 from app.services import notifications
 from app.services import retention as retention_service
+from app.services import retos as retos_service
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +267,25 @@ def close_season(now_utc: datetime | None = None) -> int:
             logger.exception("Fallo al cerrar la temporada")
             return 0
     return movidos
+
+
+# --- Cierre de retos (Fase 3) ---
+
+
+def close_challenges(now_utc: datetime | None = None) -> int:
+    """Cierra los retos cuyo plazo terminó y decide quién ganó.
+
+    Como el jurado y la temporada, no mira zonas horarias: el rango del reto son fechas
+    fijas desde que se aceptó, no días locales de nadie.
+    """
+    hoy = (now_utc or datetime.now(UTC)).date()
+    with Session(engine) as session:
+        try:
+            return retos_service.cerrar_vencidos(session, hoy)
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.exception("Fallo al cerrar los retos vencidos")
+            return 0
 
 
 # --- Latido ---
