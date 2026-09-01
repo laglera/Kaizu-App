@@ -5,6 +5,7 @@ import {
   EnvelopeIcon,
   HandsClappingIcon,
   CrownSimpleIcon,
+  GavelIcon,
   HandshakeIcon,
   HeartBreakIcon,
   HeartbeatIcon,
@@ -54,6 +55,8 @@ const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
   clan_expulsado: { glifo: SignOutIcon, color: "text-peligro" },
   clan_disuelto: { glifo: UsersThreeIcon, color: "text-texto-suave" },
   clan_liderazgo: { glifo: CrownSimpleIcon, color: "text-marca" },
+  jurado_pendiente: { glifo: GavelIcon, color: "text-texto-suave" },
+  jurado_validada: { glifo: CheckCircleIcon, color: "text-marca" },
 };
 
 export default async function NotificacionesPage() {

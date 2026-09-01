@@ -20,3 +20,5 @@ class Event(StrEnum):
     CLAN_CREATED = "clan_created"
     CLAN_JOINED = "clan_joined"
     CLAN_LEFT = "clan_left"
+    JURY_VOTE = "jury_vote"
+    JURY_RESOLVED = "jury_resolved"

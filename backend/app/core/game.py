@@ -50,6 +50,16 @@ HABIT_CHANGE_COOLDOWN_DAYS: Final[int] = 7
 CLAN_MIN_MIEMBROS: Final[int] = 3
 CLAN_MAX_MIEMBROS: Final[int] = 6
 
+# --- Validación por pares (Fase 3, PROJECT.md §7 tarea 2) ---
+# Cuántos votos coincidentes deciden una evidencia. Dos y no uno: con un solo voto, el
+# veredicto depende de quién abra la app primero, y una persona sola decidiendo sobre la
+# evidencia de otra es exactamente la dinámica que el jurado quiere evitar.
+JURY_VOTES_TO_DECIDE: Final[int] = 2
+# Qué pasa con la evidencia que nadie mira. Se aprueba sola a las 48 horas: dejarla en el
+# limbo castigaría al autor por la inactividad de sus compañeros, que es lo único del
+# sistema sobre lo que no tiene ningún control.
+JURY_AUTO_APPROVE_HOURS: Final[int] = 48
+
 # --- Coins (§2.5, opción A) ---
 COINS_PERFECT_DAY: Final[int] = 10
 COINS_LEVEL_UP: Final[int] = 50

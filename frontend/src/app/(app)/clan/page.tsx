@@ -7,8 +7,9 @@ import {
   Miembros,
   SalirDelClan,
 } from "@/components/Clan";
-import { Card, EmptyState } from "@/components/ui";
-import { getClan, getDiaDelClan, getUsuario } from "@/lib/dal";
+import { InterruptorJurado } from "@/components/Jurado";
+import { ButtonLink, Card, EmptyState } from "@/components/ui";
+import { getClan, getColaJurado, getDiaDelClan, getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Clan · Kaizu" };
 
@@ -34,8 +35,9 @@ export default async function ClanPage() {
     );
   }
 
-  // El día se pide solo cuando hay clan: sin él, el endpoint responde 404 a propósito.
-  const dia = await getDiaDelClan();
+  // El día y la cola del jurado se piden solo cuando hay clan: sin él, `/clanes/dia`
+  // responde 404 a propósito.
+  const [dia, jurado] = await Promise.all([getDiaDelClan(), getColaJurado()]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -52,7 +54,26 @@ export default async function ClanPage() {
         <Miembros clan={clan} yoId={usuario.id} />
       </section>
 
+      {/* El jurado no está en la navegación principal: se entra desde aquí, que es donde
+          tiene contexto, y solo aparece cuando de verdad hay algo que votar. */}
+      {jurado.activo && jurado.pendientes > 0 ? (
+        <Card className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="font-medium">
+              {jurado.pendientes === 1
+                ? "Una evidencia espera tu voto"
+                : `${jurado.pendientes} evidencias esperan tu voto`}
+            </p>
+            <p className="text-texto-suave mt-0.5 text-sm">
+              Si nadie vota en 48 horas, se dan por buenas.
+            </p>
+          </div>
+          <ButtonLink href="/jurado">Ir al jurado</ButtonLink>
+        </Card>
+      ) : null}
+
       {clan.soy_lider ? <GobiernoDelClan clan={clan} /> : null}
+      {clan.soy_lider ? <InterruptorJurado activo={clan.jurado_activo} /> : null}
 
       <section className="flex flex-col gap-3">
         <h2>El día de cada uno</h2>

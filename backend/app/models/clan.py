@@ -59,6 +59,12 @@ class Clan(SQLModel, table=True):
 
     max_miembros: int = Field(default=game.CLAN_MAX_MIEMBROS)
 
+    # Interruptor de la validación por pares (Fase 3). Apagado por defecto: la
+    # autoaprobación es el camino que ya funciona, y el jurado cambia el estado que
+    # alimenta XP, HP y racha. Un clan lo enciende cuando quiere jugar así, y apagarlo
+    # vuelve al comportamiento anterior sin migrar nada ni tocar la evidencia ya juzgada.
+    jurado_activo: bool = Field(default=False)
+
     creado_en: datetime = Field(
         default_factory=utcnow, sa_column=Column(TZDateTime, nullable=False)
     )

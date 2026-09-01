@@ -31,6 +31,7 @@ from app.models.enums import AccountStatus
 from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
 from app.services import dayclose as dayclose_service
+from app.services import jurado as jurado_service
 from app.services import logs as logs_service
 from app.services import notifications
 from app.services import retention as retention_service
@@ -217,6 +218,29 @@ def purge_evidence(now_utc: datetime | None = None) -> int:
     if borrados:
         logger.info("Purga de evidencia", extra={"objetos": borrados})
     return borrados
+
+
+# --- Jurado caducado (Fase 3) ---
+
+
+def resolve_jury(now_utc: datetime | None = None) -> int:
+    """Aprueba la evidencia que lleva 48 horas esperando el voto del clan.
+
+    A diferencia de los otros tres jobs, este no mira zonas horarias: la caducidad del
+    jurado se cuenta en horas desde que se subió la evidencia, no en días locales, así que
+    el "hoy" de nadie interviene. Corre cada hora y resuelve lo que haya vencido.
+
+    Sin él, la evidencia de quien tiene compañeros poco activos se quedaría en revisión
+    indefinidamente. El silencio del clan no puede ser un veredicto.
+    """
+    with Session(engine) as session:
+        try:
+            resueltas = jurado_service.resolver_caducadas(session, now_utc)
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.exception("Fallo al resolver el jurado caducado")
+            return 0
+    return resueltas
 
 
 # --- Latido ---

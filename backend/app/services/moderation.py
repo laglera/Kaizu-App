@@ -165,11 +165,19 @@ def cola(session: Session, limite: int = 100) -> list[HabitLog]:
 
     El orden es deliberado: una cola de moderación que se atiende por lo más reciente deja
     los casos viejos ahí para siempre, y son justo los que llevan más tiempo visibles.
+
+    **Lo que espera al jurado del clan no entra aquí** (Fase 3): son dos colas con dos
+    propósitos distintos. Esta protege a la plataforma de contenido que no debería
+    existir; la del jurado decide si una evidencia demuestra un hábito. Mezclarlas
+    ahogaría la primera —la que tiene consecuencias legales— bajo el volumen de la segunda.
     """
     return list(
         session.exec(
             select(HabitLog)
-            .where(HabitLog.estado == LogStatus.EN_REVISION)
+            .where(
+                HabitLog.estado == LogStatus.EN_REVISION,
+                HabitLog.motivo_revision != ModerationFlag.JURADO,
+            )
             .order_by(col(HabitLog.registrado_en))
             .limit(limite)
         )
@@ -181,7 +189,10 @@ def contar_pendientes(session: Session) -> int:
         session.exec(
             select(func.count())
             .select_from(HabitLog)
-            .where(HabitLog.estado == LogStatus.EN_REVISION)
+            .where(
+                HabitLog.estado == LogStatus.EN_REVISION,
+                HabitLog.motivo_revision != ModerationFlag.JURADO,
+            )
         ).one()
     )
 
