@@ -32,6 +32,7 @@ from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
 from app.services import dayclose as dayclose_service
 from app.services import jurado as jurado_service
+from app.services import ligas as ligas_service
 from app.services import logs as logs_service
 from app.services import notifications
 from app.services import retention as retention_service
@@ -241,6 +242,30 @@ def resolve_jury(now_utc: datetime | None = None) -> int:
             logger.exception("Fallo al resolver el jurado caducado")
             return 0
     return resueltas
+
+
+# --- Cierre de temporada (Fase 3) ---
+
+
+def close_season(now_utc: datetime | None = None) -> int:
+    """Cierra la temporada semanal vencida: congela la clasificación y mueve divisiones.
+
+    Como `resolve_jury`, no mira zonas horarias: la temporada es la misma semana en UTC
+    para todo el mundo, porque dos personas de la misma división tienen que competir en la
+    misma ventana o la tabla no compara nada.
+
+    Corre cada hora y no una vez por semana a propósito: si el worker estuvo caído el lunes
+    a las 00:00, una tarea semanal esperaría siete días para volver a intentarlo.
+    """
+    hoy = (now_utc or datetime.now(UTC)).date()
+    with Session(engine) as session:
+        try:
+            movidos = ligas_service.cerrar_vencidas(session, hoy)
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.exception("Fallo al cerrar la temporada")
+            return 0
+    return movidos
 
 
 # --- Latido ---

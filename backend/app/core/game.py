@@ -65,6 +65,18 @@ COINS_PERFECT_DAY: Final[int] = 10
 COINS_LEVEL_UP: Final[int] = 50
 COST_STREAK_SHIELD: Final[int] = 500
 
+# --- Ligas por temporada (Fase 3, PROJECT.md §7 tarea 3) ---
+# Una semana. Más corta y la clasificación premia el pico de un día; más larga y quien
+# empieza mal ya no puede remontar, que es cuando la gente deja de mirarla.
+SEASON_DAYS: Final[int] = 7
+# Cuánta gente sube y baja de división al cerrar. Asimétrico a propósito: subir tiene que
+# ser más probable que bajar, porque la caída se siente el triple que el ascenso.
+SEASON_PROMOTED_RATIO: Final[float] = 0.30
+SEASON_RELEGATED_RATIO: Final[float] = 0.20
+# Nadie sube con la temporada en blanco: sin esto, en una división de tres personas
+# inactivas ascendería quien no hizo nada, y el ascenso dejaría de significar algo.
+SEASON_MIN_XP_TO_PROMOTE: Final[int] = 1
+
 # --- Modo descanso (§2.6) ---
 REST_DAYS_PER_YEAR: Final[int] = 7
 REST_MODE_NOTICE_HOURS: Final[int] = 24

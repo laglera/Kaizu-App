@@ -120,6 +120,28 @@ class ClanRole(StrEnum):
     MIEMBRO = "miembro"
 
 
+class Division(StrEnum):
+    """Las divisiones de la competición semanal, de menor a mayor.
+
+    Comparten nombre con los rangos por nivel de `game.LEAGUES` porque el vocabulario del
+    género es ese, pero son cosas distintas: el rango dice cuánto has jugado en total y la
+    división, cómo te fue la semana pasada. La interfaz los llama "rango" y "división"
+    justo para que no se confundan.
+    """
+
+    BRONCE = "bronce"
+    PLATA = "plata"
+    ORO = "oro"
+    PLATINO = "platino"
+    DIAMANTE = "diamante"
+
+
+class MovimientoDivision(StrEnum):
+    SUBE = "sube"
+    SIGUE = "sigue"
+    BAJA = "baja"
+
+
 class NotificationType(StrEnum):
     """Tipos de aviso in-app."""
 
@@ -144,3 +166,4 @@ class NotificationType(StrEnum):
     CLAN_LIDERAZGO = "clan_liderazgo"
     JURADO_PENDIENTE = "jurado_pendiente"
     JURADO_VALIDADA = "jurado_validada"
+    TEMPORADA_CERRADA = "temporada_cerrada"
