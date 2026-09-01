@@ -41,9 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 def _contar(session: Session, modelo, *condiciones) -> int:  # noqa: ANN001
-    return int(
-        session.exec(select(func.count()).select_from(modelo).where(*condiciones)).one()
-    )
+    return int(session.exec(select(func.count()).select_from(modelo).where(*condiciones)).one())
 
 
 def metricas(session: Session, user: User) -> dict[str, int]:
@@ -55,9 +53,7 @@ def metricas(session: Session, user: User) -> dict[str, int]:
     """
     dias_en_clan = 0
     membresia = session.exec(
-        select(ClanMember)
-        .where(ClanMember.user_id == user.id)
-        .order_by(col(ClanMember.unido_en))
+        select(ClanMember).where(ClanMember.user_id == user.id).order_by(col(ClanMember.unido_en))
     ).first()
     if membresia is not None:
         fin = membresia.salido_en or utcnow()

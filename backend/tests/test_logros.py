@@ -6,12 +6,10 @@ logro nuevo se reparte solo a quien ya cumplía—, y **nunca se retira**, porqu
 consiguió se consiguió.
 """
 
-import pytest
-
 from app.core.achievements import CATALOGO, METRICAS
 from app.models.achievement import UserAchievement
 from app.services import logros as logros_service
-from tests.factories import crear_habito, crear_log, crear_usuario
+from tests.factories import crear_habito, crear_log
 
 
 class TestCatalogo:

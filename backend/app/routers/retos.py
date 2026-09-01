@@ -74,8 +74,7 @@ def estado(session: SessionDep, user: CurrentUser) -> EstadoRetosOut:
             InvitacionRetoOut(
                 codigo="",
                 enlace="",
-                expira_en=abierta.creado_en
-                + timedelta(hours=game.CHALLENGE_INVITE_TTL_HOURS),
+                expira_en=abierta.creado_en + timedelta(hours=game.CHALLENGE_INVITE_TTL_HOURS),
             )
             if abierta
             else None
