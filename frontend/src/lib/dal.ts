@@ -21,6 +21,7 @@ import type {
   Boleta,
   BuddyEstado,
   ColaJurado,
+  ClavePush,
   EstadoCompartir,
   EstadoRetos,
   Logros,
@@ -174,4 +175,9 @@ export const getLogros = cache(async (): Promise<Logros> => {
 
 export const getBoletaCompartida = cache(async (): Promise<EstadoCompartir> => {
   return conSesion<EstadoCompartir>(`${PREFIJO}/boleta/compartir`);
+});
+
+/** La clave VAPID pública. No necesita sesión: va incrustada en el bundle del navegador. */
+export const getClavePush = cache(async (): Promise<ClavePush> => {
+  return apiFetch<ClavePush>(`${PREFIJO}/push/clave`);
 });

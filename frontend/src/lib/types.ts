@@ -322,6 +322,9 @@ export type DiaDeMiembro = {
 };
 
 /** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
+export type ClavePush = { activo: boolean; clave_publica: string };
+
+/** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
 export type TarjetaPublica = {
   nombre: string;
   desde: string;

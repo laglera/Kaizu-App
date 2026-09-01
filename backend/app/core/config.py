@@ -130,6 +130,16 @@ class Settings(BaseSettings):
     PURGE_HOUR_LOCAL: int = Field(default=5, ge=0, le=23)
 
     # --- Compañero (DECISIONS.md §5) ---
+    # --- Notificaciones push (Fase 3) ---
+    # Web Push con VAPID: el estándar del navegador, sin servicio contratado detrás. Sin
+    # clave privada el push queda inerte y la app funciona igual, como Sentry sin DSN.
+    # Se generan con `python -m app.push_keys` y NO se rotan a la ligera: cambiarlas
+    # invalida todas las suscripciones vivas y cada navegador tiene que volver a pedirlas.
+    VAPID_PUBLIC_KEY: str = ""
+    VAPID_PRIVATE_KEY: str = ""
+    # Contacto que el servicio de push usa para avisar de problemas. Manda un correo real.
+    VAPID_SUBJECT: str = "mailto:hola@kaizu.app"
+
     BUDDY_INVITE_TTL_HOURS: int = 72
 
     # --- Moderación de contenido (DECISIONS.md §6.3) ---

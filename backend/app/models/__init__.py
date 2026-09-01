@@ -16,6 +16,7 @@ from app.models.habit import Habit, HabitTemplate
 from app.models.habit_log import HabitLog
 from app.models.notification import Notification
 from app.models.peer_vote import PeerVote
+from app.models.push import PushSubscription
 from app.models.reaction import Reaction
 from app.models.report import EvidenceReport
 from app.models.rest import RestPeriod
@@ -38,6 +39,7 @@ __all__ = [
     "HabitTemplate",
     "Notification",
     "PeerVote",
+    "PushSubscription",
     "OneTimeToken",
     "Reaction",
     "RefreshToken",

@@ -74,6 +74,10 @@ seed: ## Siembra el catálogo de hábitos predefinidos (idempotente)
 admin: ## Concede moderación a una cuenta: make admin email=persona@ejemplo.es
 	cd backend && .venv/bin/python -m app.db.grant_admin "$(email)"
 
+.PHONY: push-keys
+push-keys: ## Genera el par de claves VAPID para las notificaciones push
+	cd backend && .venv/bin/python -m app.push_keys
+
 .PHONY: dev-user
 dev-user: ## Crea la cuenta de desarrollo (dev / kaizu-dev-1234), idempotente
 	cd backend && .venv/bin/python -m app.db.dev_user $(args)

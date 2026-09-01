@@ -117,5 +117,12 @@ async function renovar(refresh: string): Promise<TokenPair | null> {
 
 export const config = {
   // Se excluyen los estáticos: renovar el token no tiene sentido al pedir un icono.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  //
+  // `sw.js` y `manifest.webmanifest` van en la lista por un motivo distinto y más grave
+  // que el rendimiento: el navegador los pide **sin cookies**, así que el proxy los veía
+  // como una visita sin sesión y los redirigía a /entrar. Un service worker que responde
+  // 307 no se registra, y sin registro no hay notificaciones push.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+  ],
 };

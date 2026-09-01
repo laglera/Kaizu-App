@@ -23,9 +23,10 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
+import { ActivarAvisos } from "@/components/Avisos";
 import { MarcarTodo } from "@/components/Notificaciones";
 import { Card, EmptyState } from "@/components/ui";
-import { getNotificaciones } from "@/lib/dal";
+import { getClavePush, getNotificaciones } from "@/lib/dal";
 import type { NotificationType } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Avisos · Kaizu" };
@@ -67,7 +68,7 @@ const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
 };
 
 export default async function NotificacionesPage() {
-  const avisos = await getNotificaciones();
+  const [avisos, push] = await Promise.all([getNotificaciones(), getClavePush()]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,13 +76,13 @@ export default async function NotificacionesPage() {
         <div>
           <h1>Avisos</h1>
           <p className="text-texto-suave mt-1 max-w-prose text-sm">
-            {avisos.no_leidas > 0
-              ? `${avisos.no_leidas} sin leer`
-              : "Estás al día. Las notificaciones al móvil llegan más adelante."}
+            {avisos.no_leidas > 0 ? `${avisos.no_leidas} sin leer` : "Estás al día."}
           </p>
         </div>
         {avisos.no_leidas > 0 ? <MarcarTodo /> : null}
       </header>
+
+      {push.activo ? <ActivarAvisos clavePublica={push.clave_publica} /> : null}
 
       {avisos.items.length === 0 ? (
         <EmptyState

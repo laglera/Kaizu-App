@@ -56,7 +56,6 @@ def _crear(
         session.add(aviso)
         session.commit()
         session.refresh(aviso)
-        return aviso
     except IntegrityError:
         session.rollback()
         return None
@@ -64,6 +63,32 @@ def _crear(
         session.rollback()
         logger.warning("No se pudo crear la notificación", extra={"tipo": str(tipo)}, exc_info=True)
         return None
+
+    # El push cuelga de aquí y no de cada emisor: así ningún aviso nuevo se queda sin
+    # empujar por olvido, y la decisión de cuáles merecen interrumpir vive en un solo
+    # sitio (`push.EMPUJABLES`). Como `_crear`, no puede tumbar lo que lo provocó.
+    _empujar(session, user_id, tipo, titulo, cuerpo, payload)
+    return aviso
+
+
+def _empujar(
+    session: Session,
+    user_id: int,
+    tipo: NotificationType,
+    titulo: str,
+    cuerpo: str,
+    payload: dict[str, Any] | None,
+) -> None:
+    from app.services import push as push_service
+
+    if tipo not in push_service.EMPUJABLES or not push_service.activo():
+        return
+    try:
+        destinatario = session.get(User, user_id)
+        if destinatario is not None:
+            push_service.enviar(session, destinatario, tipo, titulo, cuerpo, payload)
+    except Exception:  # noqa: BLE001
+        logger.exception("Fallo al empujar la notificación", extra={"user_id": user_id})
 
 
 # --- Consultas ---
