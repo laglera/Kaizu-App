@@ -21,6 +21,7 @@ import type {
   Boleta,
   BuddyEstado,
   ColaJurado,
+  EstadoCompartir,
   EstadoRetos,
   Logros,
   Clasificacion,
@@ -169,4 +170,8 @@ export const getRetos = cache(async (): Promise<EstadoRetos> => {
 
 export const getLogros = cache(async (): Promise<Logros> => {
   return conSesion<Logros>(`${PREFIJO}/logros`);
+});
+
+export const getBoletaCompartida = cache(async (): Promise<EstadoCompartir> => {
+  return conSesion<EstadoCompartir>(`${PREFIJO}/boleta/compartir`);
 });

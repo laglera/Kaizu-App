@@ -21,6 +21,7 @@ from app.models.report import EvidenceReport
 from app.models.rest import RestPeriod
 from app.models.scheduler_run import SchedulerRun
 from app.models.season import Season, SeasonEntry
+from app.models.shared_card import SharedCard
 from app.models.token import OneTimeToken, RefreshToken
 from app.models.user import User
 
@@ -43,6 +44,7 @@ __all__ = [
     "RestPeriod",
     "Season",
     "SeasonEntry",
+    "SharedCard",
     "SchedulerRun",
     "User",
 ]

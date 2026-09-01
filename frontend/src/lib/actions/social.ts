@@ -85,3 +85,27 @@ export async function marcarAvisosLeidos(ids?: number[]): Promise<EstadoSocial> 
   refresh();
   return {};
 }
+
+// --- Boleta compartible (Fase 3, tarea 6) ---
+
+export async function compartirBoleta(): Promise<EstadoSocial> {
+  try {
+    const tarjeta = await llamar<{ enlace: string }>(`${PREFIJO}/boleta/compartir`, {
+      method: "POST",
+    });
+    refresh();
+    return { enlace: tarjeta.enlace };
+  } catch (error) {
+    return comoError(error);
+  }
+}
+
+export async function dejarDeCompartirBoleta(): Promise<EstadoSocial> {
+  try {
+    await llamar(`${PREFIJO}/boleta/compartir`, { method: "DELETE" });
+  } catch (error) {
+    return comoError(error);
+  }
+  refresh();
+  return {};
+}
