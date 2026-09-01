@@ -22,6 +22,7 @@ import type {
   BuddyEstado,
   ColaJurado,
   ClavePush,
+  Tablon,
   EstadoCompartir,
   EstadoRetos,
   Logros,
@@ -180,4 +181,14 @@ export const getBoletaCompartida = cache(async (): Promise<EstadoCompartir> => {
 /** La clave VAPID pública. No necesita sesión: va incrustada en el bundle del navegador. */
 export const getClavePush = cache(async (): Promise<ClavePush> => {
   return apiFetch<ClavePush>(`${PREFIJO}/push/clave`);
+});
+
+/** El tablón del clan. `null` si no está en ninguno, que es un estado normal. */
+export const getTablon = cache(async (): Promise<Tablon | null> => {
+  try {
+    return await conSesion<Tablon>(`${PREFIJO}/clanes/tablon`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 });

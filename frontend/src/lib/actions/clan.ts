@@ -155,3 +155,31 @@ export async function votarEvidencia(
   refresh();
   return {};
 }
+
+// --- Tablón del clan (Fase 3, tarea 8) ---
+
+export async function escribirEnTablon(
+  _previo: EstadoClanAccion,
+  datos: FormData,
+): Promise<EstadoClanAccion> {
+  const texto = String(datos.get("texto") ?? "").trim();
+  if (!texto) return { error: "Escribe algo antes de enviar" };
+
+  try {
+    await llamar(`${PREFIJO}/clanes/tablon`, { method: "POST", body: { texto } });
+  } catch (error) {
+    return comoError(error);
+  }
+  refresh();
+  return {};
+}
+
+export async function retirarDelTablon(mensajeId: number): Promise<EstadoClanAccion> {
+  try {
+    await llamar(`${PREFIJO}/clanes/tablon/${mensajeId}`, { method: "DELETE" });
+  } catch (error) {
+    return comoError(error);
+  }
+  refresh();
+  return {};
+}

@@ -14,6 +14,7 @@ from app.models.clan import Clan, ClanMember
 from app.models.day_close import DayClose
 from app.models.habit import Habit, HabitTemplate
 from app.models.habit_log import HabitLog
+from app.models.message import ClanMessage
 from app.models.notification import Notification
 from app.models.peer_vote import PeerVote
 from app.models.push import PushSubscription
@@ -32,6 +33,7 @@ __all__ = [
     "Challenge",
     "Clan",
     "ClanMember",
+    "ClanMessage",
     "DayClose",
     "EvidenceReport",
     "Habit",

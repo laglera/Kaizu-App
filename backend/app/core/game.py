@@ -87,6 +87,14 @@ CHALLENGE_INVITE_TTL_HOURS: Final[int] = 72
 # hábitos, y tres retos simultáneos son cinco hábitos disfrazados de competición.
 CHALLENGE_MAX_ACTIVOS: Final[int] = 1
 
+# --- Tablón del clan (Fase 3, PROJECT.md §7 tarea 8) ---
+# Un mensaje corto: es un tablón para avisar de algo, no una mensajería. El límite marca
+# la diferencia mejor que cualquier explicación en la interfaz.
+CLAN_MESSAGE_MAX_CHARS: Final[int] = 500
+# Cuántos mensajes se pueden mandar por hora y persona. Freno anti-inundación: seis
+# personas y ningún límite bastan para que el tablón deje de leerse.
+CLAN_MESSAGES_PER_HOUR: Final[int] = 20
+
 # --- Modo descanso (§2.6) ---
 REST_DAYS_PER_YEAR: Final[int] = 7
 REST_MODE_NOTICE_HOURS: Final[int] = 24

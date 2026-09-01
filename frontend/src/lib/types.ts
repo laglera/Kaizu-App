@@ -322,6 +322,22 @@ export type DiaDeMiembro = {
 };
 
 /** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
+export type MensajeClan = {
+  id: number;
+  autor: UserPublic | null;
+  /** Vacío cuando está retirado: el texto no viaja siquiera para no pintarlo. */
+  texto: string;
+  creado_en: string;
+  retirado: boolean;
+  puedo_retirarlo: boolean;
+};
+
+export type Tablon = {
+  clan_id: number;
+  nombre: string;
+  mensajes: MensajeClan[];
+};
+
 export type ClavePush = { activo: boolean; clave_publica: string };
 
 /** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
