@@ -7,6 +7,7 @@ importe solo `app.models.habit` revienta al primer `select`, y el fallo aparece 
 su causa. Importando aquí, tocar cualquier modelo los registra todos.
 """
 
+from app.models.achievement import UserAchievement
 from app.models.buddy import Buddy
 from app.models.challenge import Challenge
 from app.models.clan import Clan, ClanMember
@@ -25,6 +26,7 @@ from app.models.user import User
 
 __all__ = [
     "Buddy",
+    "UserAchievement",
     "Challenge",
     "Clan",
     "ClanMember",

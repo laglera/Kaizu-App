@@ -321,6 +321,22 @@ export type DiaDeMiembro = {
   habitos: HabitoDelDia[];
 };
 
+export type LogroItem = {
+  slug: string;
+  nombre: string;
+  descripcion: string;
+  desbloqueado: boolean;
+  desbloqueado_en: string | null;
+  progreso: number;
+  umbral: number;
+};
+
+export type Logros = {
+  desbloqueados: number;
+  total: number;
+  items: LogroItem[];
+};
+
 export type ChallengeStatus = "pendiente" | "activo" | "terminado" | "cancelado";
 
 export type LadoDelReto = {
@@ -449,7 +465,8 @@ export type NotificationType =
   | "jurado_validada"
   | "temporada_cerrada"
   | "reto_aceptado"
-  | "reto_terminado";
+  | "reto_terminado"
+  | "logro_desbloqueado";
 
 export type Notificacion = {
   id: number;

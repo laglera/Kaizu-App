@@ -178,3 +178,4 @@ class NotificationType(StrEnum):
     TEMPORADA_CERRADA = "temporada_cerrada"
     RETO_ACEPTADO = "reto_aceptado"
     RETO_TERMINADO = "reto_terminado"
+    LOGRO_DESBLOQUEADO = "logro_desbloqueado"

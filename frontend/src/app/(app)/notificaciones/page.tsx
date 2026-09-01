@@ -15,6 +15,7 @@ import {
   MoonStarsIcon,
   SignOutIcon,
   ShieldCheckIcon,
+  MedalIcon,
   SwordIcon,
   TrophyIcon,
   UsersThreeIcon,
@@ -62,6 +63,7 @@ const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
   temporada_cerrada: { glifo: TrophyIcon, color: "text-marca" },
   reto_aceptado: { glifo: SwordIcon, color: "text-marca" },
   reto_terminado: { glifo: SwordIcon, color: "text-texto-suave" },
+  logro_desbloqueado: { glifo: MedalIcon, color: "text-marca" },
 };
 
 export default async function NotificacionesPage() {

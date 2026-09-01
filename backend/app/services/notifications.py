@@ -431,3 +431,20 @@ def reto_terminado(
         {"reto_id": reto.id, "gano": gano, "empate": empate},
         dedupe_key=f"reto_fin:{reto.id}:{destinatario.id}",
     )
+
+
+# --- Logros (Fase 3) ---
+
+
+def logro_desbloqueado(
+    session: Session, destinatario: User, nombre: str, descripcion: str, slug: str
+) -> None:
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.LOGRO_DESBLOQUEADO,
+        f"Insignia: {nombre}",
+        descripcion,
+        {"logro": slug},
+        dedupe_key=f"logro:{slug}:{destinatario.id}",
+    )

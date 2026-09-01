@@ -26,3 +26,4 @@ class Event(StrEnum):
     CHALLENGE_CREATED = "challenge_created"
     CHALLENGE_ACCEPTED = "challenge_accepted"
     CHALLENGE_FINISHED = "challenge_finished"
+    ACHIEVEMENT_UNLOCKED = "achievement_unlocked"

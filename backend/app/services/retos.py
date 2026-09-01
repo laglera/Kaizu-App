@@ -278,6 +278,13 @@ def _cerrar(session: Session, reto: Challenge) -> Challenge:
                 session, persona, reto, gano=(ganador_id == user_id), empate=ganador_id is None
             )
 
+    from app.services import logros as logros_service
+
+    for persona_id in (reto.retador_id, reto.retado_id):
+        persona = session.get(User, persona_id) if persona_id else None
+        if persona is not None:
+            logros_service.evaluar_silencioso(session, persona)
+
     capture(
         Event.CHALLENGE_FINISHED,
         str(reto.retador_id),
