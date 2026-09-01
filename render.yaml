@@ -10,7 +10,7 @@ services:
   - type: web
     name: kaizu-api
     runtime: docker
-    repo: https://github.com/tu-usuario/kaizu
+    repo: https://github.com/laglera/Kaizu-App
     rootDir: backend
     region: frankfurt
     plan: starter
@@ -64,7 +64,7 @@ services:
   - type: worker
     name: kaizu-worker
     runtime: docker
-    repo: https://github.com/tu-usuario/kaizu
+    repo: https://github.com/laglera/Kaizu-App
     rootDir: backend
     region: frankfurt
     plan: starter
