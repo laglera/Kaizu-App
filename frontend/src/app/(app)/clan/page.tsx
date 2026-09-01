@@ -8,8 +8,9 @@ import {
   SalirDelClan,
 } from "@/components/Clan";
 import { InterruptorJurado } from "@/components/Jurado";
+import { Tablon } from "@/components/Tablon";
 import { ButtonLink, Card, EmptyState } from "@/components/ui";
-import { getClan, getColaJurado, getDiaDelClan, getUsuario } from "@/lib/dal";
+import { getClan, getColaJurado, getDiaDelClan, getTablon, getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Clan · Kaizu" };
 
@@ -37,7 +38,7 @@ export default async function ClanPage() {
 
   // El día y la cola del jurado se piden solo cuando hay clan: sin él, `/clanes/dia`
   // responde 404 a propósito.
-  const [dia, jurado] = await Promise.all([getDiaDelClan(), getColaJurado()]);
+  const [dia, jurado, tablon] = await Promise.all([getDiaDelClan(), getColaJurado(), getTablon()]);
 
   return (
     <div className="flex flex-col gap-8">
@@ -74,6 +75,8 @@ export default async function ClanPage() {
 
       {clan.soy_lider ? <GobiernoDelClan clan={clan} /> : null}
       {clan.soy_lider ? <InterruptorJurado activo={clan.jurado_activo} /> : null}
+
+      {tablon ? <Tablon mensajes={tablon.mensajes} /> : null}
 
       <section className="flex flex-col gap-3">
         <h2>El día de cada uno</h2>
