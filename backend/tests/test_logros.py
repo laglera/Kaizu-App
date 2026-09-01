@@ -113,10 +113,10 @@ class TestProgreso:
         session.add(user)
         session.commit()
 
-        estado = dict(
-            (logro.slug, progreso)
+        estado = {
+            logro.slug: progreso
             for logro, _, progreso in logros_service.catalogo_con_estado(session, user)
-        )
+        }
         assert estado["racha-100"] == 100
 
 
