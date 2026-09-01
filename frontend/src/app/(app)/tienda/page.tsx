@@ -24,7 +24,7 @@ export default async function TiendaPage() {
   if (articulos === null || descanso === null) {
     return (
       <div className="flex flex-col gap-6">
-        <h1 className="text-2xl font-semibold tracking-tight">Tienda y descanso</h1>
+        <h1>Tienda y descanso</h1>
         <Alert tipo="aviso">
           Con la cuenta bloqueada esto queda en pausa. Completa el día de hoy y vuelve.
         </Alert>
@@ -36,19 +36,19 @@ export default async function TiendaPage() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tienda y descanso</h1>
-          <p className="text-texto-suave mt-1 text-sm">
+          <h1>Tienda y descanso</h1>
+          <p className="text-texto-suave mt-1 max-w-prose text-sm">
             Las monedas se ganan jugando y no se compran con dinero. Nunca se podrán comprar.
           </p>
         </div>
         <div className="text-right">
-          <p className="text-texto-suave text-xs tracking-wide uppercase">Tienes</p>
+          <p className="text-texto-suave text-xs">Tienes</p>
           <p className="mt-0.5 font-mono text-lg">{usuario.coins.toLocaleString("es-ES")}</p>
         </div>
       </header>
 
       <section>
-        <h2 className="font-medium">Tienda</h2>
+        <h2>Tienda</h2>
         <ul className="mt-3 flex flex-col gap-3">
           {articulos.map((articulo) => (
             <li key={articulo.codigo}>
@@ -68,7 +68,7 @@ export default async function TiendaPage() {
       </section>
 
       <section>
-        <h2 className="font-medium">Modo descanso</h2>
+        <h2>Modo descanso</h2>
         <p className="text-texto-suave mt-1 text-sm">
           Días con la vida y la racha congeladas. Te quedan {descanso.disponibles} de{" "}
           {descanso.total_anual} al año, y se piden con un día de antelación: es lo que hace que sea

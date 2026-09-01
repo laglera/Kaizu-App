@@ -29,7 +29,7 @@ export default async function VerificarEmailPage({ searchParams }: PageProps<"/v
 
   return (
     <Card>
-      <h1 className="text-lg font-semibold">Confirmar correo</h1>
+      <h1>Confirmar correo</h1>
       <div className="mt-4">
         {estado.error ? (
           <Alert tipo="error">

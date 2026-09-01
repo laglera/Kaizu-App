@@ -82,7 +82,7 @@ export function Hud({
       ) : null}
 
       {hp === 0 ? (
-        <p className="border-peligro/40 bg-peligro-suave text-peligro rounded-lg border px-3 py-2 text-sm">
+        <p className="border-peligro/40 bg-peligro-suave text-peligro rounded-caja border px-3 py-2 text-sm">
           Tu cuenta está bloqueada.{" "}
           <Link href="/bloqueado" className="underline">
             Así se recupera
@@ -113,10 +113,10 @@ function Barra({
       aria-valuemin={0}
       aria-valuemax={maximo}
       aria-label={etiqueta}
-      className="border-borde mt-1.5 h-2 overflow-hidden rounded-full border"
+      className="border-borde rounded-pastilla mt-1.5 h-2 overflow-hidden border"
     >
       <div
-        className={`h-full rounded-full transition-[width] ${className}`}
+        className={`rounded-pastilla h-full transition-[width] duration-300 ${className}`}
         style={{ width: `${porcentaje}%` }}
       />
     </div>
@@ -126,7 +126,7 @@ function Barra({
 function Metrica({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota?: string }) {
   return (
     <div>
-      <p className="text-texto-suave text-xs tracking-wide uppercase">{etiqueta}</p>
+      <p className="text-texto-suave text-xs">{etiqueta}</p>
       <p className="mt-0.5 font-mono text-lg">{valor}</p>
       {nota ? <p className="text-texto-suave text-xs">{nota}</p> : null}
     </div>

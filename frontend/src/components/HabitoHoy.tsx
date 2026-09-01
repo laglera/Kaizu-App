@@ -30,10 +30,10 @@ export function HabitoHoy({
   if (habito.log) return <YaRegistrado habito={habito} />;
 
   return (
-    <li className="bg-superficie border-borde rounded-xl border p-5">
+    <li className="bg-superficie border-borde rounded-caja border p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-medium">{habito.nombre}</h3>
+          <h3>{habito.nombre}</h3>
           <p className="text-texto-suave mt-1 text-sm">{habito.criterio_exito}</p>
         </div>
         {!abierto ? (
@@ -74,9 +74,9 @@ function FormularioEvidencia({
 
   if (pideArchivo && !puedeSubirEvidencia) {
     return (
-      <p className="border-hp/40 bg-aviso-suave mt-4 rounded-lg border px-4 py-3 text-sm">
-        Para subir fotos o vídeos hace falta tu consentimiento explícito. Puedes darlo —y retirarlo
-        cuando quieras— desde{" "}
+      <p className="border-hp/40 bg-aviso-suave rounded-caja mt-4 border px-4 py-3 text-sm">
+        Para subir fotos o vídeos hace falta tu consentimiento explícito. Puedes darlo, y retirarlo
+        cuando quieras, desde{" "}
         <a className="underline" href="/perfil">
           tu perfil
         </a>
@@ -121,7 +121,7 @@ function FormularioEvidencia({
             capture="environment"
             accept={habito.tipo_evidencia === "foto" ? "image/*" : "video/mp4,video/quicktime"}
             onChange={alElegirArchivo}
-            className="border-borde bg-superficie w-full rounded-lg border px-3 py-2 text-sm"
+            className="border-borde-fuerte bg-superficie rounded-control w-full border px-3 py-2 text-sm transition-colors duration-150"
           />
         </Field>
       ) : null}
@@ -133,7 +133,7 @@ function FormularioEvidencia({
         <img
           src={previsualizacion}
           alt="Previsualización de tu evidencia"
-          className="border-borde max-h-56 w-full rounded-lg border object-contain"
+          className="border-borde rounded-caja max-h-56 w-full border object-contain"
         />
       ) : null}
 
@@ -187,14 +187,14 @@ function YaRegistrado({ habito }: { habito: HabitoDelDia }) {
 
   return (
     <li
-      className={`bg-superficie rounded-xl border p-5 ${
+      className={`bg-superficie rounded-caja border p-5 ${
         rechazada ? "border-peligro/40" : "border-marca/40"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-medium">{habito.nombre}</h3>
+            <h3>{habito.nombre}</h3>
             <Badge tono={rechazada ? "aviso" : enRevision ? "aviso" : "marca"}>
               {ESTADOS_LOG[log.estado]}
             </Badge>
@@ -269,7 +269,7 @@ function Evidencia({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
       <video
         controls
         src={log.evidencia_url}
-        className="border-borde mt-3 max-h-64 w-full rounded-lg border"
+        className="border-borde rounded-caja mt-3 max-h-64 w-full border"
       />
     );
   }
@@ -280,7 +280,7 @@ function Evidencia({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
     <img
       src={log.evidencia_url}
       alt="Tu evidencia"
-      className="border-borde mt-3 max-h-64 w-full rounded-lg border object-contain"
+      className="border-borde rounded-caja mt-3 max-h-64 w-full border object-contain"
     />
   );
 }

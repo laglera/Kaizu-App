@@ -1,5 +1,6 @@
 "use client";
 
+import { HandsClappingIcon } from "@phosphor-icons/react";
 import { useState, useTransition } from "react";
 
 import { Badge, Button, Card, Select, Textarea } from "@/components/ui";
@@ -49,7 +50,7 @@ export function InvitarCompanero({ hayPendiente }: { hayPendiente: boolean }) {
   return (
     <Card className="flex flex-col gap-4">
       <div>
-        <h2 className="font-medium">Invita a alguien</h2>
+        <h2>Invita a alguien</h2>
         <p className="text-texto-suave mt-1 text-sm">
           Veréis el día del otro y podréis aplaudiros. Comparte el enlace por donde quieras: quien
           lo abra y tenga cuenta se convierte en tu compañero.
@@ -58,7 +59,7 @@ export function InvitarCompanero({ hayPendiente }: { hayPendiente: boolean }) {
 
       {enlace ? (
         <div className="flex flex-col gap-2">
-          <code className="border-borde bg-fondo overflow-x-auto rounded-lg border px-3 py-2 text-xs">
+          <code className="border-borde bg-superficie-hundida rounded-control overflow-x-auto border px-3 py-2 text-xs">
             {enlace}
           </code>
           <div className="flex items-center gap-3">
@@ -131,11 +132,11 @@ export function HabitoDelCompanero({ habito }: { habito: HabitoDelDia }) {
   const log = habito.log;
 
   return (
-    <li className="bg-superficie border-borde rounded-xl border p-5">
+    <li className="bg-superficie border-borde rounded-caja border p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-medium">{habito.nombre}</h3>
+            <h3>{habito.nombre}</h3>
             {log ? (
               <Badge tono={log.estado === "aprobado" ? "marca" : "aviso"}>
                 {ESTADOS_LOG[log.estado]}
@@ -166,7 +167,15 @@ function Aplauso({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
         startTransition(() => alternarAplauso(log.id, log.he_aplaudido).then(() => undefined))
       }
     >
-      👏 {log.aplausos}
+      <HandsClappingIcon
+        aria-hidden="true"
+        size={18}
+        weight={log.he_aplaudido ? "fill" : "regular"}
+      />
+      <span>{log.aplausos}</span>
+      <span className="sr-only">
+        {log.he_aplaudido ? "Quitar tu aplauso" : "Aplaudir esta evidencia"}
+      </span>
     </Button>
   );
 }
@@ -188,7 +197,7 @@ function EvidenciaAjena({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
       <video
         controls
         src={log.evidencia_url}
-        className="border-borde mt-3 max-h-64 w-full rounded-lg border"
+        className="border-borde rounded-caja mt-3 max-h-64 w-full border"
       />
     );
   }
@@ -197,7 +206,7 @@ function EvidenciaAjena({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
     <img
       src={log.evidencia_url}
       alt="Evidencia de tu compañero"
-      className="border-borde mt-3 max-h-64 w-full rounded-lg border object-contain"
+      className="border-borde rounded-caja mt-3 max-h-64 w-full border object-contain"
     />
   );
 }

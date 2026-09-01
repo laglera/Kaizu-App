@@ -13,10 +13,10 @@ export default async function CompaneroPage() {
     return (
       <div className="flex flex-col gap-6">
         <header>
-          <h1 className="text-2xl font-semibold tracking-tight">Tu compañero</h1>
-          <p className="text-texto-suave mt-1 text-sm">
-            Una persona, no un grupo. Hacer esto solo funciona menos que hacerlo con alguien mirando
-            —y los clanes llegan más adelante.
+          <h1>Tu compañero</h1>
+          <p className="text-texto-suave mt-1 max-w-prose text-sm">
+            Una persona, no un grupo. Hacer esto solo funciona menos que hacerlo con alguien
+            mirando. Los clanes llegan más adelante.
           </p>
         </header>
         <InvitarCompanero hayPendiente={estado.invitacion_pendiente !== null} />
@@ -35,21 +35,21 @@ export default async function CompaneroPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">El día de {nombre}</h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>El día de {nombre}</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           {/* Su día, no el nuestro: si vive en otro huso, su "hoy" empieza a otra hora. */}
           {new Date(dia.fecha).toLocaleDateString("es-ES", {
             weekday: "long",
             day: "numeric",
             month: "long",
           })}{" "}
-          · nivel {dia.companero.nivel} · racha de {dia.companero.racha_actual} días
+          · nivel {dia.companero.nivel}, racha de {dia.companero.racha_actual} días
         </p>
       </header>
 
       <Card className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-texto-suave text-xs tracking-wide uppercase">Lleva hoy</p>
+          <p className="text-texto-suave text-xs">Lleva hoy</p>
           <p className="mt-0.5 font-mono text-lg">
             {cumplidos} de {dia.habitos.length}
           </p>
@@ -67,10 +67,10 @@ export default async function CompaneroPage() {
             aria-valuemin={0}
             aria-valuemax={dia.hp_max}
             aria-label={`Puntos de vida de ${nombre}`}
-            className="border-borde mt-1.5 h-2 overflow-hidden rounded-full border"
+            className="border-borde rounded-pastilla mt-1.5 h-2 overflow-hidden border"
           >
             <div
-              className="bg-hp h-full rounded-full"
+              className="bg-hp rounded-pastilla h-full"
               style={{ width: `${Math.max(0, Math.min(100, (hp / dia.hp_max) * 100))}%` }}
             />
           </div>

@@ -36,6 +36,7 @@ reset-db: ## Borra la base de datos y la recrea desde cero
 	sleep 5
 	$(MAKE) migrate
 	$(MAKE) seed
+	$(MAKE) dev-user
 
 .PHONY: stack
 stack: ## Levanta la pila completa en Docker (db, storage, api, worker)
@@ -72,6 +73,10 @@ seed: ## Siembra el catálogo de hábitos predefinidos (idempotente)
 .PHONY: admin
 admin: ## Concede moderación a una cuenta: make admin email=persona@ejemplo.es
 	cd backend && .venv/bin/python -m app.db.grant_admin "$(email)"
+
+.PHONY: dev-user
+dev-user: ## Crea la cuenta de desarrollo (dev / kaizu-dev-1234), idempotente
+	cd backend && .venv/bin/python -m app.db.dev_user $(args)
 
 .PHONY: downgrade
 downgrade: ## Revierte la última migración

@@ -40,8 +40,8 @@ export default async function InvitacionPage({ params }: { params: Promise<{ cod
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{nombre} te invita</h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>{nombre} te invita</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           @{invitacion.solicitante.username} · nivel {invitacion.solicitante.nivel}
         </p>
       </header>

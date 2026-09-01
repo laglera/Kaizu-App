@@ -127,7 +127,7 @@ export function HabitForm({ habit }: { habit?: Habit }) {
               {DIAS.map((inicial, indice) => (
                 <label
                   key={indice}
-                  className="border-borde has-checked:border-marca has-checked:bg-marca-suave flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm"
+                  className="border-borde has-checked:border-marca has-checked:bg-marca-suave rounded-pastilla flex cursor-pointer items-center gap-1.5 border px-3 py-1.5 text-sm"
                   title={NOMBRES_DIAS[indice]}
                 >
                   <input

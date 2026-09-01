@@ -25,10 +25,8 @@ export default async function DashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Hola, {usuario.display_name ?? usuario.username}
-        </h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>Hola, {usuario.display_name ?? usuario.username}</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           {new Date(hoy.fecha).toLocaleDateString("es-ES", {
             weekday: "long",
             day: "numeric",
@@ -66,9 +64,7 @@ export default async function DashboardPage() {
       <ResumenDelDia hoy={hoy} />
 
       <section>
-        <h2 className="font-medium">
-          {pendientes.length > 0 ? "Te queda por hacer" : "Todo hecho"}
-        </h2>
+        <h2>{pendientes.length > 0 ? "Te queda por hacer" : "Todo hecho"}</h2>
 
         {habitos.length === 0 ? (
           <div className="mt-4">
@@ -100,7 +96,7 @@ export default async function DashboardPage() {
 
       {hechos.length > 0 ? (
         <section>
-          <h2 className="font-medium">Ya registrado</h2>
+          <h2>Ya registrado</h2>
           <ul className="mt-4 flex flex-col gap-3">
             {hechos.map((habito) => (
               <HabitoHoy
@@ -132,13 +128,13 @@ function ResumenDelDia({ hoy }: { hoy: Awaited<ReturnType<typeof getDia>>["resum
   return (
     <Card className="flex flex-wrap items-center justify-between gap-4">
       <div>
-        <p className="text-texto-suave text-xs tracking-wide uppercase">Hoy llevas</p>
+        <p className="text-texto-suave text-xs">Hoy llevas</p>
         <p className="mt-0.5 font-mono text-lg">
           {hoy.cumplidos} de {hoy.programados}
         </p>
       </div>
       <div>
-        <p className="text-texto-suave text-xs tracking-wide uppercase">Si el día acabara ahora</p>
+        <p className="text-texto-suave text-xs">Si el día acabara ahora</p>
         <p className={`mt-0.5 font-mono text-lg ${previsto < 0 ? "text-peligro" : "text-marca"}`}>
           {previsto > 0 ? "+" : ""}
           {previsto} vida
@@ -146,7 +142,7 @@ function ResumenDelDia({ hoy }: { hoy: Awaited<ReturnType<typeof getDia>>["resum
       </div>
       {!hoy.dia_completo ? (
         <div>
-          <p className="text-texto-suave text-xs tracking-wide uppercase">Completándolo</p>
+          <p className="text-texto-suave text-xs">Completándolo</p>
           <p className="text-marca mt-0.5 font-mono text-lg">+{completo} vida</p>
         </div>
       ) : (

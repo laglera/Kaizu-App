@@ -1,4 +1,20 @@
 import type { Metadata } from "next";
+import {
+  ArrowFatUpIcon,
+  CheckCircleIcon,
+  EnvelopeIcon,
+  HandsClappingIcon,
+  HandshakeIcon,
+  HeartBreakIcon,
+  HeartbeatIcon,
+  HourglassIcon,
+  LockIcon,
+  LockOpenIcon,
+  MoonStarsIcon,
+  ShieldCheckIcon,
+  WarningIcon,
+} from "@phosphor-icons/react/dist/ssr";
+import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 import { MarcarTodo } from "@/components/Notificaciones";
 import { Card, EmptyState } from "@/components/ui";
@@ -7,22 +23,29 @@ import type { NotificationType } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Avisos · Kaizu" };
 
-/** Un icono por tipo. Sin librería: son trece casos y un emoji los distingue mejor que
-    trece SVG que hay que mantener. */
-const ICONOS: Record<NotificationType, string> = {
-  habito_pendiente: "⏳",
-  dia_cerrado: "📕",
-  nivel_subido: "⬆️",
-  hp_bajo: "🩹",
-  cuenta_bloqueada: "🔒",
-  cuenta_desbloqueada: "🔓",
-  racha_rota: "💔",
-  escudo_usado: "🛡️",
-  evidencia_rechazada: "⚠️",
-  buddy_invitacion: "✉️",
-  buddy_aceptado: "🤝",
-  buddy_dia_completo: "✅",
-  buddy_reaccion: "👏",
+/**
+ * Un icono por tipo de aviso.
+ *
+ * De una familia sola (Phosphor) y con un peso único: trece glifos dibujados a mano o
+ * trece emojis distintos dan trece estilos distintos, que es exactamente lo que hace que
+ * una lista parezca montada a trozos. El color sale de los mismos tokens semánticos que
+ * usa el HUD, así que un aviso de vida baja es del color de la barra de vida sin que
+ * haya que aprenderse nada nuevo.
+ */
+const ICONOS: Record<NotificationType, { glifo: Icon; color: string }> = {
+  habito_pendiente: { glifo: HourglassIcon, color: "text-texto-suave" },
+  dia_cerrado: { glifo: MoonStarsIcon, color: "text-texto-suave" },
+  nivel_subido: { glifo: ArrowFatUpIcon, color: "text-marca" },
+  hp_bajo: { glifo: HeartbeatIcon, color: "text-hp" },
+  cuenta_bloqueada: { glifo: LockIcon, color: "text-peligro" },
+  cuenta_desbloqueada: { glifo: LockOpenIcon, color: "text-marca" },
+  racha_rota: { glifo: HeartBreakIcon, color: "text-racha" },
+  escudo_usado: { glifo: ShieldCheckIcon, color: "text-marca" },
+  evidencia_rechazada: { glifo: WarningIcon, color: "text-peligro" },
+  buddy_invitacion: { glifo: EnvelopeIcon, color: "text-texto-suave" },
+  buddy_aceptado: { glifo: HandshakeIcon, color: "text-marca" },
+  buddy_dia_completo: { glifo: CheckCircleIcon, color: "text-marca" },
+  buddy_reaccion: { glifo: HandsClappingIcon, color: "text-texto-suave" },
 };
 
 export default async function NotificacionesPage() {
@@ -32,8 +55,8 @@ export default async function NotificacionesPage() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Avisos</h1>
-          <p className="text-texto-suave mt-1 text-sm">
+          <h1>Avisos</h1>
+          <p className="text-texto-suave mt-1 max-w-prose text-sm">
             {avisos.no_leidas > 0
               ? `${avisos.no_leidas} sin leer`
               : "Estás al día. Las notificaciones al móvil llegan más adelante."}
@@ -49,31 +72,32 @@ export default async function NotificacionesPage() {
         />
       ) : (
         <ul className="flex flex-col gap-3">
-          {avisos.items.map((aviso) => (
-            <li key={aviso.id}>
-              <Card className={aviso.leida ? "opacity-60" : ""}>
-                <div className="flex gap-3">
-                  <span aria-hidden="true" className="text-xl">
-                    {ICONOS[aviso.tipo]}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="font-medium">{aviso.titulo}</p>
-                      <time dateTime={aviso.creada_en} className="text-texto-suave text-xs">
-                        {new Date(aviso.creada_en).toLocaleString("es-ES", {
-                          day: "numeric",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </time>
+          {avisos.items.map((aviso) => {
+            const { glifo: Glifo, color } = ICONOS[aviso.tipo];
+            return (
+              <li key={aviso.id}>
+                <Card className={aviso.leida ? "opacity-60" : ""}>
+                  <div className="flex gap-3">
+                    <Glifo aria-hidden="true" size={20} className={`mt-0.5 shrink-0 ${color}`} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-medium">{aviso.titulo}</p>
+                        <time dateTime={aviso.creada_en} className="text-texto-suave text-xs">
+                          {new Date(aviso.creada_en).toLocaleString("es-ES", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </div>
+                      <p className="text-texto-suave mt-1 text-sm">{aviso.cuerpo}</p>
                     </div>
-                    <p className="text-texto-suave mt-1 text-sm">{aviso.cuerpo}</p>
                   </div>
-                </div>
-              </Card>
-            </li>
-          ))}
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

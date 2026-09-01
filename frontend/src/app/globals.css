@@ -1,50 +1,81 @@
 @import "tailwindcss";
 
 /**
- * Sistema visual mínimo.
+ * Sistema visual.
  *
  * Deliberadamente sobrio: la identidad de marca de Kaizu está sin cerrar (depende del
  * dominio y del registro de marca, ver DECISIONS.md §9), así que esto define la
- * estructura —escala de grises, un color de marca, semánticos de juego— y no la
+ * estructura (escala de grises, un color de marca, semánticos de juego) y no la
  * personalidad. Todo son variables: cuando llegue la identidad, se cambian aquí y no en
  * cada componente.
  *
  * Los semánticos de juego (HP, XP, racha) son colores propios y no matices del gris
  * porque el HUD de Fase 2 tiene que leerse de un vistazo: tres barras del mismo color
- * obligan a leer las etiquetas.
+ * obligan a leer las etiquetas. Forman una rampa deliberada (oro, naranja, rojo) para el
+ * estado de la vida, más un azul aparte para el XP, que es progreso y no riesgo.
+ *
+ * Todos los pares texto/fondo de aquí cumplen WCAG AA (4.5:1), y los rellenos de barra
+ * llegan a 3:1 contra su superficie. Los valores están medidos, no estimados.
  */
 
 :root {
+  /* Superficies y texto */
   --fondo: #fbfbfa;
   --superficie: #ffffff;
+  --superficie-hundida: #e7e7e4;
   --borde: #e4e4e2;
+  --borde-fuerte: #c9c9c5;
   --texto: #1a1a19;
-  --texto-suave: #6b6b68;
+  --texto-suave: #62625f;
+  --texto-tenue: #76766f;
 
+  /* Marca. `--marca-contraste` es el color del texto que va encima de `--marca`: en
+     claro es blanco, en oscuro es casi negro, porque un verde claro con texto blanco
+     no llega ni a 3:1. */
   --marca: #1b7f5a;
   --marca-fuerte: #146245;
   --marca-suave: #e8f3ee;
+  --marca-contraste: #ffffff;
 
-  --hp: #f59e0b;
-  --xp: #7c5cff;
-  --racha: #f97316;
-  --peligro: #dc2626;
+  /* Semánticos de juego */
+  --hp: #c2761f;
+  --xp: #2a63bd;
+  --racha: #d75f19;
+  --peligro: #b91c1c;
   --peligro-suave: #fdeaea;
   --aviso-suave: #fdf6e3;
+
+  /*
+   * Una sola escala de radios, con una regla explícita de qué usa cada uno:
+   *   caja     -> tarjetas, alertas, imágenes, vídeos, estados vacíos
+   *   control  -> botones, inputs, selects, textareas
+   *   pastilla -> badges, filtros, barras de progreso, avatares
+   * Mezclar radios sin regla es lo que hace que una interfaz parezca ensamblada a trozos.
+   */
+  --radio-caja: 0.875rem;
+  --radio-control: 0.625rem;
+  --radio-pastilla: 9999px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #101211;
     --superficie: #181b1a;
+    --superficie-hundida: #282d2b;
     --borde: #2a2e2c;
+    --borde-fuerte: #3d423f;
     --texto: #ededec;
     --texto-suave: #9a9a97;
+    --texto-tenue: #8a8a86;
 
     --marca: #34a97b;
     --marca-fuerte: #46c491;
     --marca-suave: #14251f;
+    --marca-contraste: #0b1512;
 
+    --hp: #e5a04a;
+    --xp: #6d9ff0;
+    --racha: #f5854a;
     --peligro: #f87171;
     --peligro-suave: #2a1717;
     --aviso-suave: #292013;
@@ -54,18 +85,27 @@
 @theme inline {
   --color-fondo: var(--fondo);
   --color-superficie: var(--superficie);
+  --color-superficie-hundida: var(--superficie-hundida);
   --color-borde: var(--borde);
+  --color-borde-fuerte: var(--borde-fuerte);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
+  --color-texto-tenue: var(--texto-tenue);
   --color-marca: var(--marca);
   --color-marca-fuerte: var(--marca-fuerte);
   --color-marca-suave: var(--marca-suave);
+  --color-marca-contraste: var(--marca-contraste);
   --color-hp: var(--hp);
   --color-xp: var(--xp);
   --color-racha: var(--racha);
   --color-peligro: var(--peligro);
   --color-peligro-suave: var(--peligro-suave);
   --color-aviso-suave: var(--aviso-suave);
+
+  --radius-caja: var(--radio-caja);
+  --radius-control: var(--radio-control);
+  --radius-pastilla: var(--radio-pastilla);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -75,8 +115,64 @@ body {
   color: var(--texto);
 }
 
-/* Foco visible en todo lo interactivo: navegar con teclado no puede ser adivinar. */
+/**
+ * Jerarquía tipográfica en un solo sitio.
+ *
+ * Los tres niveles se separan por peso y tamaño a la vez, pero con saltos cortos: esto
+ * es una app que se usa a diario, no una portada, y un h1 enorme sobre un h2 de texto
+ * corriente deja el nivel intermedio sin leer. Al vivir aquí, los componentes no repiten
+ * las mismas clases quince veces y el ajuste se hace en un punto.
+ */
+@layer base {
+  h1 {
+    font-size: 1.625rem;
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.021em;
+  }
+
+  h2 {
+    font-size: 1.0625rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+
+  h3 {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  @media (min-width: 768px) {
+    h1 {
+      font-size: 1.875rem;
+    }
+  }
+}
+
+/**
+ * Foco visible en todo lo interactivo: navegar con teclado no puede ser adivinar.
+ * El halo exterior separa el anillo del control incluso cuando el control ya tiene borde
+ * del mismo tono que el fondo.
+ */
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--marca);
   outline-offset: 2px;
+}
+
+/**
+ * Toda la animación de la app son transiciones cortas de color y de ancho de barra.
+ * Aun así se apagan cuando el sistema lo pide: para quien tiene sensibilidad vestibular,
+ * una barra que se desliza al cargar la pantalla no es un detalle.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

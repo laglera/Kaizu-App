@@ -19,8 +19,8 @@ export default async function ElegirHabitosPage() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Elegir hábitos</h1>
-          <p className="text-texto-suave mt-1 max-w-xl text-sm">
+          <h1>Elegir hábitos</h1>
+          <p className="text-texto-suave mt-1 max-w-prose text-sm">
             Entre {resumen.minimo} y {resumen.maximo} hábitos. Fallar uno resta lo mismo tengas 3 o
             5, así que elegir más no te penaliza: elige los que de verdad quieres sostener.
           </p>

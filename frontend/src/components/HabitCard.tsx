@@ -36,11 +36,11 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
   const todosLosDias = habit.dias_programados.length === 7;
 
   return (
-    <li className="bg-superficie border-borde rounded-xl border p-5">
+    <li className="bg-superficie border-borde rounded-caja border p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-medium">{habit.nombre}</h3>
+            <h3>{habit.nombre}</h3>
             {habit.activo ? <Badge tono="marca">Activo</Badge> : null}
             {habit.archivado ? <Badge>Archivado</Badge> : null}
           </div>
@@ -106,7 +106,7 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
           valor={
             todosLosDias
               ? "Todos"
-              : habit.dias_programados.map((d) => DIAS[d]).join(" · ") || "Ninguno"
+              : habit.dias_programados.map((d) => DIAS[d]).join(", ") || "Ninguno"
           }
         />
         {habit.metrica_nombre ? <Dato etiqueta="Mide" valor={describirMetrica(habit)} /> : null}

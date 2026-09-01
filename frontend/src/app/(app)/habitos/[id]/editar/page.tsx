@@ -16,8 +16,8 @@ export default async function EditarHabitoPage({ params }: PageProps<"/habitos/[
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Editar hábito</h1>
-        <p className="text-texto-suave mt-1 text-sm">
+        <h1>Editar hábito</h1>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
           Puedes ajustar el nombre, el criterio y los días. Para sacarlo de tu lista activa, usa el
           botón de la tarjeta.
         </p>
