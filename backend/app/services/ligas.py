@@ -218,6 +218,7 @@ def cerrar_temporada(session: Session, temporada: Season) -> int:
     session.commit()
 
     _avisar(session, temporada)
+    _repartir_insignias(session, temporada)
     capture(Event.SEASON_CLOSED, "sistema", {"temporada": temporada.numero, "movidos": movidos})
     logger.info("Temporada cerrada", extra={"temporada": temporada.numero, "movidos": movidos})
     return movidos
@@ -273,6 +274,19 @@ def _avisar(session: Session, temporada: Season) -> None:
             entrada.movimiento or MovimientoDivision.SIGUE,
             entrada.posicion or 0,
         )
+
+
+def _repartir_insignias(session: Session, temporada: Season) -> None:
+    """La insignia de acabar primero solo puede concederse cuando la posición existe, y la
+    posición no existe hasta que la temporada se cierra."""
+    from app.services import logros as logros_service
+
+    for entrada in session.exec(
+        select(SeasonEntry).where(SeasonEntry.season_id == temporada.id)
+    ).all():
+        usuario = session.get(User, entrada.user_id)
+        if usuario is not None:
+            logros_service.evaluar_silencioso(session, usuario)
 
 
 def cerrar_vencidas(session: Session, hoy: date | None = None) -> int:

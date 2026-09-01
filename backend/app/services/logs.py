@@ -211,6 +211,7 @@ def registrar(
     _avisar_al_companero_si_dia_completo(session, user, hoy)
     if log.motivo_revision is ModerationFlag.JURADO:
         _avisar_al_jurado(session, user, log)
+    _repartir_insignias(session, user)
     return log
 
 
@@ -338,6 +339,15 @@ def _otorgar_xp(session: Session, user: User, xp: int) -> None:
     session.refresh(user)
     if user.nivel > nivel_previo:
         notifications.nivel_subido(session, user, user.nivel, scoring.liga_de_nivel(user.nivel))
+
+
+def _repartir_insignias(session: Session, user: User) -> None:
+    """Reparte las insignias que toquen. Import diferido para no cerrar el círculo
+    `logros -> retos -> logs`, y silencioso porque una insignia no puede tumbar el
+    registro de una evidencia."""
+    from app.services import logros as logros_service
+
+    logros_service.evaluar_silencioso(session, user)
 
 
 def _hay_jurado(session: Session, user: User) -> bool:

@@ -62,6 +62,17 @@ export default async function PerfilPage() {
       </Card>
 
       <Card>
+        <h2>Insignias</h2>
+        <p className="text-texto-suave mt-2 text-sm">
+          Lo que has ido consiguiendo. No dan monedas ni ventajas: son el recuerdo de algo que
+          hiciste.
+        </p>
+        <ButtonLink href="/logros" variante="secundario" className="mt-3">
+          Ver insignias
+        </ButtonLink>
+      </Card>
+
+      <Card>
         <h2>Tienda y modo descanso</h2>
         <p className="text-texto-suave mt-2 text-sm">
           Gasta tus monedas en escudos de racha y programa los días en los que la vida y la racha se

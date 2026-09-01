@@ -207,6 +207,12 @@ def cerrar_dia(session: Session, user: User, dia: date) -> DayClose | None:
         desbloqueado=desbloqueado,
         nivel_previo=nivel_previo,
     )
+    # El cierre mueve racha, nivel y días perfectos: las tres métricas de las que dependen
+    # la mitad de las insignias. Silencioso porque el daño de HP ya está aplicado y un
+    # fallo aquí no puede provocar que el cierre se reintente.
+    from app.services import logros as logros_service
+
+    logros_service.evaluar_silencioso(session, user)
     return cierre
 
 
