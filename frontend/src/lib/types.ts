@@ -273,6 +273,58 @@ export type DiaDelCompanero = {
   habitos: HabitoDelDia[];
 };
 
+// --- Fase 3: clanes ---
+
+export type ClanRole = "lider" | "miembro";
+
+export type MiembroClan = {
+  usuario: UserPublic;
+  rol: ClanRole;
+  unido_en: string;
+};
+
+export type Clan = {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
+  creado_en: string;
+  max_miembros: number;
+  num_miembros: number;
+  soy_lider: boolean;
+  miembros: MiembroClan[];
+};
+
+/** `clan` nulo es el estado normal de quien todavía no está en ninguno. */
+export type EstadoClan = { clan: Clan | null };
+
+/** El enlace recién generado. El código en claro solo viaja aquí, una vez. */
+export type InvitacionClan = { codigo: string; enlace: string };
+
+export type PreviewClan = {
+  nombre: string;
+  descripcion: string | null;
+  num_miembros: number;
+  max_miembros: number;
+  lleno: boolean;
+};
+
+export type DiaDeMiembro = {
+  usuario: UserPublic;
+  /** Su día local: dos miembros en husos distintos no comparten "hoy". */
+  fecha: string;
+  nivel: number;
+  racha_actual: number;
+  hp_actual: string;
+  hp_max: number;
+  habitos: HabitoDelDia[];
+};
+
+export type DiaDelClan = {
+  clan_id: number;
+  nombre: string;
+  miembros: DiaDeMiembro[];
+};
+
 export type NotificationType =
   | "habito_pendiente"
   | "dia_cerrado"
@@ -286,7 +338,12 @@ export type NotificationType =
   | "buddy_invitacion"
   | "buddy_aceptado"
   | "buddy_dia_completo"
-  | "buddy_reaccion";
+  | "buddy_reaccion"
+  | "clan_miembro_nuevo"
+  | "clan_miembro_salio"
+  | "clan_expulsado"
+  | "clan_disuelto"
+  | "clan_liderazgo";
 
 export type Notificacion = {
   id: number;

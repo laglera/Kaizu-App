@@ -11,6 +11,7 @@ const ENLACES = [
   { href: "/habitos", texto: "Hábitos" },
   { href: "/boleta", texto: "Boleta" },
   { href: "/companero", texto: "Compañero" },
+  { href: "/clan", texto: "Clan" },
   { href: "/perfil", texto: "Perfil" },
 ] as const;
 

@@ -20,6 +20,8 @@ import type {
   ActiveHabitsSummary,
   Boleta,
   BuddyEstado,
+  DiaDelClan,
+  EstadoClan,
   ColaModeracion,
   Dia,
   DiaDelCompanero,
@@ -121,4 +123,23 @@ export const getTienda = cache(async (): Promise<Articulo[] | null> => {
 
 export const getColaModeracion = cache(async (): Promise<ColaModeracion> => {
   return conSesion<ColaModeracion>(`${PREFIJO}/admin/cola`);
+});
+
+// --- Fase 3 ---
+
+export const getClan = cache(async (): Promise<EstadoClan> => {
+  return conSesion<EstadoClan>(`${PREFIJO}/clanes`);
+});
+
+/**
+ * El día de cada miembro del clan. `null` en lugar de propagar cuando no hay clan: para
+ * la pantalla, "aún no estás en ninguno" es un estado normal y no un error.
+ */
+export const getDiaDelClan = cache(async (): Promise<DiaDelClan | null> => {
+  try {
+    return await conSesion<DiaDelClan>(`${PREFIJO}/clanes/dia`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 });
