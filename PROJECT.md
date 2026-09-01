@@ -150,6 +150,12 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 9. Panel admin mínimo para moderar evidencia reportada/dudosa.
 10. Testing end-to-end del loop completo (crear hábito → completar → ganar XP → subir de nivel → fallar → perder HP).
 11. Despliegue a producción (dominio, hosting, monitorización básica de errores — Sentry o similar).
+    **PENDIENTE (1 de septiembre de 2026).** Es lo único de la Fase 2 sin cerrar y no es un
+    olvido: exige una base de datos gestionada y un hosting de pago, y la decisión fue no
+    contratar nada por ahora. Todo lo demás está listo para pulsar el botón —`render.yaml`
+    revisado, runbook en [DEPLOY.md](DEPLOY.md), Sentry inerte a la espera de DSN—, y el
+    frontend está desplegado en Vercel sin API detrás, así que hoy enseña pantallas que no
+    pueden hacer login.
 
 **Entregable**: **MVP público**. Un usuario puede registrarse, elegir hábitos, completar el ciclo diario con evidencia, ver su progreso (XP, nivel, HP, racha) y su boleta de estadísticas.
 
@@ -169,6 +175,34 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 8. Chat básico dentro del clan (opcional, evaluar complejidad vs valor).
 
 **Entregable**: la app pasa de ser individual a tener una capa social real que impulsa retención y crecimiento orgánico.
+
+**COMPLETADA (1 de septiembre de 2026).** Las ocho tareas, con estas decisiones que conviene
+conocer antes de tocarlas:
+
+1. **Clanes** de 3 a 6 personas, por enlace y sin buscador: un directorio convertiría en
+   superficie de acoso un sitio donde se comparten fotos personales.
+2. **Validación por pares** detrás de un interruptor por clan y apagada por defecto
+   ([ADR-020](ARCHITECTURE.md#adr-020--la-validación-por-pares-vive-detrás-de-un-interruptor-por-clan)).
+   Deciden dos votos; a las 48 horas se aprueba sola, porque el silencio del clan no puede
+   ser un veredicto.
+3. **Ligas semanales** por XP de la semana, cinco divisiones, sin premio en metálico. Sube
+   el 30% y baja el 20%, y con menos de tres personas no se mueve nadie.
+4. **Retos** de 3 a 30 días, uno a la vez, cada cual con su propio hábito. El plazo arranca
+   al aceptar y abandonar cuenta como perder.
+5. **Catorce insignias** que no dan nada: se conceden mirando el estado y nunca se retiran.
+6. **Boleta compartible** con imagen para redes, como copia congelada y solo con agregados
+   ([ADR-021](ARCHITECTURE.md#adr-021--la-boleta-compartida-es-una-copia-no-una-consulta)).
+7. **Push** por Web Push con VAPID, sin servicio contratado
+   ([ADR-022](ARCHITECTURE.md#adr-022--el-push-es-web-push-con-vapid-sin-servicio-contratado)).
+   Solo se empuja lo que caduca.
+8. **Tablón del clan** en vez del chat que pedía la tarea, que estaba marcada como "evaluar
+   complejidad vs valor". La evaluación: un chat completo entre seis personas que comparten
+   fotos trae moderación de mensajería privada, historial que exportar en un RGPD y una
+   superficie de acoso que el resto del producto evita. Lo que hacía falta —avisar de una
+   lesión antes de que lo lean como abandono— cabe en un tablón.
+
+El OAuth de Google que la Fase 2 dejó apuntado para esta fase **sigue pendiente**: no
+estaba entre las ocho tareas y no se puede probar sin credenciales de Google.
 
 ---
 
