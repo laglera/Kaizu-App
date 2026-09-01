@@ -321,6 +321,24 @@ export type DiaDeMiembro = {
   habitos: HabitoDelDia[];
 };
 
+/** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
+export type TarjetaPublica = {
+  nombre: string;
+  desde: string;
+  hasta: string;
+  dias_con_datos: number;
+  dias_perfectos: number;
+  cumplimiento: number;
+  habitos_cumplidos: number;
+  evidencias: number;
+  nivel: number;
+  racha_actual: number;
+  racha_maxima: number;
+};
+
+export type BoletaCompartida = { slug: string; enlace: string; creada_en: string };
+export type EstadoCompartir = { compartida: BoletaCompartida | null };
+
 export type LogroItem = {
   slug: string;
   nombre: string;

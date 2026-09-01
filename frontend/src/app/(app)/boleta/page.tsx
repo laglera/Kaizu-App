@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 
+import { CompartirBoleta } from "@/components/CompartirBoleta";
 import { Card, EmptyState } from "@/components/ui";
-import { getBoleta } from "@/lib/dal";
+import { getBoleta, getBoletaCompartida } from "@/lib/dal";
 import type { Boleta, PuntoDiario } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Boleta · Kaizu" };
 
 export default async function BoletaPage() {
-  const boleta = await getBoleta();
+  const [boleta, compartida] = await Promise.all([getBoleta(), getBoletaCompartida()]);
 
   if (boleta.dias_con_datos === 0) {
     return (
@@ -24,6 +25,8 @@ export default async function BoletaPage() {
   return (
     <div className="flex flex-col gap-8">
       <Cabecera boleta={boleta} />
+
+      <CompartirBoleta enlaceActual={compartida.compartida?.enlace ?? null} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Cifra
