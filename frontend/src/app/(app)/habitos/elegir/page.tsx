@@ -26,6 +26,9 @@ export default async function ElegirHabitosPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          <ButtonLink href="/catalogo" variante="secundario">
+            Proponer y votar
+          </ButtonLink>
           <ButtonLink href="/habitos/nuevo" variante="secundario">
             Crear el mío
           </ButtonLink>

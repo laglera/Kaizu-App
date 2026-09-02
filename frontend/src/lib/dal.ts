@@ -42,6 +42,7 @@ import type {
   Sugerencias,
   Integraciones,
   Analitica,
+  Propuestas,
   UserMe,
 } from "./types";
 
@@ -211,4 +212,9 @@ export const getIntegraciones = cache(async (): Promise<Integraciones> => {
 /** La analítica de un periodo. `dias` es la ventana: 30, 90 o 365. */
 export const getAnalitica = cache(async (dias = 90): Promise<Analitica> => {
   return conSesion<Analitica>(`${PREFIJO}/analitica?dias=${dias}`);
+});
+
+/** Lo que la comunidad propone para el catálogo, con lo ya resuelto detrás. */
+export const getPropuestas = cache(async (): Promise<Propuestas> => {
+  return conSesion<Propuestas>(`${PREFIJO}/propuestas`);
 });

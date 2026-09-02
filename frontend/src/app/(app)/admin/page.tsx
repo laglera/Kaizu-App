@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { DecidirEvidencia } from "@/components/Moderacion";
+import { PropuestasAdmin } from "@/components/PropuestasAdmin";
 import { Badge, Card, EmptyState } from "@/components/ui";
-import { getColaModeracion, getUsuario } from "@/lib/dal";
+import { getColaModeracion, getPropuestas, getUsuario } from "@/lib/dal";
 import { MOTIVOS_REPORTE, MOTIVOS_REVISION } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Moderación · Kaizu" };
@@ -21,7 +22,7 @@ export default async function AdminPage() {
   // pantalla vacía y un 403 a quien llega por la URL.
   if (!usuario.es_admin) redirect("/dashboard");
 
-  const cola = await getColaModeracion();
+  const [cola, propuestas] = await Promise.all([getColaModeracion(), getPropuestas()]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,6 +118,17 @@ export default async function AdminPage() {
           ))}
         </ul>
       )}
+
+      {/* Segunda cola y con otro criterio: esta decide si un hábito entra en el catálogo,
+          no si un contenido puede seguir visible. Va debajo a propósito — la de arriba es
+          la que tiene consecuencias legales y no puede quedar sepultada. */}
+      <section className="mt-4">
+        <h2>Propuestas de la comunidad</h2>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
+          Ordenadas por votos. Los votos dicen qué mirar antes; entrar al catálogo lo decides tú.
+        </p>
+        <PropuestasAdmin propuestas={propuestas.abiertas} />
+      </section>
     </div>
   );
 }
