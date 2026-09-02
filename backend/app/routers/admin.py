@@ -46,6 +46,8 @@ def _en_cola(session: SessionDep, log) -> EnColaOut:  # noqa: ANN001
         evidencia_url=logs_service.evidencia_url(log),
         evidencia_texto=log.evidencia_texto,
         nota=log.nota,
+        ia_veredicto=log.ia_veredicto,
+        ia_motivo=log.ia_motivo,
         reportes=[ReporteOut.model_validate(r, from_attributes=True) for r in log.reportes],
     )
 

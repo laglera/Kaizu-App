@@ -94,6 +94,11 @@ class User(SQLModel, table=True):
     # puede ser dato de salud (art. 9 RGPD) y no puede ampararse en la misma casilla que
     # los términos del servicio.
     consent_evidencia_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
+    # Tercer consentimiento, también aparte y también revocable (Fase 4, ADR-026): mandar
+    # una foto personal a un tercero para que opine si es coherente no es lo mismo que
+    # guardarla en un bucket propio, y no puede ampararse en la misma casilla. Apagado por
+    # defecto: quien no diga nada, no manda nada.
+    consent_ia_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
 
     creado_en: datetime = Field(
         default_factory=utcnow, sa_column=Column(TZDateTime, nullable=False)

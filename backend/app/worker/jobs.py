@@ -41,6 +41,7 @@ from app.services import logs as logs_service
 from app.services import notifications
 from app.services import retention as retention_service
 from app.services import retos as retos_service
+from app.services import revision_ia as revision_ia_service
 
 logger = logging.getLogger(__name__)
 
@@ -381,6 +382,28 @@ def sync_integrations(now_utc: datetime | None = None) -> int:
     if registros:
         logger.info("Hábitos verificados por integración", extra={"registros": registros})
     return registros
+
+
+# --- Plausibilidad de la evidencia (Fase 4) ---
+
+
+def check_plausibility() -> int:
+    """Pasa por el verificador la evidencia con foto del día que aún no tiene dictamen.
+
+    Como `resolve_jury`, no mira zonas horarias: el filtro por día local lo hace el
+    servicio usuario a usuario. Corre cada hora y no en la subida a propósito —una llamada
+    de visión son segundos, y el bucle central del producto no puede esperar a un tercero
+    que además puede estar caído (ADR-026)—.
+
+    Sin backend configurado no hace nada, sin coste y sin error.
+    """
+    with Session(engine) as session:
+        try:
+            return revision_ia_service.revisar_pendientes(session)
+        except Exception:  # noqa: BLE001
+            session.rollback()
+            logger.exception("Fallo al revisar la plausibilidad")
+            return 0
 
 
 # --- Latido ---

@@ -19,7 +19,7 @@ from sqlalchemy import Column, Date, ForeignKey, Index, Integer, Numeric, String
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.db.types import StrEnumType, TZDateTime, utcnow
-from app.models.enums import EvidenceType, LogStatus, ModerationFlag
+from app.models.enums import EvidenceType, LogStatus, ModerationFlag, VeredictoIA
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.models.reaction import Reaction
@@ -87,6 +87,17 @@ class HabitLog(SQLModel, table=True):
     )
     moderado_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
     nota_moderacion: str | None = Field(default=None, max_length=280)
+
+    # --- Verificación de plausibilidad (Fase 4, ADR-026) ---
+    # Qué opinó el modelo de visión y por qué. Se guarda el motivo, no solo el veredicto:
+    # quien revisa después necesita saber qué se vio raro, y "dudosa" a secas no ayuda a
+    # nadie a decidir. `NO_EVALUADA` es el estado normal de casi todo.
+    ia_veredicto: VeredictoIA = Field(
+        default=VeredictoIA.NO_EVALUADA,
+        sa_column=Column(StrEnumType(VeredictoIA, 16), nullable=False),
+    )
+    ia_motivo: str | None = Field(default=None, max_length=280)
+    ia_revisada_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
 
     # --- Recompensa ---
     # Se guarda lo otorgado, no se recalcula: el XP depende de la racha que había en ese

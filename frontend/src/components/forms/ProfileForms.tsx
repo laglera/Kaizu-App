@@ -75,6 +75,24 @@ export function ProfileForm({ usuario }: { usuario: UserMe }) {
           </span>
         </label>
 
+        {/* Tercer consentimiento y casilla aparte, no una sub-opción de la anterior:
+            mandar la foto a un tercero para que opine no es lo mismo que guardarla, y una
+            casilla que engloba las dos cosas no es un consentimiento informado. */}
+        <label className="flex items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            name="consiente_ia"
+            defaultChecked={usuario.consent_ia}
+            className="mt-1"
+          />
+          <span>
+            Consiento que Kaizu mande mis fotos de evidencia a un modelo de inteligencia artificial
+            para comprobar si encajan con el hábito. Solo viajan la foto y el criterio del hábito,
+            nunca mi nombre ni mis datos. El sistema no puede rechazar nada por su cuenta: como
+            mucho avisa a una persona.
+          </span>
+        </label>
+
         <SubmitButton pending={pending} className="self-start">
           Guardar
         </SubmitButton>

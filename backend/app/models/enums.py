@@ -135,6 +135,23 @@ class ModerationFlag(StrEnum):
     CONTENIDO = "contenido"  # el clasificador la marcó como posible contenido explícito
     REPORTADA = "reportada"  # otra persona la reportó
     JURADO = "jurado"  # espera el voto del clan (Fase 3), no una sospecha
+    # Fase 4: un modelo de visión no la ve coherente con el criterio del hábito. Es la
+    # sospecha más débil de todas y por eso nunca decide sola (ADR-026).
+    IMPLAUSIBLE = "implausible"
+
+
+class VeredictoIA(StrEnum):
+    """Lo que opina el verificador de plausibilidad sobre una foto (Fase 4).
+
+    `NO_EVALUADA` es el estado normal, no un error: cubre la evidencia de quien no ha dado
+    su consentimiento, la que aún no ha pasado por el worker y la que el proveedor no pudo
+    juzgar. Distinguirla de `PLAUSIBLE` importa: "nadie la ha mirado" y "la miró y le
+    pareció bien" son cosas distintas para el moderador que llega después.
+    """
+
+    NO_EVALUADA = "no_evaluada"
+    PLAUSIBLE = "plausible"
+    DUDOSA = "dudosa"
 
 
 class VotoJurado(StrEnum):

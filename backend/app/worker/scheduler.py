@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.logging import setup_logging
 from app.observability import init_sentry
 from app.worker.jobs import (
+    check_plausibility,
     close_challenges,
     close_day,
     close_season,
@@ -56,6 +57,7 @@ def build_scheduler() -> BlockingScheduler:
         (close_challenges, "close_challenges"),
         (suggest_adjustments, "suggest_adjustments"),
         (sync_integrations, "sync_integrations"),
+        (check_plausibility, "check_plausibility"),
     ):
         scheduler.add_job(
             job,

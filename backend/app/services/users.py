@@ -60,6 +60,7 @@ def a_privado(user: User) -> UserMe:
         estado_cuenta=user.estado_cuenta,
         es_admin=user.es_admin,
         consent_evidencia=user.consent_evidencia_en is not None,
+        consent_ia=user.consent_ia_en is not None,
         creado_en=user.creado_en,
     )
 
@@ -75,6 +76,13 @@ def actualizar(session: Session, user: User, datos: UserUpdate) -> User:
             # Retirar el consentimiento es un derecho y tiene que ser tan fácil como darlo.
             # No borra la evidencia ya subida: para eso está el borrado de cuenta.
             user.consent_evidencia_en = None
+
+    if "consiente_ia" in campos:
+        consiente = campos.pop("consiente_ia")
+        if consiente and user.consent_ia_en is None:
+            user.consent_ia_en = datetime.now(UTC)
+        elif not consiente:
+            user.consent_ia_en = None
 
     for campo, valor in campos.items():
         setattr(user, campo, valor)

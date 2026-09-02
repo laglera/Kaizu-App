@@ -45,6 +45,9 @@ class UserMe(UserPublic):
     # que lleva a un 403.
     es_admin: bool
     consent_evidencia: bool
+    # Tercer consentimiento (Fase 4): mandar la foto a un modelo de visión para que
+    # opine si es coherente con el hábito. Apagado por defecto.
+    consent_ia: bool
     creado_en: datetime
 
 
@@ -55,6 +58,9 @@ class UserUpdate(BaseModel):
     # Revocable: el usuario puede retirar el consentimiento de evidencia sin borrar la
     # cuenta. Retirarlo impide subir evidencia nueva (Fase 2), no borra la existente.
     consiente_evidencia: bool | None = None
+    # Revocable igual que el anterior. Retirarlo no borra los dictámenes ya emitidos:
+    # deja de mandarse nada nuevo, que es lo que el consentimiento gobierna.
+    consiente_ia: bool | None = None
 
     @field_validator("timezone")
     @classmethod

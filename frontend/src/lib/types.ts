@@ -46,6 +46,8 @@ export type UserMe = UserPublic & {
   estado_cuenta: AccountStatus;
   es_admin: boolean;
   consent_evidencia: boolean;
+  /** Fase 4: permiso para mandar las fotos al verificador de plausibilidad. */
+  consent_ia: boolean;
   creado_en: string;
 };
 
@@ -166,7 +168,9 @@ export const DIAS = ["L", "M", "X", "J", "V", "S", "D"] as const;
 // --- Fase 2: el núcleo del juego ---
 
 export type LogStatus = "aprobado" | "en_revision" | "rechazado";
-export type ModerationFlag = "ninguna" | "duplicada" | "contenido" | "reportada";
+export type ModerationFlag =
+  "ninguna" | "duplicada" | "contenido" | "reportada" | "jurado" | "implausible";
+export type VeredictoIA = "no_evaluada" | "plausible" | "dudosa";
 export type ReportReason = "contenido_inapropiado" | "no_demuestra_habito" | "reutilizada" | "otro";
 export type BuddyStatus = "pendiente" | "aceptada" | "terminada";
 
@@ -575,6 +579,9 @@ export type EnCola = {
   evidencia_url: string | null;
   evidencia_texto: string | null;
   nota: string | null;
+  /** Lo que opinó el verificador de plausibilidad, si opinó (Fase 4). */
+  ia_veredicto: VeredictoIA;
+  ia_motivo: string | null;
   reportes: Reporte[];
 };
 
@@ -585,6 +592,8 @@ export const MOTIVOS_REVISION: Record<ModerationFlag, string> = {
   duplicada: "La misma foto ya se usó antes",
   contenido: "Marcada por el filtro de contenido",
   reportada: "Alguien la ha reportado",
+  jurado: "Espera el voto del clan",
+  implausible: "El verificador no la ve coherente con el hábito",
 };
 
 export const MOTIVOS_REPORTE: Record<ReportReason, string> = {

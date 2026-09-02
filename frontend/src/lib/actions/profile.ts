@@ -25,6 +25,7 @@ export async function guardarPerfil(_previo: EstadoPerfil, datos: FormData): Pro
     bio: String(datos.get("bio") ?? "").trim() || null,
     timezone: String(datos.get("timezone") ?? "").trim(),
     consiente_evidencia: datos.get("consiente_evidencia") === "on",
+    consiente_ia: datos.get("consiente_ia") === "on",
   };
   try {
     await apiFetch<UserMe>(`${PREFIJO}/users/me`, {
