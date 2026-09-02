@@ -176,3 +176,48 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/**
+ * Impresión: la boleta imprimible es también el PDF que la gente guarda (ADR-025).
+ *
+ * No hay un generador de PDF en el servidor. El navegador ya imprime a PDF con la
+ * tipografía y los datos reales de la aplicación, así que lo único que hace falta es
+ * quitar de en medio lo que no es contenido —navegación, botones, pie— y forzar tinta
+ * sobre papel blanco: el modo oscuro impreso gasta un cartucho y no se lee.
+ */
+@media print {
+  :root {
+    --fondo: #ffffff;
+    --superficie: #ffffff;
+    --superficie-hundida: #eeeeee;
+    --borde: #cccccc;
+    --borde-fuerte: #999999;
+    --texto: #000000;
+    --texto-suave: #444444;
+    --texto-tenue: #666666;
+    --marca: #1b7f5a;
+    --marca-fuerte: #146245;
+    --marca-suave: #eef6f2;
+  }
+
+  header:has(nav),
+  body > footer,
+  .no-imprimir {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Una tabla partida entre dos páginas por la mitad de una fila no se lee. */
+  tr,
+  section {
+    break-inside: avoid;
+  }
+
+  a[href]::after {
+    content: "";
+  }
+}

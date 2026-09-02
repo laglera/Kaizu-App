@@ -22,6 +22,7 @@ const FICHEROS: Record<string, string> = {
   "datos.json": "datos.json",
   "registros.csv": "registros.csv",
   "dias.csv": "dias.csv",
+  "semanas.csv": "semanas.csv",
 };
 
 export async function GET(

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { CompartirBoleta } from "@/components/CompartirBoleta";
 import { Card, EmptyState } from "@/components/ui";
@@ -27,6 +28,15 @@ export default async function BoletaPage() {
       <Cabecera boleta={boleta} />
 
       <CompartirBoleta enlaceActual={compartida.compartida?.enlace ?? null} />
+
+      <p className="text-sm">
+        <Link href="/analitica" className="text-marca underline">
+          Ver cómo evolucionas
+        </Link>{" "}
+        <span className="text-texto-suave">
+          — tendencia por semanas, calendario y comparación con el periodo anterior.
+        </span>
+      </p>
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Cifra
@@ -111,6 +121,12 @@ export default async function BoletaPage() {
           </a>
           <a className="text-marca underline" href="/api/export/dias.csv">
             Días (CSV)
+          </a>
+          <a className="text-marca underline" href="/api/export/semanas.csv">
+            Semanas (CSV)
+          </a>
+          <a className="text-marca underline" href="/boleta/imprimir">
+            Versión imprimible (PDF)
           </a>
         </div>
       </Card>
