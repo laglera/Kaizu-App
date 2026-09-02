@@ -473,3 +473,26 @@ def logro_desbloqueado(
         {"logro": slug},
         dedupe_key=f"logro:{slug}:{destinatario.id}",
     )
+
+
+# --- Fase 4 ---
+
+
+def ajuste_sugerido(
+    session: Session, destinatario: User, habito: str, titulo: str, cuerpo: str
+) -> None:
+    """El sistema propone mover el listón de un hábito.
+
+    Sin `dedupe_key` con fecha: la propuesta ya está limitada por el cooldown de tres
+    semanas y por la regla de una pendiente por hábito, así que dos avisos iguales
+    significarían dos propuestas distintas separadas por veintiún días, y las dos merecen
+    contarse.
+    """
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.AJUSTE_SUGERIDO,
+        titulo,
+        cuerpo,
+        {"habito": habito},
+    )

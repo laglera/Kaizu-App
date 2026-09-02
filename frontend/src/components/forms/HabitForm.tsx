@@ -101,14 +101,37 @@ export function HabitForm({ habit }: { habit?: Habit }) {
         </div>
 
         {!esEdicion ? (
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5 sm:grid-cols-3">
             <Field label="Métrica" id="metrica_nombre" hint="Opcional: 'Tiempo', 'Páginas'…">
               <Input id="metrica_nombre" name="metrica_nombre" maxLength={40} />
             </Field>
             <Field label="Unidad" id="metrica_unidad" hint="'minutos', 'páginas'…">
               <Input id="metrica_unidad" name="metrica_unidad" maxLength={20} />
             </Field>
+            <Field label="Objetivo" id="meta_metrica" hint="La cifra a la que apuntas: 30.">
+              <Input id="meta_metrica" name="meta_metrica" type="number" min="1" step="any" />
+            </Field>
           </div>
+        ) : null}
+
+        {/* En edición el objetivo sí se toca, y la métrica no: cambiar qué se mide a mitad
+            de camino rompería la boleta, pero mover la cifra a la que se apunta es
+            exactamente lo que hace la dificultad adaptativa. */}
+        {esEdicion && habit.metrica_nombre ? (
+          <Field
+            label={`Objetivo (${habit.metrica_unidad ?? habit.metrica_nombre})`}
+            id="meta_metrica"
+            hint="Opcional. Déjalo vacío si prefieres medir sin perseguir una cifra."
+          >
+            <Input
+              id="meta_metrica"
+              name="meta_metrica"
+              type="number"
+              min="1"
+              step="any"
+              defaultValue={habit.meta_metrica ?? ""}
+            />
+          </Field>
         ) : null}
 
         <fieldset>

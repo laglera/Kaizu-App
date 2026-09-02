@@ -128,6 +128,9 @@ class Settings(BaseSettings):
     REMINDER_HOUR_LOCAL: int = Field(default=20, ge=0, le=23)
     # Hora local a la que se purga la evidencia que ha cumplido la retención (ADR-007).
     PURGE_HOUR_LOCAL: int = Field(default=5, ge=0, le=23)
+    # Hora local a la que se revisa si algún hábito se ha quedado corto o largo (Fase 4).
+    # Las 10:00: la propuesta pide una decisión, y de madrugada llegaría ya vieja.
+    SUGGESTION_HOUR_LOCAL: int = Field(default=10, ge=0, le=23)
 
     # --- Compañero (DECISIONS.md §5) ---
     # --- Notificaciones push (Fase 3) ---

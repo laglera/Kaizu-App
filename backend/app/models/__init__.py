@@ -24,6 +24,7 @@ from app.models.rest import RestPeriod
 from app.models.scheduler_run import SchedulerRun
 from app.models.season import Season, SeasonEntry
 from app.models.shared_card import SharedCard
+from app.models.suggestion import HabitSuggestion
 from app.models.token import OneTimeToken, RefreshToken
 from app.models.user import User
 
@@ -38,6 +39,7 @@ __all__ = [
     "EvidenceReport",
     "Habit",
     "HabitLog",
+    "HabitSuggestion",
     "HabitTemplate",
     "Notification",
     "PeerVote",

@@ -4,7 +4,7 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 2 cerrada (MVP) · **Última revisión**: 2026-08-28
+> **Estado**: Fase 3 cerrada · Fase 4 en curso · **Última revisión**: 2026-09-02
 
 ---
 
@@ -566,6 +566,40 @@ vivas, así que no se rotan a la ligera.
 criterio escrito: "¿esto pierde valor si se lee dentro de tres horas?". Un clan de seis
 personas genera decenas de avisos al día, y empujarlos todos es la forma más rápida de que
 alguien apague las notificaciones y deje de enterarse también de lo que importa.
+
+---
+
+## ADR-023 · La dificultad adaptativa propone; aplicar lo decide la persona
+
+**Contexto.** La tarea 1 de la Fase 4 pide que el sistema ajuste el reto según el
+histórico: "si lleva 60 días corriendo 30 min, sugerir subir a 45". El camino corto es que
+el sistema lo suba solo.
+
+**Decisión.** El sistema **nunca cambia un hábito por su cuenta**. Genera una propuesta
+—`habit_suggestion`— y el hábito solo se mueve cuando alguien pulsa "aplicarlo".
+
+**Por qué.** La dificultad es un multiplicador de XP y el criterio de éxito es lo que la
+persona se comprometió a hacer. Subir cualquiera de los dos de madrugada, sin avisar,
+significa que un día el usuario abre la aplicación, hace lo de siempre y recibe otra cifra
+—o un fallo— sin haber cambiado nada. El sistema ve números; no sabe que esta semana hay
+una lesión, un examen o un viaje de por medio.
+
+**Dos palancas, en este orden.** Si el hábito mide algo, se mueve **la meta de la
+métrica**, que no toca el balance. Solo cuando no hay nada que medir se propone mover **la
+dificultad**, que sí cambia el XP, y siempre un escalón, nunca dos.
+
+**Y también hacia abajo.** El hábito que se falla dos de cada tres días resta HP a diario y
+no enseña nada. Proponer bajarlo es lo que evita que la única salida sea archivarlo.
+
+**Tres frenos contra el sistema pesado**: una propuesta pendiente por hábito, veintiún días
+de espera antes de volver a opinar sobre el mismo —se acepte o se descarte— y una sola
+pasada por semana y persona en el worker. Descartar no es un "no" definitivo sino un "ahora
+no": la fila se guarda, y las aceptadas y descartadas juntas son el único dato que puede
+decir si los umbrales del 90% y el 40% están bien puestos.
+
+**La ventana es de 21 días y el mínimo, 10 observaciones.** Menos días y una semana de
+gripe decide; menos observaciones y el porcentaje de cumplimiento es ruido con forma de
+estadística.
 
 ---
 

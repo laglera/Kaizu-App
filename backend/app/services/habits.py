@@ -145,6 +145,7 @@ def crear_custom(session: Session, user: User, datos: HabitCreate) -> Habit:
         dias_programados=datos.mascara_dias,
         metrica_nombre=datos.metrica_nombre,
         metrica_unidad=datos.metrica_unidad,
+        meta_metrica=datos.meta_metrica,
     )
     return _guardar_nuevo(session, user, habit, activar=datos.activar, origen="custom")
 
@@ -166,6 +167,7 @@ def crear_desde_template(session: Session, user: User, datos: HabitFromTemplate)
         dias_programados=datos.mascara_dias,
         metrica_nombre=datos.metrica_nombre or plantilla.metrica_nombre,
         metrica_unidad=datos.metrica_unidad or plantilla.metrica_unidad,
+        meta_metrica=datos.meta_metrica or plantilla.meta_metrica,
     )
     return _guardar_nuevo(session, user, habit, activar=datos.activar, origen=plantilla.slug)
 
@@ -219,6 +221,11 @@ def actualizar(session: Session, habit: Habit, datos: HabitUpdate) -> Habit:
         raise ConflictError(
             "La métrica necesita nombre y unidad, o ninguno de los dos", code="metrica_incompleta"
         )
+    # Quitar la métrica se lleva por delante su objetivo: una meta de "30" sin saber de qué
+    # es sobrevive en la base de datos y reaparece el día que se vuelva a poner una métrica
+    # distinta, midiendo otra cosa.
+    if not habit.metrica_nombre:
+        habit.meta_metrica = None
 
     session.add(habit)
     session.commit()
