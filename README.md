@@ -8,23 +8,30 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 - [ARCHITECTURE.md](ARCHITECTURE.md) — decisiones técnicas y su porqué.
 - [DEPLOY.md](DEPLOY.md) — runbook de puesta en producción.
 
-**Estado**: Fase 2 cerrada — **el MVP está completo**. El bucle diario funciona de punta a punta:
-registrar el hábito con evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y
-recuperarse. Con compañero, boleta de 30 días, moderación y exportación de datos.
+**Estado**: Fase 4 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
+evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y recuperarse—, encima está
+la capa social de la Fase 3 y ahora la app además se adapta: propone ajustar el listón cuando un
+hábito se te ha quedado corto, puede dar por hechos los de ejercicio con tu actividad de Strava y
+te enseña cómo evolucionas, no solo cómo te fue el mes.
 
 ### Qué hace la app hoy
 
 | Bloque | Qué incluye |
 |---|---|
 | Cuenta | Registro, sesión con rotación de refresh, verificación de correo, recuperación de contraseña, borrado en cascada real |
-| Hábitos | Catálogo predefinido y hábitos propios, de 3 a 5 activos, cooldown de 7 días, archivado en vez de borrado |
-| Día a día | Completar con foto, vídeo o texto; métrica opcional; deshacer lo de hoy |
+| Hábitos | Catálogo de 49 predefinidos y hábitos propios, de 3 a 5 activos, cooldown de 7 días, archivado en vez de borrado |
+| Día a día | Completar con foto, vídeo o texto; métrica y objetivo opcionales; un solo hábito puede marcarse sin prueba, a mitad de XP; deshacer lo de hoy |
 | Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
 | Compañero | Invitación por enlace, su día y su evidencia, aplauso, avisos |
 | Válvulas | Escudo de racha comprable con monedas, modo descanso de 7 días al año |
 | Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
-| Datos | Boleta de 30 días, exportación en JSON y CSV, retención de 90 días ejecutada por el worker |
+| Comunidad | Clanes de 3 a 6, validación por pares opcional, ligas semanales, retos, insignias, tablón y avisos push |
+| Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
+| Conectada | Strava opcional: las carreras que ya registras dan por hechos tus hábitos de ejercicio |
+| Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior |
+| Catálogo abierto | La comunidad propone hábitos y los vota: el voto ordena la cola, aprobar es humano |
+| Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
 
 ---
 
@@ -97,6 +104,20 @@ make push-keys   # imprime el par VAPID; pégalo en tu .env y reinicia la API
 Después, el botón de activar avisos aparece en la pantalla de avisos. En Chrome y Firefox funciona
 en `localhost`; en Safari hay que añadir la aplicación a la pantalla de inicio primero.
 
+**Las integraciones y la verificación con IA vienen apagadas.** Las dos son opcionales y la app
+funciona igual sin ellas:
+
+```bash
+make integration-key   # imprime INTEGRATIONS_SECRET_KEY; pégala en tu .env
+```
+
+Con esa clave y un `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` de
+[una aplicación de Strava](https://www.strava.com/settings/api), la pantalla **Conexiones** deja
+enlazar la cuenta y el worker trae las actividades cada hora. La verificación de plausibilidad de
+la evidencia se enciende con `PLAUSIBILITY_BACKEND=claude` y `ANTHROPIC_API_KEY`, y solo mira las
+fotos de quien lo haya consentido expresamente desde su perfil
+([ADR-026](ARCHITECTURE.md#adr-026--la-ia-juzga-plausibilidad-no-identidad-y-nunca-decide-sola)).
+
 **El correo no sale a ningún sitio en local**: con `EMAIL_BACKEND=console`, los mensajes de
 confirmación y de recuperación de contraseña se imprimen en la terminal de `make api`. Copia el
 enlace de ahí.
@@ -127,6 +148,7 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make backup` / `make restore-test` | Volcado y prueba de restauración |
 | `make dev-user` | Crea la cuenta de desarrollo (idempotente) |
 | `make push-keys` | Genera el par de claves VAPID para el push |
+| `make integration-key` | Genera la clave que cifra los tokens de las integraciones |
 
 ## Variables de entorno
 
@@ -141,6 +163,7 @@ credenciales del bucket **en región UE** y `ENV=production`.
 
 ```
 backend/    FastAPI · SQLModel · Alembic · worker (APScheduler)
+            app/integrations/ es lo único que habla con una API de terceros
 frontend/   Next.js (App Router) · TypeScript · Tailwind
 scripts/    simulación de balance, backup y prueba de restauración
 ```
