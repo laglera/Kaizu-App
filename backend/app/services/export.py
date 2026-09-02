@@ -30,6 +30,7 @@ from app.db.types import utcnow
 from app.models.day_close import DayClose
 from app.models.habit import Habit
 from app.models.habit_log import HabitLog
+from app.models.integration import ExternalActivity
 from app.models.rest import RestPeriod
 from app.models.user import User
 
@@ -58,6 +59,15 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
     descansos = list(
         session.exec(
             select(RestPeriod).where(RestPeriod.user_id == user.id).order_by(col(RestPeriod.desde))
+        )
+    )
+    # Lo importado de servicios externos es dato del usuario como cualquier otro: si no
+    # saliera aquí, la exportación dejaría fuera justo la parte que viene de fuera.
+    actividades = list(
+        session.exec(
+            select(ExternalActivity)
+            .where(ExternalActivity.user_id == user.id)
+            .order_by(col(ExternalActivity.comienzo))
         )
     )
     nombres = {h.id: h.nombre for h in habitos}
@@ -144,6 +154,20 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "en_descanso": c.en_descanso,
             }
             for c in cierres
+        ],
+        "actividades_importadas": [
+            {
+                "proveedor": str(a.proveedor),
+                "externa_id": a.externa_id,
+                "nombre": a.nombre,
+                "deporte": a.deporte,
+                "comienzo": a.comienzo.isoformat(),
+                "fecha_local": a.fecha_local.isoformat(),
+                "duracion_minutos": str(a.duracion_minutos),
+                "distancia_km": str(a.distancia_km) if a.distancia_km is not None else None,
+                "registro_id": a.habit_log_id,
+            }
+            for a in actividades
         ],
         "descansos": [
             {

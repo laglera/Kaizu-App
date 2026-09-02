@@ -196,7 +196,7 @@ def registrar(
         raise ConflictError("Ya has registrado este hábito hoy", code="ya_registrado") from exc
 
     session.refresh(log)
-    _otorgar_xp(session, user, log.xp_otorgado)
+    otorgar_xp(session, user, log.xp_otorgado)
 
     capture(
         Event.EVIDENCE_SUBMITTED,
@@ -326,7 +326,10 @@ def _clasificar(
 # --- Efectos ---
 
 
-def _otorgar_xp(session: Session, user: User, xp: int) -> None:
+def otorgar_xp(session: Session, user: User, xp: int) -> None:
+    """Suma XP, sube de nivel y reparte monedas. Público desde la Fase 4: el registro
+    automático de las integraciones tiene el mismo efecto que el manual, y dos funciones
+    que suben de nivel serían dos sitios donde el nivel puede quedarse a medias."""
     if xp <= 0:
         return
     nivel_previo = user.nivel

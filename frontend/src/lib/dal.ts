@@ -40,6 +40,7 @@ import type {
   SaldoDescanso,
   Articulo,
   Sugerencias,
+  Integraciones,
   UserMe,
 } from "./types";
 
@@ -199,4 +200,9 @@ export const getTablon = cache(async (): Promise<Tablon | null> => {
 /** Lo que el sistema propone ajustar. Vacío es el estado normal, no un fallo. */
 export const getSugerencias = cache(async (): Promise<Sugerencias> => {
   return conSesion<Sugerencias>(`${PREFIJO}/sugerencias`);
+});
+
+/** Qué servicios hay conectados y qué se ha traído de ellos. */
+export const getIntegraciones = cache(async (): Promise<Integraciones> => {
+  return conSesion<Integraciones>(`${PREFIJO}/integraciones`);
 });

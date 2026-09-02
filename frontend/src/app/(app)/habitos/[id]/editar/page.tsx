@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { HabitForm } from "@/components/forms/HabitForm";
-import { getHabitos } from "@/lib/dal";
+import { VerificacionHabito } from "@/components/VerificacionHabito";
+import { getHabitos, getIntegraciones } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Editar hábito · Kaizu" };
 
 export default async function EditarHabitoPage({ params }: PageProps<"/habitos/[id]/editar">) {
   const { id } = await params;
-  const habitos = await getHabitos(true);
+  const [habitos, integraciones] = await Promise.all([getHabitos(true), getIntegraciones()]);
   const habit = habitos.find((h) => String(h.id) === id);
 
   if (!habit) notFound();
@@ -24,6 +25,8 @@ export default async function EditarHabitoPage({ params }: PageProps<"/habitos/[
       </header>
 
       <HabitForm habit={habit} />
+
+      <VerificacionHabito habit={habit} conectado={integraciones.conexion !== null} />
     </div>
   );
 }

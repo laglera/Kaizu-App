@@ -249,6 +249,16 @@ function YaRegistrado({ habito }: { habito: HabitoDelDia }) {
  * hay que decirlo: "no subió nada" y "ya cumplió su retención" son cosas distintas.
  */
 function Evidencia({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
+  // La evidencia importada se marca como tal: quien abre la aplicación y encuentra el
+  // hábito hecho tiene que ver de dónde ha salido, o su propio marcador deja de
+  // entenderse.
+  if (log.tipo_evidencia === "dispositivo") {
+    return (
+      <p className="border-marca/40 bg-marca-suave text-marca-fuerte rounded-caja mt-3 border px-3 py-2 text-sm">
+        Verificado con tu actividad: {log.evidencia_texto}
+      </p>
+    );
+  }
   if (log.evidencia_texto) {
     return (
       <blockquote className="border-borde text-texto-suave mt-3 border-l-2 pl-3 text-sm">
