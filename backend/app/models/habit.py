@@ -15,7 +15,14 @@ from sqlalchemy import Column, ForeignKey, Index, Integer, Numeric, String
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.db.types import StrEnumType, TZDateTime, utcnow
-from app.models.enums import Difficulty, EvidenceType, Frequency, HabitCategory
+from app.models.enums import (
+    Difficulty,
+    EvidenceType,
+    Frequency,
+    HabitCategory,
+    IntegrationProvider,
+    MetricaExterna,
+)
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.models.user import User
@@ -134,6 +141,21 @@ class Habit(SQLModel, table=True):
     # Momento del último alta o baja de la lista activa: origen del cooldown de 7 días.
     cambio_activacion_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
 
+    # --- Verificación automática (Fase 4, tarea 2) ---
+    # Con qué servicio se da por cumplido este hábito sin foto, y con qué condición. Los
+    # tres campos van juntos o no va ninguno: una fuente sin umbral daría por bueno un
+    # paseo de dos minutos, y un umbral sin fuente no lo comprueba nadie.
+    verificacion_fuente: IntegrationProvider | None = Field(
+        default=None, sa_column=Column(StrEnumType(IntegrationProvider, 16))
+    )
+    # El deporte tal como lo nombra el proveedor ("Run", "Ride"). Vacío = cualquiera.
+    verificacion_deporte: str | None = Field(default=None, max_length=40)
+    verificacion_metrica: MetricaExterna | None = Field(
+        default=None, sa_column=Column(StrEnumType(MetricaExterna, 16))
+    )
+    # Mínimo para dar el hábito por hecho: minutos o kilómetros, según la métrica.
+    verificacion_minimo: Decimal | None = Field(default=None, sa_column=Column(Numeric(10, 2)))
+
     # Archivar en lugar de borrar: si el hábito desaparece, la boleta de 30 días miente.
     archivado_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
 
@@ -146,6 +168,15 @@ class Habit(SQLModel, table=True):
     )
 
     user: "User" = Relationship(back_populates="habits")
+
+    @property
+    def verificacion_activa(self) -> bool:
+        """Si este hábito puede darse por cumplido con una actividad importada."""
+        return (
+            self.verificacion_fuente is not None
+            and self.verificacion_metrica is not None
+            and self.verificacion_minimo is not None
+        )
 
     @property
     def archivado(self) -> bool:

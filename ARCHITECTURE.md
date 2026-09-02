@@ -603,6 +603,60 @@ estadística.
 
 ---
 
+## ADR-024 · Wearables: Strava sí, Apple Health y Google Fit no (todavía)
+
+**Contexto.** La tarea 2 de la Fase 4 pide integraciones con Apple Health, Google Fit y
+Strava para verificar hábitos de ejercicio sin foto. Dos de las tres no se pueden hacer.
+
+**Lo que hay de verdad, a septiembre de 2026:**
+
+- **Apple Health** no tiene API de servidor. HealthKit solo se lee desde una aplicación
+  nativa instalada en el iPhone de la persona: no existe un `https://` al que pedirle los
+  datos con un token. La única vía desde web es que el usuario exporte a mano un fichero
+  de cientos de megas con su historial médico completo, y pedir el historial clínico de
+  alguien para comprobar que ha corrido media hora es exactamente lo contrario de la
+  minimización que exige el art. 5 del RGPD.
+- **Google Fit** ha retirado sus APIs REST. Su sustituto, Health Connect, también vive en
+  el dispositivo —Android— y no en un servidor. Construir contra la API vieja sería
+  construir contra algo ya apagado.
+- **Strava** sí: OAuth 2.0, API REST viva y un modelo de permisos por ámbito.
+
+**Decisión.** Se implementa **Strava y solo Strava**, detrás de un contrato de proveedor
+(`integrations/base.py`) que Apple Health y Google Fit podrán cumplir el día que exista
+por dónde. Ese día natural es la **Fase 6**, cuando haya app nativa: es el único sitio
+desde el que los dos se pueden leer.
+
+**Inerte sin credenciales**, como Sentry sin DSN y el push sin VAPID. Y hace falta algo
+más: la clave con la que se cifran los tokens. Sin `INTEGRATIONS_SECRET_KEY` la función no
+se ofrece aunque Strava esté configurado, porque un `access_token` de Strava abre el
+historial deportivo completo de una persona —dónde corre, a qué hora, con qué frecuencia—
+y guardarlo en claro convierte una copia de la base de datos en una fuga. Es una variable
+propia y no se deriva de `JWT_SECRET_KEY`: rotar el secreto de las sesiones ante un
+incidente no puede llevarse por delante las conexiones de todo el mundo.
+
+**Qué se guarda de cada actividad**: deporte, comienzo, duración y distancia. **Qué no**:
+el recorrido. Strava entrega el GPS completo y Kaizu no tiene ninguna razón para saber por
+dónde corre nadie.
+
+**La actividad importada es evidencia de pleno derecho.** Se registra con
+`EvidenceType.DISPOSITIVO` y da el XP de siempre, sin descuento: es la única evidencia del
+sistema que su autor no puede fabricar, porque la aporta un tercero con marca de tiempo.
+No pasa por el jurado del clan ni por la detección de fotos repetidas —no hay foto—, y el
+aviso al usuario **no es opcional**: el sistema puede marcar un hábito por ti, pero no en
+silencio.
+
+**Solo se registra el día en curso.** Una carrera de hace tres días llega cuando ese día ya
+se cerró, y reabrirlo reescribiría HP y racha hacia atrás
+([ADR-016](#adr-016--un-día-se-cierra-una-vez-y-no-se-reabre)). La actividad se guarda
+igual, y la pantalla dice que no ha marcado nada: sin eso, "por qué mi carrera no cuenta"
+no tendría respuesta.
+
+**Sin webhooks.** Strava los ofrece, pero exigen una URL pública verificada y un endpoint
+sin autenticar; mientras no haya despliegue, un `pull` cada hora da el mismo resultado con
+una pieza menos que asegurar. Se revisa cuando la aplicación esté en producción.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas

@@ -42,6 +42,7 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
           <div className="flex flex-wrap items-center gap-2">
             <h3>{habit.nombre}</h3>
             {habit.activo ? <Badge tono="marca">Activo</Badge> : null}
+            {habit.verificacion_fuente ? <Badge>Se verifica solo</Badge> : null}
             {habit.archivado ? <Badge>Archivado</Badge> : null}
           </div>
           <p className="text-texto-suave mt-1 text-sm">{habit.criterio_exito}</p>

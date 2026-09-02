@@ -496,3 +496,38 @@ def ajuste_sugerido(
         cuerpo,
         {"habito": habito},
     )
+
+
+def habito_verificado(session: Session, destinatario: User, habito: str, detalle: str) -> None:
+    """El sistema ha registrado un hábito con una actividad importada.
+
+    Siempre se avisa, y no es opcional: el sistema puede marcar un hábito por ti, pero no
+    en silencio. Quien abra la aplicación y encuentre el día hecho sin saber por qué deja
+    de entender su propio marcador.
+    """
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.HABITO_VERIFICADO,
+        f"«{habito}», dado por hecho",
+        f"Lo hemos registrado con tu actividad: {detalle}.",
+        {"habito": habito},
+    )
+
+
+def integracion_caducada(session: Session, destinatario: User, proveedor: str) -> None:
+    """La conexión con un servicio externo dejó de valer.
+
+    Con `dedupe_key` por proveedor y no por día: mientras siga sin reconectarse, cada
+    intento de sincronización volvería a detectarlo, y avisar una vez por hora de lo mismo
+    es la forma más rápida de que se apaguen los avisos.
+    """
+    _crear(
+        session,
+        destinatario.id,
+        NotificationType.INTEGRACION_CADUCADA,
+        f"{proveedor} se ha desconectado",
+        f"Vuelve a conectar {proveedor} para que tus hábitos se sigan verificando solos.",
+        {"proveedor": proveedor},
+        dedupe_key=f"integracion:{proveedor}:{destinatario.id}",
+    )

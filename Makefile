@@ -78,6 +78,10 @@ admin: ## Concede moderación a una cuenta: make admin email=persona@ejemplo.es
 push-keys: ## Genera el par de claves VAPID para las notificaciones push
 	cd backend && .venv/bin/python -m app.push_keys
 
+.PHONY: integration-key
+integration-key: ## Genera la clave que cifra los tokens de las integraciones (Fase 4)
+	cd backend && .venv/bin/python -m app.integration_keys
+
 .PHONY: dev-user
 dev-user: ## Crea la cuenta de desarrollo (dev / kaizu-dev-1234), idempotente
 	cd backend && .venv/bin/python -m app.db.dev_user $(args)
