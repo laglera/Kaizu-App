@@ -786,6 +786,46 @@ sí.
 
 ---
 
+## ADR-028 · El modo sin evidencia existe, cuesta la mitad y no sale de tu lista
+
+**Contexto.** La tarea 6 de la Fase 4 no pide implementar nada: pide **evaluar** si un modo
+"sin evidencia obligatoria" para hábitos de bajo riesgo mantiene la integridad del sistema.
+El tipo `CHECKBOX` estaba en el modelo desde la Fase 1 y deliberadamente sin ofrecer.
+
+**La evaluación.** Hay hábitos reales que no se pueden fotografiar sin montar un teatro:
+dejar de fumar, no picar entre horas, no morderse las uñas. Lo que existe hoy para ellos es
+la evidencia de texto, que es una declaración con un paso más — y para algunos ni eso tiene
+sentido escribirse a diario. Al mismo tiempo, si marcar una casilla vale lo mismo que subir
+una foto, la elección racional es poner los cinco hábitos en casilla, y el producto se
+convierte en la lista de tareas de la que se diferencia.
+
+**Decisión.** Se ofrece, con tres condiciones que son las que lo hacen sostenible:
+
+1. **Como mucho uno activo** (`MAX_ACTIVE_SIN_EVIDENCIA`). Con tres a cinco hábitos, uno es
+   una válvula; dos es la norma.
+2. **La mitad de XP** (`XP_RATIO_SIN_EVIDENCIA`). No es un castigo: es la definición del
+   producto escrita como cifra. Lo que se recompensa es demostrar el hábito. La rebaja es
+   proporcional, así que la dificultad y el bonus de racha siguen contando.
+3. **Fuera de donde afecta a otros.** No puede ser el hábito de un reto —el reto compara
+   días cumplidos entre dos personas y una casilla que nadie contrasta lo convierte en un
+   concurso de pulsar un botón—, no pasa por el jurado del clan —no hay nada que juzgar— y
+   no cuenta para las insignias de evidencia, que se llaman así por algo.
+
+**Lo que no cambia: HP y racha.** Fallar duele lo mismo se demuestre o no, y cumplir cuenta
+igual para la racha. Penalizar dos veces la misma elección convertiría la válvula en una
+trampa, y quien la usa para dejar de fumar no está haciendo trampa: está usando la
+aplicación para lo que sirve.
+
+**Y se ve.** El hábito lleva su etiqueta en la lista, y en el clan y en la pareja el día
+marcado sin prueba se enseña como tal. No es delación: es que ver el día de otro como
+cumplido significa una cosa distinta según haya una foto detrás o no, y esconderlo haría
+que la mitad social del producto contase algo que no es.
+
+**El catálogo no lo ofrece.** Lo que la aplicación recomienda se demuestra: la válvula es
+para hábitos propios, y un test lo comprueba sobre las 49 entradas sembradas.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas

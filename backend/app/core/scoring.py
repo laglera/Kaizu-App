@@ -123,15 +123,23 @@ def bonus_racha(racha_dias: int) -> Decimal:
     return min(game.STREAK_BONUS_CAP, game.STREAK_BONUS_PER_WEEK * semanas)
 
 
-def xp_por_habito(dificultad: Difficulty, racha_dias: int) -> int:
-    """XP de una evidencia aprobada: base × dificultad × (1 + bonus de racha).
+def xp_por_habito(dificultad: Difficulty, racha_dias: int, sin_evidencia: bool = False) -> int:
+    """XP de un hábito cumplido: base × dificultad × (1 + bonus de racha).
 
     Se calcula con la racha *vigente en el momento de registrar*, no con la que resulte
     del cierre de día. El usuario ve el XP en el instante en que sube la evidencia, y una
     cifra que cambia horas después, en un cálculo que no ha visto, se lee como un error.
+
+    **Sin evidencia vale la mitad** (`XP_RATIO_SIN_EVIDENCIA`). No es un castigo, es la
+    definición del producto puesta en una cifra: lo que se recompensa es demostrar el
+    hábito, y una casilla marcada no lo demuestra. El HP y la racha no se tocan —fallar
+    duele lo mismo se demuestre o no—, porque penalizar dos veces la misma elección
+    convertiría la válvula en una trampa (ADR-028).
     """
     multiplicador = game.DIFFICULTY_MULTIPLIERS[str(dificultad)]
     bruto = Decimal(game.XP_PER_HABIT) * multiplicador * (Decimal(1) + bonus_racha(racha_dias))
+    if sin_evidencia:
+        bruto *= game.XP_RATIO_SIN_EVIDENCIA
     return int(bruto.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 

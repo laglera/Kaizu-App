@@ -139,3 +139,13 @@ ADAPTIVE_COOLDOWN_DAYS: Final[int] = 21
 # aprueban: aprobar es una decisión humana, y un umbral automático convertiría el catálogo
 # en algo que un grupo coordinado puede llenar (ADR-027).
 PROPOSAL_VOTOS_DESTACADA: Final[int] = 10
+
+# --- Modo sin evidencia (Fase 4, PROJECT.md §7 tarea 6) ---
+# Cuántos hábitos activos pueden marcarse sin demostrar nada. Uno: con tres a cinco
+# activos, uno es la válvula para lo que no se puede fotografiar sin teatro; dos ya
+# convierte el producto en una lista de tareas (ADR-028).
+MAX_ACTIVE_SIN_EVIDENCIA: Final[int] = 1
+# Cuánto XP da un hábito marcado sin prueba, en proporción al mismo hábito demostrado. La
+# mitad: lo que se recompensa es la evidencia, no la casilla, y una diferencia menor no se
+# nota lo suficiente como para que la elección signifique algo.
+XP_RATIO_SIN_EVIDENCIA: Final[Decimal] = Decimal("0.5")

@@ -191,6 +191,8 @@ def test_el_resumen_guia_el_onboarding(auth_client):
         "maximo": game.MAX_ACTIVE_HABITS,
         "puede_activar_mas": True,
         "cumple_minimo": False,
+        "sin_evidencia": 0,
+        "max_sin_evidencia": game.MAX_ACTIVE_SIN_EVIDENCIA,
     }
 
     for n in range(game.MIN_ACTIVE_HABITS):

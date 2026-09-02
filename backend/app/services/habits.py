@@ -27,7 +27,7 @@ from app.core import game
 from app.core.errors import ConflictError, NotFoundError
 from app.core.time import local_tomorrow
 from app.db.types import utcnow
-from app.models.enums import HabitCategory
+from app.models.enums import EvidenceType, HabitCategory
 from app.models.habit import Habit, HabitTemplate, dias_a_mascara
 from app.models.user import User
 from app.schemas.habit import (
@@ -99,12 +99,15 @@ def contar_activos(session: Session, user: User) -> int:
 
 def resumen_activos(session: Session, user: User) -> ActiveHabitsSummary:
     activos = contar_activos(session, user)
+    sin_evidencia = contar_activos_sin_evidencia(session, user)
     return ActiveHabitsSummary(
         activos=activos,
         minimo=game.MIN_ACTIVE_HABITS,
         maximo=game.MAX_ACTIVE_HABITS,
         puede_activar_mas=activos < game.MAX_ACTIVE_HABITS,
         cumple_minimo=activos >= game.MIN_ACTIVE_HABITS,
+        sin_evidencia=sin_evidencia,
+        max_sin_evidencia=game.MAX_ACTIVE_SIN_EVIDENCIA,
     )
 
 
@@ -177,6 +180,7 @@ def _guardar_nuevo(session: Session, user: User, habit: Habit, activar: bool, or
         # Se comprueba antes de insertar: crear el hábito y fallar al activarlo dejaría al
         # usuario con una fila inactiva que no ha pedido.
         _exigir_hueco_en_la_lista(session, user)
+        _exigir_hueco_sin_evidencia(session, user, habit)
 
     session.add(habit)
     session.commit()
@@ -199,6 +203,37 @@ def _exigir_hueco_en_la_lista(session: Session, user: User) -> None:
             f"Ya tienes {game.MAX_ACTIVE_HABITS} hábitos activos, el máximo. "
             "Desactiva uno antes de añadir otro.",
             code="limite_activos",
+        )
+
+
+def contar_activos_sin_evidencia(session: Session, user: User) -> int:
+    return len(
+        list(
+            session.exec(
+                select(Habit).where(
+                    Habit.user_id == user.id,
+                    col(Habit.activo).is_(True),
+                    col(Habit.archivado_en).is_(None),
+                    Habit.tipo_evidencia == EvidenceType.CHECKBOX,
+                )
+            )
+        )
+    )
+
+
+def _exigir_hueco_sin_evidencia(session: Session, user: User, habit: Habit) -> None:
+    """Como mucho un hábito activo puede marcarse sin demostrar nada (ADR-028).
+
+    Con tres a cinco activos, uno es la válvula para lo que no se puede fotografiar sin
+    montar un teatro; dos ya convierte el producto en una lista de tareas, que es
+    exactamente de lo que se diferencia.
+    """
+    if habit.tipo_evidencia is not EvidenceType.CHECKBOX:
+        return
+    if contar_activos_sin_evidencia(session, user) >= game.MAX_ACTIVE_SIN_EVIDENCIA:
+        raise ConflictError(
+            "Solo puedes tener un hábito activo sin evidencia. Los demás se demuestran.",
+            code="limite_sin_evidencia",
         )
 
 
@@ -242,6 +277,7 @@ def activar(session: Session, user: User, habit: Habit) -> Habit:
     if habit.activo:
         raise ConflictError("Ese hábito ya está activo", code="ya_activo")
     _exigir_hueco_en_la_lista(session, user)
+    _exigir_hueco_sin_evidencia(session, user, habit)
     _exigir_cooldown_cumplido(habit)
     return _marcar_activo(session, habit, user)
 

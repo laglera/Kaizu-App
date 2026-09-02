@@ -353,6 +353,15 @@ function AplausoDeClan({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
 }
 
 function EvidenciaDelClan({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
+  // Un hábito marcado sin prueba se dice, no se disimula: en el clan cambia lo que
+  // significa ver el día de otro como cumplido (ADR-028).
+  if (log.tipo_evidencia === "checkbox") {
+    return (
+      <p className="border-hp/40 bg-aviso-suave rounded-caja mt-3 border px-3 py-2 text-xs">
+        Marcado sin prueba.
+      </p>
+    );
+  }
   if (log.evidencia_texto) {
     return (
       <blockquote className="border-borde mt-3 border-l-2 pl-3 text-sm">
