@@ -682,3 +682,65 @@ export const DEPORTES: Record<string, string> = {
   Workout: "Entrenamiento",
   Yoga: "Yoga",
 };
+
+// --- Fase 4: analítica avanzada ---
+
+export type Semana = {
+  inicio: string;
+  programados: number;
+  cumplidos: number;
+  porcentaje: number;
+  xp: number;
+  /** Días de esa semana ya cerrados. La última llega incompleta y no es una caída. */
+  dias_con_datos: number;
+};
+
+export type DiaSemana = {
+  dia: number;
+  nombre: string;
+  programados: number;
+  cumplidos: number;
+  porcentaje: number;
+};
+
+export type DiaCalendario = {
+  fecha: string;
+  programados: number;
+  cumplidos: number;
+  porcentaje: number;
+  en_descanso: boolean;
+};
+
+export type TendenciaHabito = {
+  habit_id: number;
+  nombre: string;
+  porcentaje: number;
+  /** `null` = el hábito no existía en el periodo anterior; no hay con qué comparar. */
+  porcentaje_anterior: number | null;
+  delta: number | null;
+  cumplidos: number;
+  programados: number;
+  metrica_nombre: string | null;
+  metrica_unidad: string | null;
+  metrica_total: string | null;
+};
+
+export type Analitica = {
+  desde: string;
+  hasta: string;
+  dias: number;
+  dias_con_datos: number;
+  cumplimiento: number;
+  cumplimiento_anterior: number | null;
+  delta_cumplimiento: number | null;
+  dias_perfectos: number;
+  xp_ganado: number;
+  xp_anterior: number | null;
+  evidencias: number;
+  mejor_dia: DiaSemana | null;
+  peor_dia: DiaSemana | null;
+  semanas: Semana[];
+  por_dia_semana: DiaSemana[];
+  calendario: DiaCalendario[];
+  por_habito: TendenciaHabito[];
+};

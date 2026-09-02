@@ -7,7 +7,15 @@ from fastapi import APIRouter, Query, Response
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core import scoring
+from app.schemas.analitica import (
+    AnaliticaOut,
+    DiaCalendarioOut,
+    DiaSemanaOut,
+    SemanaOut,
+    TendenciaHabitoOut,
+)
 from app.schemas.stats import BoletaOut, MetricaHabitoOut, ProgresoNivelOut, PuntoDiarioOut
+from app.services import analitica as analitica_service
 from app.services import export as export_service
 from app.services import stats as stats_service
 
@@ -46,6 +54,85 @@ def boleta(
     )
 
 
+@router.get("/analitica", response_model=AnaliticaOut)
+def analitica(
+    session: SessionDep,
+    user: CurrentUser,
+    dias: int = Query(default=90, ge=7, le=365),
+) -> AnaliticaOut:
+    """Tendencia, comparación con el periodo anterior y desglose por día y por hábito.
+
+    Separada de la boleta y no una versión con más campos: la boleta es la foto de un mes
+    y esto es la evolución. Mezclarlas obligaría a calcular las series largas cada vez que
+    alguien abre el resumen del mes, que es la pantalla que más se visita.
+    """
+    datos = analitica_service.analitica(session, user, dias)
+    return AnaliticaOut(
+        desde=datos.desde,
+        hasta=datos.hasta,
+        dias=datos.dias,
+        dias_con_datos=datos.dias_con_datos,
+        cumplimiento=datos.cumplimiento,
+        cumplimiento_anterior=datos.cumplimiento_anterior,
+        delta_cumplimiento=datos.delta_cumplimiento,
+        dias_perfectos=datos.dias_perfectos,
+        xp_ganado=datos.xp_ganado,
+        xp_anterior=datos.xp_anterior,
+        evidencias=datos.evidencias,
+        mejor_dia=_dia_semana(datos.mejor_dia),
+        peor_dia=_dia_semana(datos.peor_dia),
+        semanas=[
+            SemanaOut(
+                inicio=s.inicio,
+                programados=s.programados,
+                cumplidos=s.cumplidos,
+                porcentaje=s.porcentaje,
+                xp=s.xp,
+                dias_con_datos=s.dias_con_datos,
+            )
+            for s in datos.semanas
+        ],
+        por_dia_semana=[_dia_semana(d) for d in datos.por_dia_semana],
+        calendario=[
+            DiaCalendarioOut(
+                fecha=d.fecha,
+                programados=d.programados,
+                cumplidos=d.cumplidos,
+                porcentaje=d.porcentaje,
+                en_descanso=d.en_descanso,
+            )
+            for d in datos.calendario
+        ],
+        por_habito=[
+            TendenciaHabitoOut(
+                habit_id=h.habit_id,
+                nombre=h.nombre,
+                porcentaje=h.porcentaje,
+                porcentaje_anterior=h.porcentaje_anterior,
+                delta=h.delta,
+                cumplidos=h.cumplidos,
+                programados=h.programados,
+                metrica_nombre=h.metrica_nombre,
+                metrica_unidad=h.metrica_unidad,
+                metrica_total=h.metrica_total,
+            )
+            for h in datos.por_habito
+        ],
+    )
+
+
+def _dia_semana(punto) -> DiaSemanaOut | None:  # noqa: ANN001
+    if punto is None:
+        return None
+    return DiaSemanaOut(
+        dia=punto.dia,
+        nombre=punto.nombre,
+        programados=punto.programados,
+        cumplidos=punto.cumplidos,
+        porcentaje=punto.porcentaje,
+    )
+
+
 @router.get("/progreso", response_model=ProgresoNivelOut)
 def progreso(user: CurrentUser) -> ProgresoNivelOut:
     """Nivel y tramo de XP. Lo que dibuja la barra del HUD."""
@@ -78,6 +165,16 @@ def exportar_registros(session: SessionDep, user: CurrentUser) -> Response:
         export_service.registros_csv(session, user),
         "text/csv",
         f"kaizu-{user.username}-registros.csv",
+    )
+
+
+@router.get("/export/semanas.csv")
+def exportar_semanas(session: SessionDep, user: CurrentUser) -> Response:
+    """El agregado semanal: el resumen con el que alguien dibuja su propia gráfica."""
+    return _descarga(
+        analitica_service.semanas_csv(session, user),
+        "text/csv",
+        f"kaizu-{user.username}-semanas.csv",
     )
 
 

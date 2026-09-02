@@ -657,6 +657,43 @@ una pieza menos que asegurar. Se revisa cuando la aplicación esté en producci�
 
 ---
 
+## ADR-025 · El PDF lo imprime el navegador, no lo genera el servidor
+
+**Contexto.** La tarea 3 de la Fase 4 pide exportación en CSV y PDF. El CSV ya existía
+desde la Fase 2 y se le añade el agregado semanal. El PDF es la pregunta.
+
+**Decisión.** No hay generador de PDF en el backend. Hay una **página imprimible**
+(`/boleta/imprimir`) con su hoja de estilos de impresión, y el navegador la guarda como
+PDF con el diálogo de siempre.
+
+**Por qué.** Las dos alternativas son peores:
+
+- **Un Chrome sin cabeza en el servidor** (Playwright, Puppeteer) son ~400 MB en la imagen,
+  un proceso más que vigilar y una superficie de ejecución de contenido en el backend, todo
+  para reproducir lo que el navegador que ya tiene el usuario hace de fábrica.
+- **Una librería de composición** (ReportLab, WeasyPrint) es un segundo renderizador: la
+  boleta habría que maquetarla dos veces y mantenerla sincronizada, y la del PDF se
+  quedaría atrás a la primera semana.
+
+Imprimiendo desde la página, el PDF sale con la tipografía, las cifras y el idioma reales
+de la aplicación, y cualquier cambio en la boleta llega al PDF sin tocar nada.
+
+**Lo que sí hay que escribir**: la hoja de impresión. Fuerza tinta sobre papel blanco —el
+modo oscuro impreso gasta un cartucho y no se lee—, esconde navegación, botones y pie
+(`.no-imprimir`), y evita que una tabla se parta por la mitad de una fila.
+
+**Qué entra en el papel.** Solo agregados: cumplimiento, días perfectos, racha, XP, el
+desglose por hábito y las semanas. Ni una foto, ni el nombre de ningún compañero. Un PDF se
+manda por correo y se sube a un grupo, y lo que sale de la aplicación en un fichero ya no
+vuelve — el mismo criterio que la boleta compartible
+([ADR-021](#adr-021--la-boleta-compartida-es-una-copia-no-una-consulta)).
+
+**Coste que se acepta.** Quien quiera el PDF pasa por el diálogo de impresión, con un clic
+más que un botón de descarga. A cambio no hay una segunda maqueta que mantener ni medio
+giga de navegador en el servidor.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
