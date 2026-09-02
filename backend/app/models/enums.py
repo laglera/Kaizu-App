@@ -53,6 +53,31 @@ class HabitCategory(StrEnum):
     META_PERSONAL = "meta_personal"
 
 
+class SentidoAjuste(StrEnum):
+    """Hacia dónde propone moverse una sugerencia de dificultad (Fase 4)."""
+
+    SUBIR = "subir"
+    BAJAR = "bajar"
+
+
+class MotivoAjuste(StrEnum):
+    """Por qué se propone el ajuste. El texto lo redacta el servicio; esto es el dato.
+
+    Se guarda el motivo y no solo la frase porque la propuesta se conserva después de
+    aceptarse o descartarse, y "cuántas veces se descarta una subida de meta" es
+    exactamente la pregunta que decide si estos umbrales están bien puestos.
+    """
+
+    CUMPLIMIENTO_ALTO = "cumplimiento_alto"
+    CUMPLIMIENTO_BAJO = "cumplimiento_bajo"
+
+
+class EstadoSugerencia(StrEnum):
+    PENDIENTE = "pendiente"
+    ACEPTADA = "aceptada"
+    DESCARTADA = "descartada"
+
+
 class TokenPurpose(StrEnum):
     VERIFICAR_EMAIL = "verificar_email"
     RESET_PASSWORD = "reset_password"
@@ -179,3 +204,5 @@ class NotificationType(StrEnum):
     RETO_ACEPTADO = "reto_aceptado"
     RETO_TERMINADO = "reto_terminado"
     LOGRO_DESBLOQUEADO = "logro_desbloqueado"
+    # --- Fase 4 ---
+    AJUSTE_SUGERIDO = "ajuste_sugerido"

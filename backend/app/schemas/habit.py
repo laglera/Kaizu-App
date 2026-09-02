@@ -1,6 +1,7 @@
 """Contratos del catálogo y de los hábitos del usuario."""
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -23,6 +24,7 @@ class HabitTemplateOut(BaseModel):
     dificultad: Difficulty
     metrica_nombre: str | None
     metrica_unidad: str | None
+    meta_metrica: Decimal | None
 
 
 class HabitOut(BaseModel):
@@ -37,6 +39,7 @@ class HabitOut(BaseModel):
     dias_programados: list[DiaSemana]
     metrica_nombre: str | None
     metrica_unidad: str | None
+    meta_metrica: Decimal | None
     activo: bool
     activo_desde: date | None
     inactivo_desde: date | None
@@ -61,6 +64,7 @@ class HabitOut(BaseModel):
             dias_programados=mascara_a_dias(habit.dias_programados),
             metrica_nombre=habit.metrica_nombre,
             metrica_unidad=habit.metrica_unidad,
+            meta_metrica=habit.meta_metrica,
             activo=habit.activo,
             activo_desde=habit.activo_desde,
             inactivo_desde=habit.inactivo_desde,
@@ -77,6 +81,10 @@ class _HabitBase(BaseModel):
     dias_programados: list[DiaSemana] | None = None
     metrica_nombre: str | None = Field(default=None, max_length=40)
     metrica_unidad: str | None = Field(default=None, max_length=20)
+    # El objetivo de la métrica ("30" minutos). Opcional incluso teniendo métrica: hay
+    # hábitos que se miden sin perseguir una cifra, y obligar a ponerla convertiría un
+    # dato útil en un campo que se rellena a boleo.
+    meta_metrica: Decimal | None = Field(default=None, gt=0, le=Decimal(99999999))
 
     @property
     def mascara_dias(self) -> int:
@@ -98,6 +106,9 @@ class _HabitBase(BaseModel):
         # sin nombre no se puede etiquetar. O las dos, o ninguna.
         if bool(self.metrica_nombre) != bool(self.metrica_unidad):
             raise ValueError("La métrica necesita nombre y unidad, o ninguno de los dos")
+        # Una meta sin métrica no se puede ni etiquetar ni comparar con nada.
+        if self.meta_metrica is not None and not self.metrica_nombre:
+            raise ValueError("El objetivo necesita una métrica que medir")
         return self
 
 
@@ -140,6 +151,7 @@ class HabitUpdate(BaseModel):
     dias_programados: list[DiaSemana] | None = None
     metrica_nombre: str | None = Field(default=None, max_length=40)
     metrica_unidad: str | None = Field(default=None, max_length=20)
+    meta_metrica: Decimal | None = Field(default=None, gt=0, le=Decimal(99999999))
 
 
 class ActiveHabitsSummary(BaseModel):

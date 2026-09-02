@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 
 import { HabitCard } from "@/components/HabitCard";
+import { Sugerencias } from "@/components/Sugerencias";
 import { Alert, ButtonLink, EmptyState } from "@/components/ui";
-import { getHabitos, getResumenHabitos } from "@/lib/dal";
+import { getHabitos, getResumenHabitos, getSugerencias } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Mis hábitos · Kaizu" };
 
 export default async function HabitosPage() {
-  const [habitos, resumen] = await Promise.all([getHabitos(true), getResumenHabitos()]);
+  const [habitos, resumen, sugerencias] = await Promise.all([
+    getHabitos(true),
+    getResumenHabitos(),
+    getSugerencias(),
+  ]);
 
   const activos = habitos.filter((h) => h.activo);
   const inactivos = habitos.filter((h) => !h.activo && !h.archivado);
@@ -45,6 +50,8 @@ export default async function HabitosPage() {
           <ButtonLink href="/habitos/elegir">Ver el catálogo</ButtonLink>
         </EmptyState>
       ) : null}
+
+      <Sugerencias items={sugerencias.items} ventanaDias={sugerencias.ventana_dias} />
 
       <Seccion titulo="Activos" habitos={activos} puedeActivarMas={resumen.puede_activar_mas} />
       <Seccion

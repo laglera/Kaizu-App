@@ -30,6 +30,7 @@ from app.db.session import engine
 from app.models.enums import AccountStatus
 from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
+from app.services import adaptativo as adaptativo_service
 from app.services import dayclose as dayclose_service
 from app.services import jurado as jurado_service
 from app.services import ligas as ligas_service
@@ -286,6 +287,53 @@ def close_challenges(now_utc: datetime | None = None) -> int:
             session.rollback()
             logger.exception("Fallo al cerrar los retos vencidos")
             return 0
+
+
+# --- Ajustes de dificultad sugeridos (Fase 4) ---
+
+JOB_SUGERENCIAS = "suggest_adjustments"
+
+
+def suggest_adjustments(now_utc: datetime | None = None) -> int:
+    """Revisa el histórico y propone subir o bajar el listón (PROJECT.md Fase 4 §1).
+
+    A media mañana y no de madrugada: la propuesta pide una decisión, y una decisión que
+    llega mientras se duerme se lee ya vieja junto a doce avisos más.
+
+    **Una vez por semana y persona**, por la clave de idempotencia. El barrido se intenta
+    a diario porque las zonas horarias cruzan la hora local en momentos distintos, pero la
+    ventana de observación es de tres semanas: recorrer el histórico de todo el mundo cada
+    día daría exactamente las mismas propuestas siete veces.
+    """
+    zonas = timezones_at_hour(settings.SUGGESTION_HOUR_LOCAL, now_utc)
+    if not zonas:
+        return 0
+
+    propuestas = 0
+    with Session(engine) as session:
+        for user in _usuarios_en(session, zonas):
+            if user.estado_cuenta is AccountStatus.BLOQUEADA:
+                # A quien está a 0 de vida no se le propone subir el listón. Lo que
+                # necesita es completar un día, no un objetivo más alto.
+                continue
+            hoy = local_today(user.timezone, now_utc)
+            anio, semana, _ = hoy.isocalendar()
+            run = record_run(session, JOB_SUGERENCIAS, f"{user.id}:{anio}-W{semana:02d}")
+            if run is None:
+                continue
+            try:
+                nuevas = adaptativo_service.generar_para(session, user, hoy)
+            except Exception:  # noqa: BLE001
+                session.rollback()
+                logger.exception("Fallo al sugerir ajustes", extra={"user_id": user.id})
+                _cerrar_run(session, run, {"ok": False})
+                continue
+            propuestas += len(nuevas)
+            _cerrar_run(session, run, {"propuestas": len(nuevas)})
+
+    if propuestas:
+        logger.info("Ajustes sugeridos", extra={"zonas": len(zonas), "propuestas": propuestas})
+    return propuestas
 
 
 # --- Latido ---

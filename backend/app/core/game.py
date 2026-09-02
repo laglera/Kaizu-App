@@ -113,3 +113,23 @@ HP_LOW_THRESHOLD: Final[int] = 30
 # Distancia de Hamming máxima entre dos pHash para considerarlos la misma imagen. 64 bits
 # de hash: 0 es idéntica, ≤10 tolera recortes y recompresiones sin marcar fotos distintas.
 PHASH_DUPLICATE_DISTANCE: Final[int] = 10
+
+# --- Dificultad adaptativa (Fase 4, PROJECT.md §7 tarea 1) ---
+# Cuántos días se miran para opinar sobre un hábito. Tres semanas: menos y una racha de
+# gripe decide, más y el sistema tarda un mes en reaccionar a alguien que ya se aburre.
+ADAPTIVE_WINDOW_DAYS: Final[int] = 21
+# Cuántos de esos días tienen que haber estado programados para que la cifra signifique
+# algo. Con menos de diez observaciones, el porcentaje de cumplimiento es ruido.
+ADAPTIVE_MIN_OBSERVACIONES: Final[int] = 10
+# Por encima de este cumplimiento se propone subir el listón; por debajo del otro, bajarlo.
+# Entre los dos no se propone nada: esa franja es exactamente donde el hábito está bien
+# calibrado, y el silencio del sistema es la respuesta correcta.
+ADAPTIVE_RAISE_RATIO: Final[float] = 0.90
+ADAPTIVE_LOWER_RATIO: Final[float] = 0.40
+# Cuánto se mueve la meta de la métrica en cada ajuste. Un 15% es un salto que se nota
+# sin ser el que hace abandonar: de 30 a 35 minutos, no de 30 a 60.
+ADAPTIVE_METRIC_STEP: Final[Decimal] = Decimal("0.15")
+# Cuánto espera el sistema antes de volver a opinar sobre el mismo hábito, se acepte la
+# propuesta o se descarte. Coincide con la ventana: proponer otra vez antes de tener una
+# ventana entera de datos nuevos sería opinar dos veces sobre los mismos días.
+ADAPTIVE_COOLDOWN_DAYS: Final[int] = 21

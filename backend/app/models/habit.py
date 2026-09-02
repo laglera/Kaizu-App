@@ -8,9 +8,10 @@ cuanto la Fase 4 deje que la comunidad proponga plantillas.
 """
 
 from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, ForeignKey, Index, Integer, String
+from sqlalchemy import Column, ForeignKey, Index, Integer, Numeric, String
 from sqlmodel import Field, Relationship, SQLModel
 
 from app.db.types import StrEnumType, TZDateTime, utcnow
@@ -64,6 +65,10 @@ class HabitTemplate(SQLModel, table=True):
     )
     metrica_nombre: str | None = Field(default=None, max_length=40)
     metrica_unidad: str | None = Field(default=None, max_length=20)
+    # La meta que trae el catálogo ("8.000 pasos"), que el hábito hereda al crearse y la
+    # dificultad adaptativa mueve después. Sin ella, cada usuario tendría que inventarse
+    # su propio objetivo el primer día, que es justo lo que un catálogo evita.
+    meta_metrica: Decimal | None = Field(default=None, sa_column=Column(Numeric(10, 2)))
     # Fase 4: la comunidad propone y vota plantillas. El contador existe ya para no migrar
     # el catálogo entero cuando llegue.
     votos: int = Field(default=0, ge=0)
@@ -113,6 +118,11 @@ class Habit(SQLModel, table=True):
     # nada que sumar (DECISIONS.md §4.3).
     metrica_nombre: str | None = Field(default=None, max_length=40)
     metrica_unidad: str | None = Field(default=None, max_length=20)
+    # El objetivo de esa métrica: "30 minutos", "20 páginas". Opcional, y no interviene en
+    # el juego —registrar 25 minutos con la meta en 30 sigue contando el día—: es lo que
+    # la dificultad adaptativa de Fase 4 propone mover, y lo que convierte "sube el listón"
+    # en un número concreto que el usuario acepta o rechaza (ADR-023).
+    meta_metrica: Decimal | None = Field(default=None, sa_column=Column(Numeric(10, 2)))
 
     # --- Pertenencia a la lista activa (DECISIONS.md §2.4) ---
     activo: bool = Field(default=False)

@@ -60,6 +60,7 @@ export type HabitTemplate = {
   dificultad: Difficulty;
   metrica_nombre: string | null;
   metrica_unidad: string | null;
+  meta_metrica: string | null;
 };
 
 export type Habit = {
@@ -75,6 +76,8 @@ export type Habit = {
   dias_programados: number[];
   metrica_nombre: string | null;
   metrica_unidad: string | null;
+  /** El objetivo de la métrica: "30" minutos. Decimal en texto, como el resto de cifras. */
+  meta_metrica: string | null;
   activo: boolean;
   activo_desde: string | null;
   inactivo_desde: string | null;
@@ -589,4 +592,40 @@ export const ESTADOS_LOG: Record<LogStatus, string> = {
   aprobado: "Registrado",
   en_revision: "En revisión",
   rechazado: "Retirada",
+};
+
+// --- Fase 4: dificultad adaptativa ---
+
+export type SentidoAjuste = "subir" | "bajar";
+export type MotivoAjuste = "cumplimiento_alto" | "cumplimiento_bajo";
+
+/**
+ * Una propuesta del sistema para mover el listón de un hábito.
+ *
+ * Llega con `titulo` y `texto` ya redactados por el backend: la misma frase viaja en la
+ * notificación, y componerla otra vez aquí garantizaría que un día dijesen cosas
+ * distintas. Las cifras sueltas vienen además para poder enseñar el antes y el después.
+ */
+export type Sugerencia = {
+  id: number;
+  habit_id: number;
+  habito: string;
+  sentido: SentidoAjuste;
+  motivo: MotivoAjuste;
+  titulo: string;
+  texto: string;
+  dificultad_actual: Difficulty;
+  dificultad_nueva: Difficulty | null;
+  meta_actual: string | null;
+  meta_nueva: string | null;
+  metrica_nombre: string | null;
+  metrica_unidad: string | null;
+  ratio_porcentaje: number;
+  dias_observados: number;
+  creada_en: string;
+};
+
+export type Sugerencias = {
+  ventana_dias: number;
+  items: Sugerencia[];
 };

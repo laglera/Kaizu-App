@@ -39,6 +39,7 @@ import type {
   ProgresoNivel,
   SaldoDescanso,
   Articulo,
+  Sugerencias,
   UserMe,
 } from "./types";
 
@@ -191,4 +192,11 @@ export const getTablon = cache(async (): Promise<Tablon | null> => {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
+});
+
+// --- Fase 4 ---
+
+/** Lo que el sistema propone ajustar. Vacío es el estado normal, no un fallo. */
+export const getSugerencias = cache(async (): Promise<Sugerencias> => {
+  return conSesion<Sugerencias>(`${PREFIJO}/sugerencias`);
 });

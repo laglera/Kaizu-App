@@ -42,6 +42,7 @@ export async function crearHabitoCustom(
   const dias = diasSeleccionados(datos);
   const metricaNombre = String(datos.get("metrica_nombre") ?? "").trim();
   const metricaUnidad = String(datos.get("metrica_unidad") ?? "").trim();
+  const meta = String(datos.get("meta_metrica") ?? "").trim();
 
   const cuerpo = {
     nombre: String(datos.get("nombre") ?? "").trim(),
@@ -53,6 +54,7 @@ export async function crearHabitoCustom(
     dias_programados: dias,
     metrica_nombre: metricaNombre || null,
     metrica_unidad: metricaUnidad || null,
+    meta_metrica: meta || null,
     activar: datos.get("activar") !== "no",
   };
 
@@ -91,6 +93,11 @@ export async function editarHabito(
     frecuencia: dias ? "personalizado" : "diario",
   };
   if (dias) cuerpo.dias_programados = dias;
+  // La meta se manda solo si el hábito mide algo: en un hábito sin métrica el campo ni
+  // siquiera aparece, y enviar `null` borraría la que la dificultad adaptativa acaba de
+  // poner.
+  const meta = String(datos.get("meta_metrica") ?? "").trim();
+  if (datos.has("meta_metrica")) cuerpo.meta_metrica = meta || null;
 
   try {
     await llamar<Habit>(`${PREFIJO}/habits/${habitId}`, { method: "PATCH", body: cuerpo });

@@ -110,6 +110,12 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
           }
         />
         {habit.metrica_nombre ? <Dato etiqueta="Mide" valor={describirMetrica(habit)} /> : null}
+        {habit.meta_metrica ? (
+          <Dato
+            etiqueta="Objetivo"
+            valor={`${Number(habit.meta_metrica)} ${habit.metrica_unidad ?? ""}`.trim()}
+          />
+        ) : null}
         {habit.activo && habit.activo_desde ? (
           <Dato etiqueta="Cuenta desde" valor={formatearFecha(habit.activo_desde)} />
         ) : null}
