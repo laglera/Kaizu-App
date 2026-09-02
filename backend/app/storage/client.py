@@ -105,6 +105,18 @@ def upload_bytes(key: str, data: bytes, content_type: str) -> str:
     return key
 
 
+def get_bytes(key: str) -> bytes:
+    """Descarga un objeto entero a memoria.
+
+    Lo usa la verificación de plausibilidad de Fase 4, que necesita la imagen delante para
+    mandarla al modelo. Es la única lectura del bucket que no pasa por una URL firmada, y
+    ocurre solo en el worker: en el camino de una petición web nunca hace falta el fichero,
+    solo el enlace (ADR-003).
+    """
+    respuesta = get_client().get_object(Bucket=settings.STORAGE_BUCKET, Key=key)
+    return respuesta["Body"].read()
+
+
 def signed_url(key: str, ttl_seconds: int | None = None) -> str:
     return get_client().generate_presigned_url(
         "get_object",

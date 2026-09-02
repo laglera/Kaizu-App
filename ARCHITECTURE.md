@@ -694,6 +694,54 @@ giga de navegador en el servidor.
 
 ---
 
+## ADR-026 · La IA juzga plausibilidad, no identidad, y nunca decide sola
+
+**Contexto.** La tarea 4 de la Fase 4 pide "exploración de IA para verificación de
+plausibilidad de la evidencia, sin ser invasivo con la privacidad". Es la tarea con más
+formas de salir mal de toda la fase.
+
+**Decisión.** Un modelo de visión mira la foto y el **criterio de éxito del hábito**, y
+responde a una sola pregunta: ¿es plausible como prueba de eso? Cuatro reglas la hacen
+aceptable, y ninguna es opcional:
+
+1. **Consentimiento explícito, separado y revocable** (`consent_ia_en`), apagado por
+   defecto. Mandar una foto personal a un tercero es un tratamiento distinto de guardarla
+   en un bucket propio, y no puede ampararse en la casilla del consentimiento de evidencia
+   ([ADR-007](#adr-007--privacidad-por-defecto), art. 9 del RGPD si es dato de salud).
+   Quien no dice nada, no manda nada.
+2. **Solo viajan la imagen y el criterio.** Ni nombre, ni correo, ni id, ni racha, ni clan.
+   El modelo no necesita saber de quién es la foto para decir si en ella hay unas
+   zapatillas embarradas. El prompt le prohíbe además describir o identificar a las
+   personas que aparezcan: el motivo se guarda en la base de datos y lo lee un moderador.
+3. **La IA no rechaza nada.** Como mucho manda la evidencia a la cola humana con
+   `ModerationFlag.IMPLAUSIBLE`, y **el día sigue contando** mientras tanto. Quitar XP por
+   un veredicto automático convierte cada falso positivo en una desinstalación.
+4. **Ante la duda, plausible.** Está escrito en el prompt. Dejar pasar una foto tramposa
+   cuesta una trampa; marcar una legítima cuesta que alguien tenga que defender ante un
+   desconocido que sí salió a correr.
+
+**Es otra pregunta distinta de la de ADR-017.** Aquella —"¿esto es contenido que no
+debería estar aquí?"— sigue con backend `noop` y su decisión de proveedor pendiente. Esta
+—"¿esto demuestra lo que dice?"— es la que la Fase 4 pedía, y son dos colas y dos
+umbrales distintos.
+
+**Fuera del camino de la petición.** Corre en el worker, cada hora, sobre la evidencia con
+foto del día en curso. Una llamada de visión son segundos, y el bucle central del producto
+—hacer la foto y ver la recompensa— no puede esperar a un tercero que además puede estar
+caído. Un proveedor que no contesta deja la evidencia como `NO_EVALUADA` y se reintenta:
+un fallo nunca se traduce en sospecha.
+
+**Inerte por defecto**, como Sentry sin DSN: con `PLAUSIBILITY_BACKEND=noop` —el valor de
+fábrica— no se llama a nadie y no cuesta nada. El modelo (`claude-opus-5`) y la clave son
+configuración, y el módulo `services/plausibilidad.py` es lo único que sabe de un
+proveedor concreto.
+
+**Coste que se acepta.** Una llamada por evidencia con foto de quien haya dado su
+consentimiento, con tope de cien por pasada. Si el volumen lo hace caro, la palanca es el
+tope o el modelo, no el diseño.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas

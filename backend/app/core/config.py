@@ -165,6 +165,14 @@ class Settings(BaseSettings):
     # `app/services/moderation.py` y se cambia este valor: nada más del código cambia.
     MODERATION_BACKEND: Literal["noop"] = "noop"
 
+    # --- Verificación de plausibilidad (Fase 4, ADR-026) ---
+    # Otra pregunta distinta de la anterior: no "¿esto es contenido inapropiado?" sino
+    # "¿esta foto demuestra lo que dice?". `noop` no evalúa nada y la app funciona igual.
+    # Con `claude` hace falta además la clave; sin ella queda inerte, como Sentry sin DSN.
+    PLAUSIBILITY_BACKEND: Literal["noop", "claude"] = "noop"
+    ANTHROPIC_API_KEY: str = ""
+    PLAUSIBILITY_MODEL: str = "claude-opus-5"
+
     # --- Observabilidad ---
     SENTRY_DSN: str = ""
     # Fracción de peticiones con traza de rendimiento. 0.1 en producción es suficiente

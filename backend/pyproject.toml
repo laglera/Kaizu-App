@@ -31,6 +31,9 @@ dependencies = [
     # entraba como dependencia transitiva de python-jose y pywebpush; se declara porque
     # ahora se usa directamente.
     "cryptography>=43.0",
+    # Fase 4: verificación de plausibilidad de la evidencia con un modelo de visión. Solo
+    # se importa cuando PLAUSIBILITY_BACKEND=claude; sin clave el módulo queda inerte.
+    "anthropic>=1.0",
 ]
 
 [project.optional-dependencies]

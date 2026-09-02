@@ -63,6 +63,17 @@ export default async function AdminPage() {
                   {item.criterio_exito}
                 </p>
 
+                {/* Lo que dijo el verificador, cuando dijo algo. Se enseña como una
+                    opinión con su motivo y no como un veredicto: la decisión es de quien
+                    lee esta pantalla, y una etiqueta sin explicación empuja a aceptarla
+                    sin mirar la foto. */}
+                {item.ia_veredicto === "dudosa" && item.ia_motivo ? (
+                  <p className="border-hp/40 bg-aviso-suave rounded-caja border px-3 py-2 text-sm">
+                    <span className="text-texto-suave">El verificador dice: </span>
+                    {item.ia_motivo}
+                  </p>
+                ) : null}
+
                 {item.evidencia_texto ? (
                   <blockquote className="border-borde border-l-2 pl-3 text-sm">
                     {item.evidencia_texto}

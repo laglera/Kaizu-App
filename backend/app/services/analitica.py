@@ -211,9 +211,7 @@ def _porcentaje(cierres: list[DayClose]) -> int:
     return round(100 * sum(c.habitos_cumplidos for c in cierres) / programados)
 
 
-def _xp(
-    session: Session, user: User, desde: date, hasta: date, cierres: list[DayClose]
-) -> int:
+def _xp(session: Session, user: User, desde: date, hasta: date, cierres: list[DayClose]) -> int:
     logs = session.exec(
         select(HabitLog).where(
             HabitLog.user_id == user.id,
@@ -334,9 +332,7 @@ def _por_habito(
                 nombre=habit.nombre,
                 porcentaje=round(100 * len(logs) / programados) if programados else 0,
                 porcentaje_anterior=(
-                    round(100 * len(previos) / programados_previo)
-                    if programados_previo
-                    else None
+                    round(100 * len(previos) / programados_previo) if programados_previo else None
                 ),
                 cumplidos=len(logs),
                 programados=programados,

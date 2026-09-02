@@ -4,7 +4,14 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
-from app.models.enums import EvidenceType, LogStatus, ModerationFlag, ReportReason, ReportStatus
+from app.models.enums import (
+    EvidenceType,
+    LogStatus,
+    ModerationFlag,
+    ReportReason,
+    ReportStatus,
+    VeredictoIA,
+)
 
 
 class ReporteCreate(BaseModel):
@@ -41,6 +48,11 @@ class EnColaOut(BaseModel):
     evidencia_url: str | None
     evidencia_texto: str | None
     nota: str | None
+    # Lo que opinó el verificador de plausibilidad, si opinó (Fase 4). El motivo viaja al
+    # panel porque es lo que convierte "la IA la marcó" en algo sobre lo que una persona
+    # puede decidir; la decisión sigue siendo suya (ADR-026).
+    ia_veredicto: VeredictoIA
+    ia_motivo: str | None
     reportes: list[ReporteOut]
 
 
