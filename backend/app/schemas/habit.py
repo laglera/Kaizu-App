@@ -179,3 +179,8 @@ class ActiveHabitsSummary(BaseModel):
     maximo: int
     puede_activar_mas: bool
     cumple_minimo: bool
+    # Cuántos hábitos activos se marcan sin demostrar nada, y cuántos caben (ADR-028).
+    # Viaja en la respuesta para que el formulario pueda explicar la regla antes de que el
+    # usuario la descubra con un 409.
+    sin_evidencia: int
+    max_sin_evidencia: int

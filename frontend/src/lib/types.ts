@@ -100,6 +100,9 @@ export type ActiveHabitsSummary = {
   maximo: number;
   puede_activar_mas: boolean;
   cumple_minimo: boolean;
+  /** Cuántos activos se marcan sin demostrar nada, y cuántos caben (Fase 4). */
+  sin_evidencia: number;
+  max_sin_evidencia: number;
 };
 
 export type TokenPair = {

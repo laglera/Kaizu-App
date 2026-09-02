@@ -32,7 +32,7 @@ from app.core.security import generate_opaque_token, hash_token
 from app.core.time import local_today
 from app.db.types import utcnow
 from app.models.challenge import Challenge
-from app.models.enums import ChallengeStatus, LogStatus
+from app.models.enums import ChallengeStatus, EvidenceType, LogStatus
 from app.models.habit import Habit
 from app.models.habit_log import HabitLog
 from app.models.user import User
@@ -124,6 +124,7 @@ def crear(
             code="duracion_invalida",
         )
     _exigir_habito_propio(user, habito)
+    _exigir_demostrable(habito)
 
     # Una invitación viva por persona, igual que con el compañero: dos enlaces en
     # circulación significan que dos personas pueden aceptar y una se lleva un error.
@@ -166,6 +167,7 @@ def aceptar(session: Session, user: User, codigo: str, habito: Habit) -> Challen
     if len(activos_de(session, user)) >= game.CHALLENGE_MAX_ACTIVOS:
         raise ConflictError("Ya tienes un reto en marcha", code="reto_en_curso")
     _exigir_habito_propio(user, habito)
+    _exigir_demostrable(habito)
 
     retador = session.get(User, reto.retador_id)
     if retador is None:
@@ -294,6 +296,21 @@ def _cerrar(session: Session, reto: Challenge) -> Challenge:
 
 
 # --- Internos ---
+
+
+def _exigir_demostrable(habito: Habit) -> None:
+    """Un reto no se juega con un hábito que se marca sin prueba (ADR-028).
+
+    El reto compara días cumplidos entre dos personas, y una casilla que nadie puede
+    contrastar convierte la competición en un concurso de pulsar un botón. Es el único
+    sitio del producto donde el modo sin evidencia está prohibido, y es justo el que lo
+    necesita: aquí lo que se registra afecta al resultado de otra persona.
+    """
+    if habito.tipo_evidencia is EvidenceType.CHECKBOX:
+        raise ConflictError(
+            "Un reto necesita un hábito que se demuestre: elige otro.",
+            code="habito_sin_evidencia",
+        )
 
 
 def _exigir_habito_propio(user: User, habito: Habit) -> None:

@@ -27,7 +27,7 @@ from app.models.achievement import UserAchievement
 from app.models.challenge import Challenge
 from app.models.clan import ClanMember
 from app.models.day_close import DayClose
-from app.models.enums import ChallengeStatus, LogStatus
+from app.models.enums import ChallengeStatus, EvidenceType, LogStatus
 from app.models.habit_log import HabitLog
 from app.models.peer_vote import PeerVote
 from app.models.season import SeasonEntry
@@ -60,11 +60,14 @@ def metricas(session: Session, user: User) -> dict[str, int]:
         dias_en_clan = max(0, (fin - membresia.unido_en).days)
 
     return {
+        # Sin los marcados a mano: la insignia se llama "hábitos demostrados" y una
+        # casilla no demuestra nada (ADR-028).
         "evidencias": _contar(
             session,
             HabitLog,
             HabitLog.user_id == user.id,
             HabitLog.estado != LogStatus.RECHAZADO,
+            HabitLog.tipo_evidencia != EvidenceType.CHECKBOX,
         ),
         # La máxima histórica y no la actual: la insignia recuerda lo que se consiguió.
         "racha_maxima": user.racha_maxima,

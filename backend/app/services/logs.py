@@ -163,7 +163,14 @@ def registrar(
     # El jurado del clan (Fase 3) se aplica solo si no hay ya un motivo de revisión: una
     # foto que el detector marcó como reutilizada tiene que ir a moderación de verdad, no
     # al voto de cinco compañeros que no pueden ver el histórico de nadie.
-    if motivo is ModerationFlag.NINGUNA and _hay_jurado(session, user):
+    # Un hábito sin evidencia no pasa por el jurado: no hay nada que mirar, y pedirle a
+    # cinco personas que voten sobre una casilla marcada gasta la única atención que el
+    # jurado tiene (ADR-028).
+    if (
+        motivo is ModerationFlag.NINGUNA
+        and tipo is not EvidenceType.CHECKBOX
+        and _hay_jurado(session, user)
+    ):
         motivo = ModerationFlag.JURADO
 
     log = HabitLog(
@@ -180,7 +187,11 @@ def registrar(
             LogStatus.EN_REVISION if motivo is not ModerationFlag.NINGUNA else LogStatus.APROBADO
         ),
         motivo_revision=motivo,
-        xp_otorgado=scoring.xp_por_habito(habit.dificultad, user.racha_actual),
+        xp_otorgado=scoring.xp_por_habito(
+            habit.dificultad,
+            user.racha_actual,
+            sin_evidencia=tipo is EvidenceType.CHECKBOX,
+        ),
     )
 
     try:

@@ -17,7 +17,14 @@ const NOMBRES_DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sá
  * es la acción y qué se puede tocar. En edición no aparece "activar": entrar y salir de
  * la lista activa tiene cooldown y fecha de efecto, y se hace desde la propia tarjeta.
  */
-export function HabitForm({ habit }: { habit?: Habit }) {
+export function HabitForm({
+  habit,
+  puedeSinEvidencia = false,
+}: {
+  habit?: Habit;
+  /** Si le queda plaza para el único hábito sin evidencia que se permite (ADR-028). */
+  puedeSinEvidencia?: boolean;
+}) {
   const esEdicion = habit !== undefined;
   const accionInicial = esEdicion ? editarHabito.bind(null, habit.id) : crearHabitoCustom;
 
@@ -73,7 +80,11 @@ export function HabitForm({ habit }: { habit?: Habit }) {
             <Field
               label="Tipo de evidencia"
               id="tipo_evidencia"
-              hint="Lo que subirás cada día para demostrarlo."
+              hint={
+                puedeSinEvidencia
+                  ? "Lo que subirás cada día. «Sin evidencia» es para lo que no se puede fotografiar: da la mitad de XP y solo puedes tener uno."
+                  : "Lo que subirás cada día para demostrarlo."
+              }
             >
               <Select id="tipo_evidencia" name="tipo_evidencia" defaultValue="foto">
                 {(["foto", "video", "texto"] as const).map((tipo) => (
@@ -81,6 +92,12 @@ export function HabitForm({ habit }: { habit?: Habit }) {
                     {EVIDENCIAS[tipo]}
                   </option>
                 ))}
+                {/* La válvula para lo que no se puede fotografiar sin montar un teatro
+                    —"no fumar", "no picar entre horas"—. Solo cabe uno y da la mitad de
+                    XP, y las dos cosas se dicen antes de elegir, no después. */}
+                {puedeSinEvidencia ? (
+                  <option value="checkbox">Sin evidencia (la mitad de XP)</option>
+                ) : null}
               </Select>
             </Field>
           ) : null}
