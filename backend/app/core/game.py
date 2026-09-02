@@ -133,3 +133,9 @@ ADAPTIVE_METRIC_STEP: Final[Decimal] = Decimal("0.15")
 # propuesta o se descarte. Coincide con la ventana: proponer otra vez antes de tener una
 # ventana entera de datos nuevos sería opinar dos veces sobre los mismos días.
 ADAPTIVE_COOLDOWN_DAYS: Final[int] = 21
+
+# --- Propuestas de la comunidad (Fase 4, PROJECT.md §7 tarea 5) ---
+# Cuántos apoyos hacen que una propuesta se destaque en la cola de revisión. No la
+# aprueban: aprobar es una decisión humana, y un umbral automático convertiría el catálogo
+# en algo que un grupo coordinado puede llenar (ADR-027).
+PROPOSAL_VOTOS_DESTACADA: Final[int] = 10

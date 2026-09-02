@@ -742,6 +742,50 @@ tope o el modelo, no el diseño.
 
 ---
 
+## ADR-027 · El voto ordena la cola del catálogo; aprobar es una decisión humana
+
+**Contexto.** La tarea 5 de la Fase 4 pide que la comunidad proponga y vote hábitos para
+el catálogo. La forma corta es un umbral: veinte votos y entra solo.
+
+**Decisión.** Los votos **ordenan** la cola de revisión. Una propuesta entra al catálogo
+cuando un administrador la aprueba, tenga dos votos o doscientos.
+
+**Por qué.** El catálogo es lo primero que ve alguien que se registra: es la cara del
+producto y lo que enseña qué cuenta como un hábito demostrable. Con un umbral automático,
+el ranking pasa a ser el objetivo y basta un grupo coordinado —o un solo grupo de clase—
+para meter cualquier cosa. Con revisión humana, el voto sigue sirviendo para lo único que
+de verdad hace falta cuando hay cien propuestas y un rato libre: decir cuál mirar primero.
+
+**Una propuesta abierta por persona.** No es tacañería sino el freno más simple contra el
+ruido: quien tiene diez ideas manda la mejor y espera respuesta. Al resolverse, su autor
+puede volver a proponer.
+
+**Rechazar exige motivo**, y el motivo se le enseña a quien propuso. Un "no" sin
+explicación es la forma más rápida de que esa persona no vuelva a escribir nada. Por lo
+mismo, la pantalla pública enseña también las propuestas ya resueltas: un buzón donde solo
+se ven las peticiones pendientes parece un buzón sin nadie al otro lado.
+
+**Los votos no se acumulan en un contador**, se cuentan sobre `proposal_vote`, igual que
+el resto del estado derivado ([ADR-019](#adr-019--el-estado-derivado-se-calcula-no-se-acumula)).
+La excepción es `HabitTemplate.votos`, donde el recuento se **congela** al aprobar: eso ya
+no es estado derivado sino el histórico de con cuánto apoyo entró, como el XP final de una
+temporada cerrada.
+
+**Dos colas, no una.** Las propuestas no entran en la cola de moderación de evidencia.
+Aquella protege a la plataforma de contenido que no debería existir y tiene consecuencias
+legales; esta decide si un hábito entra en un menú. Mezclarlas ahogaría la primera bajo el
+volumen de la segunda, que es exactamente lo que
+[ADR-017](#adr-017--moderación-el-phash-se-implementa-el-clasificador-se-deja-enchufado)
+evita también con el jurado.
+
+**Y el catálogo sembrado crece a mano.** Pasa de 28 a 49 hábitos con esta fase, todos con
+su meta por defecto para que la dificultad adaptativa ([ADR-023](#adr-023--la-dificultad-adaptativa-propone-aplicar-lo-decide-la-persona))
+tenga una cifra que mover desde el primer día. El criterio de admisión no cambia: **tiene
+que poder demostrarse**. "Ser más positivo" no entra; "escribir tres cosas que agradezco",
+sí.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas

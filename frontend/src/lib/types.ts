@@ -753,3 +753,37 @@ export type Analitica = {
   calendario: DiaCalendario[];
   por_habito: TendenciaHabito[];
 };
+
+// --- Fase 4: propuestas de la comunidad ---
+
+export type EstadoPropuesta = "abierta" | "aprobada" | "rechazada";
+
+export type Propuesta = {
+  id: number;
+  nombre: string;
+  descripcion: string;
+  categoria: HabitCategory;
+  criterio_exito: string;
+  tipo_evidencia: EvidenceType;
+  dificultad: Difficulty;
+  metrica_nombre: string | null;
+  metrica_unidad: string | null;
+  meta_metrica: string | null;
+  estado: EstadoPropuesta;
+  /** `null` si quien la propuso ha borrado su cuenta. */
+  autor: string | null;
+  votos: number;
+  he_votado: boolean;
+  /** Con apoyo suficiente para mirarla ya. No la aprueba: eso lo decide una persona. */
+  destacada: boolean;
+  motivo_resolucion: string | null;
+  creada_en: string;
+  resuelta_en: string | null;
+};
+
+export type Propuestas = {
+  votos_para_destacar: number;
+  puedo_proponer: boolean;
+  abiertas: Propuesta[];
+  resueltas: Propuesta[];
+};

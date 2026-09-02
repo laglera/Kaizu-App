@@ -531,3 +531,28 @@ def integracion_caducada(session: Session, destinatario: User, proveedor: str) -
         {"proveedor": proveedor},
         dedupe_key=f"integracion:{proveedor}:{destinatario.id}",
     )
+
+
+def propuesta_resuelta(
+    session: Session, autor: User, nombre: str, aprobada: bool, motivo: str | None
+) -> None:
+    """El catálogo ha aceptado —o no— el hábito que alguien propuso.
+
+    El motivo del rechazo viaja en el cuerpo: un "no" sin explicación es la forma más
+    rápida de que esa persona no vuelva a proponer nada.
+    """
+    if aprobada:
+        titulo = f"«{nombre}» ya está en el catálogo"
+        cuerpo = "Tu propuesta ha entrado. Cualquiera puede añadirla a sus hábitos."
+    else:
+        titulo = f"«{nombre}» no ha entrado en el catálogo"
+        cuerpo = motivo or "Esta vez no ha salido adelante. Puedes proponer otra cuando quieras."
+
+    _crear(
+        session,
+        autor.id,
+        NotificationType.PROPUESTA_RESUELTA,
+        titulo,
+        cuerpo,
+        {"propuesta": nombre, "aprobada": aprobada},
+    )
