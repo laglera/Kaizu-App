@@ -36,13 +36,13 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 | Bloque | Incluido en MVP | Fase posterior |
 |---|---|---|
 | Auth y perfil | Sí | — |
-| Hábitos personalizables (biblioteca + custom) | Sí | Ajuste de dificultad adaptativa (Fase 4) |
+| Hábitos personalizables (biblioteca + custom) | Sí | Dificultad adaptativa (Fase 4, hecha) |
 | Evidencia + validación | Evidencia simple, autoaprobada | Validación por pares / IA (Fase 3) |
 | XP, niveles, HP, racha | Sí | Ligas por temporada (Fase 3) |
 | Clanes / grupos pequeños | No | Fase 3 |
 | Retos entre amigos | No | Fase 3 |
-| Integraciones wearables | No | Fase 4 |
-| Dashboard / analítica exportable | Básico | Avanzado (Fase 4) |
+| Integraciones wearables | No | Strava en Fase 4; Apple Health y Google Fit exigen app nativa (Fase 6) |
+| Dashboard / analítica exportable | Básico | Avanzado (Fase 4, hecha) |
 | Suscripción premium | No | Fase 5 |
 
 ---
@@ -92,7 +92,7 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 ### Evidencia y validación (evolución por fases)
 - **MVP**: el usuario sube evidencia, se autoaprueba (o aprobación simple sin IA/pares) — prioridad es lanzar rápido y validar retención.
 - **Fase 3**: validación por pares dentro del clan (anónima, tipo "jurado" de 2-3 miembros) + primera capa de moderación automática (detectar imágenes duplicadas/reusadas).
-- **Fase 4**: exploración de IA para verificación de plausibilidad de evidencia (opcional, evaluar coste/beneficio).
+- **Fase 4**: verificación de plausibilidad con un modelo de visión, tras consentimiento explícito y sin poder rechazar nada por su cuenta (ADR-026).
 
 ---
 
@@ -218,6 +218,44 @@ estaba entre las ocho tareas y no se puede probar sin credenciales de Google.
 6. Modo "sin evidencia obligatoria" opcional para hábitos de bajo riesgo de trampa (a evaluar si mantiene la integridad del sistema).
 
 **Entregable**: app significativamente más inteligente y conectada al ecosistema de salud/productividad del usuario.
+
+**COMPLETADA (2 de septiembre de 2026).** Las seis tareas, con estas decisiones que
+conviene conocer antes de tocarlas:
+
+1. **Dificultad adaptativa que propone y no aplica**
+   ([ADR-023](ARCHITECTURE.md#adr-023--la-dificultad-adaptativa-propone-aplicar-lo-decide-la-persona)).
+   Mira 21 días: por encima del 90% de cumplimiento propone subir el listón, por debajo del
+   40% bajarlo, y en medio no dice nada. Si el hábito mide algo mueve la meta —que no toca
+   el balance—; si no, la dificultad, que sí, y siempre un escalón. Tres frenos: una
+   propuesta pendiente por hábito, 21 días de espera y una pasada semanal.
+2. **Wearables: Strava y solo Strava**
+   ([ADR-024](ARCHITECTURE.md#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)).
+   Apple Health no tiene API de servidor y las Fit APIs de Google están retiradas: las dos
+   solo se leen desde el dispositivo, así que su sitio es la Fase 6. La actividad importada
+   es evidencia de pleno derecho —da el XP de siempre, porque su autor no puede
+   fabricarla— y nunca marca un hábito en silencio.
+3. **Analítica con comparación** y PDF impreso por el navegador
+   ([ADR-025](ARCHITECTURE.md#adr-025--el-pdf-lo-imprime-el-navegador-no-lo-genera-el-servidor)):
+   tendencia semanal, calendario, día de la semana que se cae y hábito a hábito, cada
+   periodo contra el anterior. Sin librería de gráficos y sin generador de PDF en el
+   servidor.
+4. **IA de plausibilidad con cuatro reglas**
+   ([ADR-026](ARCHITECTURE.md#adr-026--la-ia-juzga-plausibilidad-no-identidad-y-nunca-decide-sola)):
+   consentimiento aparte y apagado por defecto, solo viajan la foto y el criterio, la IA no
+   rechaza nada —manda a revisión humana y el día sigue contando— y ante la duda, plausible.
+   Corre en el worker, no en la subida.
+5. **Catálogo de 28 a 49 hábitos**, todos con su meta, y propuestas de la comunidad donde
+   **el voto ordena la cola pero aprobar es humano**
+   ([ADR-027](ARCHITECTURE.md#adr-027--el-voto-ordena-la-cola-del-catálogo-aprobar-es-una-decisión-humana)).
+   Una propuesta abierta por persona y rechazo con motivo.
+6. **Modo sin evidencia, evaluado y acotado**
+   ([ADR-028](ARCHITECTURE.md#adr-028--el-modo-sin-evidencia-existe-cuesta-la-mitad-y-no-sale-de-tu-lista)):
+   la tarea pedía evaluar si mantiene la integridad del sistema, y la respuesta es que sí
+   con tres condiciones —uno solo, la mitad de XP y fuera de retos, jurado e insignias—.
+   El HP y la racha no cambian, y el día marcado sin prueba se enseña como tal.
+
+Sigue **pendiente el OAuth de Google**, por tercera fase consecutiva: no ha estado entre
+las tareas de ninguna y no se puede probar sin credenciales de Google.
 
 ---
 

@@ -4,7 +4,7 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-08-28 · **Estado del repo**: Fase 2 cerrada (MVP) — ver
+> **Última revisión**: 2026-09-02 · **Estado del repo**: Fase 4 cerrada — ver
 > [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella y
 > [DEPLOY.md](DEPLOY.md) para el runbook de puesta en producción.
 
@@ -82,6 +82,12 @@ alternativa de "esperar X días": esperar es exactamente el momento en que el us
 - XP base por hábito aprobado: **10**. Bonus por día perfecto: **+20**.
 - Multiplicador de dificultad por hábito: ×1 / ×1,5 / ×2 (configurable desde el día 1).
 - Bonus de racha: +10% por cada 7 días consecutivos, tope +50%.
+- **Sin evidencia: ×0,5** (Fase 4). Un hábito marcado sin prueba da la mitad del XP que
+  daría demostrado. Es la definición del producto puesta en una cifra —lo que se recompensa
+  es demostrar el hábito— y la rebaja es proporcional, así que la dificultad y el bonus de
+  racha siguen contando. Solo se admite **un hábito activo así**, y ni el HP ni la racha
+  cambian: fallar duele lo mismo se demuestre o no
+  ([ADR-028](ARCHITECTURE.md#adr-028--el-modo-sin-evidencia-existe-cuesta-la-mitad-y-no-sale-de-tu-lista)).
 
 | Perfil (4 hábitos) | XP/mes | Nivel 10 | Nivel 25 | Nivel 50 |
 |---|---|---|---|---|

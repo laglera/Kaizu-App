@@ -4,7 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 3 cerrada · Fase 4 en curso · **Última revisión**: 2026-09-02
+> **Estado**: Fase 4 cerrada · **Última revisión**: 2026-09-02
+
+> **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
+> y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
+> renumerar: los enlaces de este documento y de los comentarios del código apuntan al
+> título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
+> El siguiente ADR es el 029.
 
 ---
 
@@ -41,7 +47,9 @@ Kaizu-App/
 │   ├── app/api/      dependencias de FastAPI (usuario autenticado / verificado)
 │   ├── app/routers/  endpoints
 │   ├── app/services/ lógica de negocio: identidad, perfil, hábitos, registro diario,
-│   │                 cierre de día, compañero, moderación, boleta, export, retención
+│   │                 cierre de día, compañero, moderación, boleta, export, retención,
+│   │                 dificultad adaptativa, integraciones, analítica, propuestas
+│   ├── app/integrations/ servicios externos de actividad (Strava)
 │   ├── app/storage/  evidencia en S3/R2
 │   ├── app/analytics/eventos de producto
 │   ├── app/worker/   scheduler y jobs
@@ -839,6 +847,19 @@ pendientes tras la Fase 3:
 - **Proveedor de clasificación de contenido** — el punto de conexión está escrito
   ([ADR-017](#adr-017--moderación-el-phash-se-implementa-el-clasificador-se-deja-enchufado));
   falta elegir entre Rekognition, Cloudflare Images y Hive, que es una decisión de coste.
+  No lo resuelve la verificación de plausibilidad de Fase 4
+  ([ADR-026](#adr-026--la-ia-juzga-plausibilidad-no-identidad-y-nunca-decide-sola)): son dos
+  preguntas distintas.
+- **Credenciales de Strava y clave de la API de visión** — el código de las dos funciones
+  está escrito y probado contra un proveedor de mentira, e inerte sin configurar. Falta
+  registrar la aplicación en Strava y decidir si se enciende la verificación de
+  plausibilidad, que sí tiene coste por uso.
+- **Webhooks de Strava** — descartados de momento: exigen una URL pública verificada y un
+  endpoint sin autenticar, y mientras no haya despliegue un `pull` cada hora da el mismo
+  resultado con una pieza menos que asegurar ([ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)).
+- **Apple Health y Google Fit** — no es una decisión pendiente sino una imposibilidad
+  actual: los dos solo se leen desde el dispositivo. Su sitio es la **Fase 6**, con app
+  nativa, y el contrato de `integrations/base.py` ya los espera.
 - **Dominio y marca "Kaizu"** — el sistema visual sigue siendo deliberadamente neutro
   (tokens en `frontend/src/app/globals.css`): estructura y semánticos de juego, sin personalidad de
   marca. Cuando la marca se cierre, se cambian esas variables y no los componentes.
