@@ -8,11 +8,13 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 - [ARCHITECTURE.md](ARCHITECTURE.md) — decisiones técnicas y su porqué.
 - [DEPLOY.md](DEPLOY.md) — runbook de puesta en producción.
 
-**Estado**: Fase 4 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
+**Estado**: Fase 5 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
 evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y recuperarse—, encima está
-la capa social de la Fase 3 y ahora la app además se adapta: propone ajustar el listón cuando un
-hábito se te ha quedado corto, puede dar por hechos los de ejercicio con tu actividad de Strava y
-te enseña cómo evolucionas, no solo cómo te fue el mes.
+la capa social de la Fase 3, la app se adapta y se conecta con la Fase 4, y ahora hay una forma de
+pagarla. La regla de la suscripción cabe en una línea: **premium no compra ventaja de juego**. Ni
+XP, ni HP, ni racha, ni puesto en la liga. Se vende mirar tu propia historia más atrás, el color de
+la interfaz y un distintivo — y lo que **no** se vende se enseña con su motivo, en la misma
+pantalla ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)).
 
 ### Qué hace la app hoy
 
@@ -32,6 +34,7 @@ te enseña cómo evolucionas, no solo cómo te fue el mes.
 | Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior |
 | Catálogo abierto | La comunidad propone hábitos y los vota: el voto ordena la cola, aprobar es humano |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
+| Premium | Analítica de 90 días y de un año, cuatro temas de color y un distintivo. Nada que toque el juego. Pago con Stripe, cancelación en dos clics dentro de la app |
 
 ---
 
@@ -149,6 +152,7 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make dev-user` | Crea la cuenta de desarrollo (idempotente) |
 | `make push-keys` | Genera el par de claves VAPID para el push |
 | `make integration-key` | Genera la clave que cifra los tokens de las integraciones |
+| `make premium email=…` | Concede premium a una cuenta, para desarrollar sin claves de Stripe |
 
 ## Variables de entorno
 
@@ -163,7 +167,7 @@ credenciales del bucket **en región UE** y `ENV=production`.
 
 ```
 backend/    FastAPI · SQLModel · Alembic · worker (APScheduler)
-            app/integrations/ es lo único que habla con una API de terceros
+            app/integrations/ y app/billing/ son lo único que habla con una API de terceros
 frontend/   Next.js (App Router) · TypeScript · Tailwind
 scripts/    simulación de balance, backup y prueba de restauración
 ```

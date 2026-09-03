@@ -34,7 +34,7 @@ RESPUESTA_NEUTRA = "Si ese correo tiene una cuenta, recibirás un mensaje en uno
 @router.post("/signup", response_model=UserMe, status_code=status.HTTP_201_CREATED)
 def signup(datos: SignupRequest, session: SessionDep) -> UserMe:
     user = auth_service.signup(session, datos)
-    return users_service.a_privado(user)
+    return users_service.a_privado(session, user)
 
 
 @router.post("/login", response_model=TokenPair)
@@ -63,7 +63,7 @@ def logout_all(user: CurrentUser, session: SessionDep) -> MessageResponse:
 @router.post("/verify-email", response_model=UserMe)
 def verify_email(datos: VerifyEmailRequest, session: SessionDep) -> UserMe:
     user = auth_service.verificar_email(session, datos.token)
-    return users_service.a_privado(user)
+    return users_service.a_privado(session, user)
 
 
 @router.post("/resend-verification", response_model=MessageResponse)

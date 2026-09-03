@@ -20,6 +20,7 @@ from app.routers import (
     buddy,
     clanes,
     compartir,
+    facturacion,
     habits,
     health,
     integraciones,
@@ -29,6 +30,7 @@ from app.routers import (
     logs,
     meta,
     notifications,
+    premium,
     progress,
     propuestas,
     push,
@@ -101,6 +103,8 @@ app.include_router(tablon.router, prefix=settings.API_V1_PREFIX)
 app.include_router(sugerencias.router, prefix=settings.API_V1_PREFIX)
 app.include_router(integraciones.router, prefix=settings.API_V1_PREFIX)
 app.include_router(propuestas.router, prefix=settings.API_V1_PREFIX)
+app.include_router(premium.router, prefix=settings.API_V1_PREFIX)
+app.include_router(facturacion.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 

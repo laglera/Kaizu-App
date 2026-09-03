@@ -28,3 +28,17 @@ class Event(StrEnum):
     CHALLENGE_FINISHED = "challenge_finished"
     ACHIEVEMENT_UNLOCKED = "achievement_unlocked"
     CARD_SHARED = "card_shared"
+    # --- Fase 5: el embudo de conversión (PROJECT.md §7 tarea 4) ---
+    PREMIUM_VISTO = "premium_viewed"
+    # Alguien ha pedido una ventana de analítica que no le corresponde. Es la señal de
+    # demanda más honesta que hay: no "ha visto la oferta" sino "ha querido usarlo".
+    PREMIUM_MURO = "premium_wall_hit"
+    PREMIUM_CHECKOUT = "premium_checkout_started"
+    PREMIUM_ALTA = "premium_started"
+    PREMIUM_BAJA = "premium_ended"
+    PREMIUM_PAGO_FALLIDO = "premium_payment_failed"
+    # La baja pedida y la vuelta atrás son eventos distintos de la baja efectiva
+    # (`premium_ended`): entre una y otra pasa un mes, y son la señal de que algo se ha
+    # roto mientras todavía se puede arreglar.
+    PREMIUM_BAJA_PROGRAMADA = "premium_cancel_scheduled"
+    PREMIUM_REANUDADA = "premium_resumed"

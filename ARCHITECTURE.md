@@ -834,6 +834,156 @@ para hábitos propios, y un test lo comprueba sobre las 49 entradas sembradas.
 
 ---
 
+## ADR-029 · Premium no compra ventaja de juego
+
+**Contexto.** La tarea 1 de la Fase 5 pide definir el tier premium, y PROJECT.md deja una
+lista de candidatos: clanes ilimitados o más grandes, analítica avanzada, escudos de racha
+extra, personalización visual y soporte prioritario. Cuatro de esos cinco tocan el juego.
+
+**Decisión.** Premium no puede comprar nada que mueva un número del juego: ni XP, ni HP, ni
+racha, ni puesto en la liga, ni resultado de un reto, ni una insignia. La regla no es
+moral, es de producto: la liga, la racha y las insignias solo significan algo porque miden
+lo que alguien hizo. El día en que la clasificación se pueda mejorar pagando, deja de
+significar nada **también para quien paga**, y lo que se ha vendido es un número que ya no
+cuenta nada. PROJECT.md descartó el modelo de apuestas para no tener esta discusión; sería
+absurdo reintroducirla por la puerta de atrás.
+
+**Lo que queda cuando se aplica la regla** es corto, y decirlo corto es parte de la
+decisión: mirar tu propia historia más atrás (la analítica de 90 días y de un año, cuando
+el mes es de todos), cambiar el color de la interfaz y un distintivo en el perfil que los
+compañeros de clan ven. Nada más. `core/premium.py` es un módulo puro con esas tres cosas.
+
+**Y lo rechazado se enseña, con su motivo.** La lista de lo que premium *no* incluye viaja
+al frontend con el mismo peso visual que la de beneficios, y también a quien ya paga: una
+promesa que hay que buscar en los términos del servicio no la ha leído nadie. Los motivos
+son concretos —los escudos de racha serían pagar por no fallar; un clan más grande lo
+compraría una persona para cambiárselo a las otras cinco; más hábitos activos es más XP con
+otro nombre; el soporte prioritario sería vender una cola que no existe— y dos de ellos son
+además principios que no se negocian: **exportar los datos es un derecho del RGPD** y
+**cobrar por conservar fotos personales más tiempo** invierte la retención de
+[ADR-007](#adr-007--privacidad-por-defecto) en lugar de respetarla.
+
+**Consecuencia asumida.** Es un tier flaco, y el precio tiene que reflejarlo. Se vende
+apoyo y adorno, no ventaja; si eso no sostiene el producto, lo que hay que cambiar es qué
+más se puede ofrecer sin tocar el juego, no la regla.
+
+**Coste medido**: los cuatro temas cumplen los mismos umbrales de contraste que el de
+siempre en claro y en oscuro, y solo redefinen la familia de la marca — el naranja de la
+racha y el rojo del HP son idénticos en los cuatro, porque el HUD tiene que leerse de un
+vistazo y un semántico que cambia de color deja de ser una señal.
+
+---
+
+## ADR-030 · El pago ocurre en Stripe, y el precio lo dice Stripe
+
+**Contexto.** La tarea 2 pide integrar una pasarela. Hay dos decisiones dentro: dónde se
+introduce la tarjeta y quién es la fuente de verdad del importe.
+
+**Decisión, primera parte: páginas alojadas.** Checkout para darse de alta y el portal de
+facturación para el plan, la tarjeta, las facturas y la baja. Ni un número de tarjeta, ni
+un IBAN, ni una dirección de facturación pasan por este servidor. Un formulario propio
+obligaría a mantenerse al día con prorrateos, impuestos, SCA y reintentos, y a defender un
+alcance de PCI que hoy simplemente no existe. Lo único que Kaizu guarda del cobro son dos
+identificadores opacos (`cus_...`, `sub_...`) en la tabla `subscription`.
+
+**La excepción, deliberada**: apagar y encender la renovación sí se hace desde la
+aplicación ([ADR-031](#adr-031--el-webhook-es-la-única-fuente-que-enciende-premium)).
+Cancelar tiene que costar lo mismo que suscribirse, y esconder la baja detrás de un enlace
+a un dominio ajeno es la forma educada de esconderla.
+
+**Decisión, segunda parte: el importe no se escribe en ningún sitio nuestro.** Se lee de
+la API de Stripe en cada consulta, con una caché de una hora. La alternativa —una variable
+de entorno con el precio para pintarlo— crea dos sitios donde el mismo número puede
+discrepar, y anunciar un precio distinto del que se cobra no es un fallo de interfaz sino
+un problema legal. Si Stripe no contesta, la pantalla enseña la oferta sin la cifra y el
+botón sigue llevando a Checkout, donde el precio aparece igual.
+
+**El SDK del proveedor, no un módulo propio sobre `httpx`.** Es lo contrario de lo que se
+decidió para Strava ([ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)),
+y el motivo es que aquí hay una pieza que no se parece a nada de lo otro: la verificación de
+la firma del webhook. Es el único trozo del sistema donde un error sutil se traduce en
+suscripciones regaladas, y ahí no se ahorra una dependencia. Se importa de forma diferida y
+queda inerte sin claves, igual que `anthropic` en la plausibilidad.
+
+**La versión de la API va clavada** (`API_VERSION` en `billing/client.py`). Stripe mueve
+cosas de sitio entre versiones: en las recientes, el final del periodo dejó de estar en la
+suscripción y pasó a sus líneas. Una versión que cambia sola el día del despliegue es un
+fallo en producción sin ningún commit detrás. `normalizar()` es el único punto del proyecto
+que conoce la forma de sus objetos, y ahí es donde se absorben esos cambios.
+
+---
+
+## ADR-031 · El webhook es la única fuente que enciende premium
+
+**Contexto.** Tras pagar, el navegador vuelve a `/premium?pago=ok`. Es la ocasión evidente
+de marcar la cuenta como premium, y es exactamente donde no hay que hacerlo.
+
+**Decisión.** El estado de una suscripción lo mueve **solo** el webhook verificado. Volver
+de Checkout significa que el navegador volvió, no que el cobro saliera bien: cualquiera
+puede escribir esa URL a mano. La pantalla de retorno dice "estamos confirmando tu pago" en
+lugar de "ya eres premium", que es más lento de leer y no obliga a desdecirse.
+
+**Tres barreras, en este orden**, en `routers/facturacion.py`:
+
+1. **Firma.** Sin ella, la ruta sería un endpoint público donde cualquiera declara haber
+   pagado. Se rechaza con un 400 sin detalle: quien esté probando firmas no necesita pistas.
+2. **Idempotencia.** El identificador del aviso se anota en `billing_event` con un
+   `INSERT` —no con un `SELECT` previo, que dos reintentos simultáneos pasarían los dos—
+   antes de aplicar nada. Stripe reintenta durante tres días si no le contestan. Hoy
+   reprocesar sería inofensivo porque escribir dos veces el mismo estado deja la fila
+   igual; es inofensivo por accidente, y en cuanto un aviso haga algo que se acumule
+   dejaría de serlo.
+3. **Aplicación.** Y se responde 200 a todo lo que no sea una firma inválida, incluidos los
+   tipos que no interesan: un error devuelto a Stripe hace que reintente tres días y marque
+   el endpoint como caído.
+
+**El estado no se guarda, se calcula.** La tabla conserva lo que dice Stripe —estado y
+hasta cuándo está pagado— y `es_premium` mira el reloj al leer. Es
+[ADR-019](#adr-019--el-estado-derivado-se-calcula-no-se-acumula) aplicado a la
+suscripción: un booleano `user.es_premium` sería falso a partir de la medianoche del último
+día pagado sin que nadie lo tocara, y nadie se acuerda de repasarlo.
+
+**Un cobro fallido no es una baja.** `IMPAGADA` conserva el acceso hasta `periodo_fin`:
+Stripe reintenta durante días, y cortar en el primer intento fallido trata una tarjeta
+caducada como si fuera una decisión. Un estado de Stripe que no conocemos se traduce a
+`CANCELADA`, que es el lado seguro del error: premium apagado se ve y se arregla; premium
+encendido para siempre no lo nota nadie.
+
+---
+
+## ADR-032 · La conversión se mide contra la base de datos, además de en PostHog
+
+**Contexto.** La tarea 4 pide métricas de conversión y ajustar la propuesta con datos
+reales de uso. El embudo bueno —cuánta gente vio la oferta y no pulsó— es de PostHog, que
+existe desde la Fase 0 ([ADR-006](#adr-006--analítica-posthog-con-hosting-ue)).
+
+**Decisión.** Los dos. En PostHog el **camino** (`premium_viewed`,
+`premium_checkout_started`, `premium_started`, `premium_cancel_scheduled`, `premium_ended`,
+`premium_payment_failed` y `premium_wall_hit`); en la base de datos el **estado**, servido
+por `/admin/conversion`. El motivo de duplicar es que `ANALYTICS_ENABLED` está apagado por
+defecto y puede estarlo el día en que haga falta mirar: "¿cuánta gente paga?" tiene que
+tener respuesta en cualquier despliegue, con o sin proveedor contratado.
+
+**Dos tasas de conversión y no una**: sobre el total de cuentas y sobre las que han cerrado
+algún día en los últimos treinta. La segunda es la honesta —quien se registró y no volvió
+nunca no es alguien que haya decidido no pagar— y enseñar solo la primera es la forma
+habitual de convencerse de que un producto no interesa.
+
+**`premium_wall_hit`** se emite cuando alguien pide una ventana de analítica que no le
+corresponde, justo antes de negarla. Es la señal de demanda más honesta del embudo: no "ha
+visto la oferta" sino "ha querido usar esto".
+
+**Lo que no se ha podido hacer.** Ajustar la propuesta con datos reales exige usuarios
+reales, y no los hay: el despliegue a producción sigue pendiente desde la Fase 2. Lo que se
+entrega son los umbrales que dispararán ese ajuste, escritos ahora que no hay ninguna cifra
+que justificar y detallados en `services/conversion.py`: por debajo del 1 % de conversión
+sobre activas se cambia **qué** incluye la oferta —no el precio, y desde luego no la regla
+de [ADR-029](#adr-029--premium-no-compra-ventaja-de-juego)—; por encima del 8 % hay que
+sospechar antes de celebrar; por encima del 10 % de bajas mensuales no se está entregando
+lo prometido.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
@@ -860,9 +1010,20 @@ pendientes tras la Fase 3:
 - **Apple Health y Google Fit** — no es una decisión pendiente sino una imposibilidad
   actual: los dos solo se leen desde el dispositivo. Su sitio es la **Fase 6**, con app
   nativa, y el contrato de `integrations/base.py` ya los espera.
+- **Cuenta de Stripe** — el código de la pasarela está escrito y probado contra un
+  proveedor de mentira, e inerte sin claves
+  ([ADR-030](#adr-030--el-pago-ocurre-en-stripe-y-el-precio-lo-dice-stripe)). Falta crear
+  la cuenta, dar de alta los dos precios y el endpoint del webhook, y publicar las
+  condiciones de la suscripción; el runbook está en [DEPLOY.md §6 bis](DEPLOY.md).
+- **El precio concreto** — no está decidido y no se escribe en el código a propósito: lo
+  fija Stripe. La conversación que falta es cuánto vale un tier que no vende ventaja
+  ([ADR-029](#adr-029--premium-no-compra-ventaja-de-juego)), y no se puede tener sin
+  usuarios a los que preguntar.
 - **Dominio y marca "Kaizu"** — el sistema visual sigue siendo deliberadamente neutro
   (tokens en `frontend/src/app/globals.css`): estructura y semánticos de juego, sin personalidad de
-  marca. Cuando la marca se cierre, se cambian esas variables y no los componentes.
+  marca. Cuando la marca se cierre, se cambian esas variables y no los componentes. Los
+  cuatro temas de la Fase 5 no adelantan esa decisión: redefinen la misma familia de
+  tokens, así que cerrar la marca sigue siendo cambiar valores en ese fichero.
 - **OAuth de Google** — sigue pospuesto. No estaba en las tareas de la Fase 2 ni en las de la Fase 3,
   y no se puede probar sin credenciales de Google. El modelo lo admite sin migración de datos:
   `User.password_hash` es nullable a propósito.

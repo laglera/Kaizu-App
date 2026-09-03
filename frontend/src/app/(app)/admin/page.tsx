@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { Conversion } from "@/components/Conversion";
 import { DecidirEvidencia } from "@/components/Moderacion";
 import { PropuestasAdmin } from "@/components/PropuestasAdmin";
 import { Badge, Card, EmptyState } from "@/components/ui";
-import { getColaModeracion, getPropuestas, getUsuario } from "@/lib/dal";
+import { getColaModeracion, getConversion, getPropuestas, getUsuario } from "@/lib/dal";
 import { MOTIVOS_REPORTE, MOTIVOS_REVISION } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Moderación · Kaizu" };
@@ -22,7 +23,11 @@ export default async function AdminPage() {
   // pantalla vacía y un 403 a quien llega por la URL.
   if (!usuario.es_admin) redirect("/dashboard");
 
-  const [cola, propuestas] = await Promise.all([getColaModeracion(), getPropuestas()]);
+  const [cola, propuestas, conversion] = await Promise.all([
+    getColaModeracion(),
+    getPropuestas(),
+    getConversion(),
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,6 +133,19 @@ export default async function AdminPage() {
           Ordenadas por votos. Los votos dicen qué mirar antes; entrar al catálogo lo decides tú.
         </p>
         <PropuestasAdmin propuestas={propuestas.abiertas} />
+      </section>
+
+      {/* Tercera sección y la única que no es una cola: aquí no hay nada que decidir hoy.
+          Va la última a propósito — las dos de arriba tienen a alguien esperando. */}
+      <section className="mt-4">
+        <h2>Conversión a premium</h2>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
+          Calculado contra la base de datos, no contra la analítica: estas cifras tienen que existir
+          aunque PostHog esté apagado.
+        </p>
+        <div className="mt-3">
+          <Conversion datos={conversion} />
+        </div>
       </section>
     </div>
   );

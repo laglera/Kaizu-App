@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 
 import { Analitica } from "@/components/Analitica";
-import { getAnalitica } from "@/lib/dal";
+import { getAnalitica, getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Analítica · Kaizu" };
 
 const VENTANAS = [30, 90, 365];
+/** Lo que ve cualquiera. Las otras dos son premium desde la Fase 5 (ADR-029). */
+const VENTANA_LIBRE = 30;
 
 export default async function AnaliticaPage({ searchParams }: PageProps<"/analitica">) {
-  const params = await searchParams;
+  const [params, usuario] = await Promise.all([searchParams, getUsuario()]);
   const pedidos = Number(params.dias);
-  const dias = VENTANAS.includes(pedidos) ? pedidos : 90;
+  const elegida = VENTANAS.includes(pedidos) ? pedidos : VENTANA_LIBRE;
+  // Se corrige aquí en vez de dejar que el backend conteste 403: quien llega con un
+  // enlace de 365 días guardado de cuando era premium merece ver su mes, no un error.
+  const dias = usuario.premium ? elegida : VENTANA_LIBRE;
 
   const datos = await getAnalitica(dias);
 
@@ -25,7 +30,7 @@ export default async function AnaliticaPage({ searchParams }: PageProps<"/analit
         </p>
       </header>
 
-      <Analitica datos={datos} dias={dias} />
+      <Analitica datos={datos} dias={dias} premium={usuario.premium} />
 
       <section className="border-borde rounded-caja border border-dashed p-5">
         <h2>Llévate estos números</h2>

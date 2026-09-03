@@ -19,13 +19,16 @@ from app.models.enums import (
     BuddyStatus,
     ClanRole,
     Difficulty,
+    EstadoSuscripcion,
     EvidenceType,
     Frequency,
     LogStatus,
+    PlanPremium,
 )
 from app.models.habit import TODOS_LOS_DIAS, Habit
 from app.models.habit_log import HabitLog
 from app.models.scheduler_run import SchedulerRun
+from app.models.subscription import Subscription
 from app.models.user import User
 
 PASSWORD_DE_PRUEBA = "contrasena-larga-123"
@@ -72,6 +75,37 @@ def crear_usuario(
     session.commit()
     session.refresh(user)
     return user
+
+
+def hacer_premium(
+    session: Session,
+    user: User,
+    *,
+    dias: int = 30,
+    estado: EstadoSuscripcion = EstadoSuscripcion.ACTIVA,
+    plan: PlanPremium = PlanPremium.MENSUAL,
+    cancelar_al_final: bool = False,
+) -> Subscription:
+    """Una suscripción como la que dejaría el webhook de Stripe.
+
+    Se escribe la fila y no se llama a ningún servicio a propósito: en producción esto lo
+    crea la pasarela, y una factory que pasara por un servicio inventaría un camino que la
+    aplicación no tiene. `dias` negativo produce una suscripción caducada, que es el caso
+    que más importa probar.
+    """
+    suscripcion = Subscription(
+        user_id=user.id,
+        stripe_customer_id=f"cus_prueba{user.id}",
+        stripe_subscription_id=f"sub_prueba{user.id}",
+        plan=plan,
+        estado=estado,
+        periodo_fin=datetime.now(UTC) + timedelta(days=dias),
+        cancelar_al_final=cancelar_al_final,
+    )
+    session.add(suscripcion)
+    session.commit()
+    session.refresh(suscripcion)
+    return suscripcion
 
 
 def crear_habito(

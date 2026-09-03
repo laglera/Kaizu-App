@@ -140,6 +140,41 @@ demás a `EXTRA_CORS_ORIGINS` separados por comas.
 
 ---
 
+## 6 bis. La pasarela de pago (Fase 5)
+
+Sin `STRIPE_SECRET_KEY` la aplicación no ofrece suscribirse y todo lo demás funciona
+igual, así que esto no bloquea el despliegue: se enciende cuando se quiera cobrar.
+
+1. **Crear los dos precios** en el panel de Stripe (uno mensual y uno anual, producto
+   "Kaizu premium"). Lo que va en el `.env` son los `price_...`, no los `prod_...`. El
+   importe no se copia a ninguna variable: lo lee la API de Stripe en cada consulta, para
+   que no pueda anunciarse un precio distinto del que se cobra (ADR-030).
+2. **Dar de alta el endpoint del webhook** en Stripe, apuntando a
+   `https://<api>/api/v1/stripe/webhook`, con estos cinco eventos y ninguno más:
+   `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted` e
+   `invoice.payment_failed`. El secreto que devuelve el panel va en
+   `STRIPE_WEBHOOK_SECRET`.
+3. **Activar el portal de facturación** (Settings → Billing → Customer portal) con el
+   cambio de plan, la actualización de tarjeta y la cancelación permitidos. Es lo único
+   que hace que la pantalla de gestión tenga contenido: Kaizu no reimplementa nada de eso.
+
+En local, el webhook se prueba sin desplegar nada:
+
+```bash
+stripe listen --forward-to localhost:8000/api/v1/stripe/webhook
+# imprime el whsec_... que va en STRIPE_WEBHOOK_SECRET
+stripe trigger checkout.session.completed
+```
+
+**Comprobación de que está bien montado**: darse de alta con la tarjeta de prueba
+`4242 4242 4242 4242` y verificar que la fila de `subscription` queda con `periodo_fin` en
+el futuro. Si el pago sale bien y `periodo_fin` sigue vacío, el webhook no está llegando:
+es lo primero que hay que mirar, porque el estado de premium no lo enciende nada más
+(ADR-031).
+
+---
+
 ## 7. Antes de abrir: la lista que no se salta
 
 ```bash
@@ -187,6 +222,12 @@ y el que más caro sale descubrir tarde.
 Esto no lo resuelve ningún despliegue y bloquea la apertura al público:
 
 - **DPA firmado** con el proveedor de almacenamiento y con el de analítica.
+- **Cuenta de Stripe verificada** y datos fiscales dados de alta, si se va a cobrar. Sin
+  eso Stripe acepta pagos de prueba y ninguno real.
+- **Condiciones de la suscripción** publicadas: precio con impuestos, renovación
+  automática, cómo se cancela y el derecho de desistimiento de 14 días. La cancelación ya
+  está resuelta en producto —el portal de Stripe, en dos clics desde `/premium`—, pero
+  tiene que estar además escrita.
 - **Registro de actividades de tratamiento** (art. 30 RGPD).
 - **Política de privacidad** publicada, que explique la retención de 90 días, la base
   legal del consentimiento separado para la evidencia y el derecho de portabilidad —que

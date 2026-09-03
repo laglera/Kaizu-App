@@ -7,7 +7,7 @@ import {
   ProfileForm,
   VerificationCard,
 } from "@/components/forms/ProfileForms";
-import { ButtonLink, Card } from "@/components/ui";
+import { Badge, ButtonLink, Card } from "@/components/ui";
 import { publicApi } from "@/lib/api";
 import { getUsuario } from "@/lib/dal";
 
@@ -22,7 +22,10 @@ export default async function PerfilPage() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1>Tu perfil</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1>Tu perfil</h1>
+          {usuario.premium ? <Badge tono="marca">Premium</Badge> : null}
+        </div>
         <p className="text-texto-suave mt-1 max-w-prose text-sm">
           @{usuario.username} · en Kaizu desde{" "}
           {new Date(usuario.creado_en).toLocaleDateString("es-ES", {
@@ -69,6 +72,18 @@ export default async function PerfilPage() {
         </p>
         <ButtonLink href="/conexiones" variante="secundario" className="mt-3">
           Ver conexiones
+        </ButtonLink>
+      </Card>
+
+      <Card>
+        <h2>Premium</h2>
+        <p className="text-texto-suave mt-2 text-sm">
+          {usuario.premium
+            ? "Tu suscripción, lo que incluye y el color de la aplicación."
+            : "Tu historia entera en la analítica, el color de la aplicación y un distintivo en tu perfil. Nada que afecte al juego: eso no se vende."}
+        </p>
+        <ButtonLink href="/premium" variante="secundario" className="mt-3">
+          {usuario.premium ? "Ver tu suscripción" : "Ver qué incluye"}
         </ButtonLink>
       </Card>
 

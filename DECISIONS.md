@@ -328,7 +328,13 @@ desde la primera evidencia, porque a los 90 días ya no habría contra qué comp
 
 **Fase 3** — quitar lo adelantado a Fase 2; añadir jurado cruzado entre clanes y reputación de validador.
 
-**Fases 4-6** — sin cambios.
+**Fase 5** — la lista de candidatos al tier premium de PROJECT.md se ha resuelto en la
+propia fase y con una regla que no estaba escrita en ningún sitio: **premium no compra
+ventaja de juego**. De los cinco candidatos, cuatro la incumplían y están rechazados con su
+motivo ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)). La
+consecuencia asumida es un tier flaco, y el precio tendrá que reflejarlo.
+
+**Fases 4 y 6** — sin cambios.
 
 **Coste de la reordenación**: unas semanas de retraso del MVP. Se asume porque todo lo añadido es de
 la categoría que no se puede retrofittear barato —zonas horarias, instrumentación, región de datos y
@@ -344,7 +350,7 @@ estaba correctamente pospuesto en PROJECT.md.
 | A1 | ¿Sube el compañero a la Fase 2? | Sí (recomendado) / No | **Cerrada: sí.** Implementado en Fase 2: invitación por enlace con código hasheado, pantalla del día ajeno, aplauso y aviso in-app |
 | A2 | Coins en Fase 2 | Economía mínima (recomendado) / fuera del HUD hasta Fase 3 | **Cerrada: economía mínima.** +10 por día perfecto, +50 por nivel; escudo de racha a 500, con tope de 3 acumulables |
 | A3 | Edad mínima | 14 (mínimo legal en España) / 16 (recomendado) | **Cerrada en Fase 1: 16**, validada en el registro contra la fecha de nacimiento. Sigue siendo configurable (`MIN_SIGNUP_AGE`) por si el análisis del público objetivo la mueve |
-| A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Cerrada: 90 días**, y con job que lo ejecuta (`purge_evidence`). El histórico permanente cambia el modelo de coste y es candidato al premium de Fase 5 |
+| A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Cerrada: 90 días**, y con job que lo ejecuta (`purge_evidence`). Se apuntó como candidato al premium de Fase 5 y **se ha descartado ahí**: cobrar por conservar fotos personales más tiempo invierte el principio de retención en vez de respetarlo ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)) |
 
 **Cerradas en la Fase 2**, además de A1, A2 y A4:
 
