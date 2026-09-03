@@ -8,6 +8,7 @@ su causa. Importando aquí, tocar cualquier modelo los registra todos.
 """
 
 from app.models.achievement import UserAchievement
+from app.models.billing_event import BillingEvent
 from app.models.buddy import Buddy
 from app.models.challenge import Challenge
 from app.models.clan import Clan, ClanMember
@@ -32,6 +33,7 @@ from app.models.token import OneTimeToken, RefreshToken
 from app.models.user import User
 
 __all__ = [
+    "BillingEvent",
     "Buddy",
     "UserAchievement",
     "Challenge",

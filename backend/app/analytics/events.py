@@ -28,3 +28,9 @@ class Event(StrEnum):
     CHALLENGE_FINISHED = "challenge_finished"
     ACHIEVEMENT_UNLOCKED = "achievement_unlocked"
     CARD_SHARED = "card_shared"
+    # --- Fase 5: el embudo de conversión (PROJECT.md §7 tarea 4) ---
+    PREMIUM_VISTO = "premium_viewed"
+    PREMIUM_CHECKOUT = "premium_checkout_started"
+    PREMIUM_ALTA = "premium_started"
+    PREMIUM_BAJA = "premium_ended"
+    PREMIUM_PAGO_FALLIDO = "premium_payment_failed"

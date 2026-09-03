@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 
-import { Alert, Badge, Card } from "@/components/ui";
-import { cambiarTema } from "@/lib/actions/premium";
-import { TEMAS, type Premium, type TemaInterfaz } from "@/lib/types";
+import { Alert, Badge, Button, Card } from "@/components/ui";
+import { abrirCheckout, abrirPortal, cambiarTema } from "@/lib/actions/premium";
+import { TEMAS, type PlanPremium, type Precio, type Premium, type TemaInterfaz } from "@/lib/types";
 
 /**
  * La pantalla de premium.
@@ -14,7 +14,7 @@ import { TEMAS, type Premium, type TemaInterfaz } from "@/lib/types";
  * juego es lo único que sostiene que la liga signifique algo, y una promesa que hay que
  * buscar en los términos del servicio no la ha leído nadie.
  */
-export function Premium({ datos }: { datos: Premium }) {
+export function Premium({ datos, pago }: { datos: Premium; pago?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -26,11 +26,30 @@ export function Premium({ datos }: { datos: Premium }) {
     });
   }
 
+  /** Las dos acciones que terminan en Stripe: darse de alta y gestionar lo que ya hay. */
+  function irA(accion: () => Promise<{ error?: string; url?: string }>) {
+    setError(null);
+    startTransition(async () => {
+      const resultado = await accion();
+      if (resultado.error) return setError(resultado.error);
+      if (resultado.url) window.location.href = resultado.url;
+    });
+  }
+
   return (
     <div className="flex flex-col gap-6">
       {error ? <Alert tipo="error">{error}</Alert> : null}
+      {pago === "ok" && !datos.premium ? (
+        <Alert tipo="info">
+          Estamos confirmando tu pago con la pasarela. Suele tardar unos segundos: recarga esta
+          página en un momento y aparecerá aquí.
+        </Alert>
+      ) : null}
+      {pago === "cancelado" ? (
+        <Alert tipo="info">No se ha cobrado nada. Puedes volver cuando quieras.</Alert>
+      ) : null}
 
-      <EstadoSuscripcion datos={datos} />
+      <EstadoSuscripcion datos={datos} pending={pending} irA={irA} />
 
       <section>
         <h2>Lo que incluye</h2>
@@ -101,7 +120,15 @@ export function Premium({ datos }: { datos: Premium }) {
   );
 }
 
-function EstadoSuscripcion({ datos }: { datos: Premium }) {
+function EstadoSuscripcion({
+  datos,
+  pending,
+  irA,
+}: {
+  datos: Premium;
+  pending: boolean;
+  irA: (accion: () => Promise<{ error?: string; url?: string }>) => void;
+}) {
   const suscripcion = datos.suscripcion;
 
   if (!datos.premium) {
@@ -113,6 +140,27 @@ function EstadoSuscripcion({ datos }: { datos: Premium }) {
             ? `Tu suscripción terminó el ${formatearFecha(suscripcion.periodo_fin)}. Tus datos siguen enteros: la analítica larga vuelve en cuanto vuelvas.`
             : "El juego entero —hábitos, evidencia, clan, liga, retos e insignias— es gratis y va a seguir siéndolo. Premium es lo de abajo."}
         </p>
+
+        {datos.disponible ? (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(["mensual", "anual"] as PlanPremium[]).map((plan) => (
+              <Button
+                key={plan}
+                variante={plan === "anual" ? "primario" : "secundario"}
+                disabled={pending}
+                onClick={() => irA(() => abrirCheckout(plan))}
+              >
+                {plan === "anual" ? "Anual" : "Mensual"}
+                {precioDe(datos.precios, plan) ? ` · ${precioDe(datos.precios, plan)}` : ""}
+              </Button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-texto-suave mt-4 text-sm">
+            Este servidor no tiene la pasarela de pago configurada, así que de momento no hay nada
+            que contratar.
+          </p>
+        )}
       </Card>
     );
   }
@@ -125,8 +173,33 @@ function EstadoSuscripcion({ datos }: { datos: Premium }) {
         {suscripcion?.estado === "impagada" ? <Badge tono="aviso">Cobro pendiente</Badge> : null}
       </div>
       <p className="text-texto-suave mt-2 max-w-prose text-sm">{textoDelPeriodo(datos)}</p>
+
+      {datos.disponible ? (
+        <Button
+          variante="secundario"
+          className="mt-4"
+          disabled={pending}
+          onClick={() => irA(abrirPortal)}
+        >
+          Gestionar la suscripción
+        </Button>
+      ) : null}
     </Card>
   );
+}
+
+/**
+ * El precio, formateado. Puede no estar: si Stripe no contesta, la pantalla enseña la
+ * oferta sin la cifra y el botón sigue llevando a Checkout, donde el precio aparece de
+ * todas formas. Romper la página entera por no poder pintar "3 €" sería peor.
+ */
+function precioDe(precios: Precio[], plan: PlanPremium): string | null {
+  const precio = precios.find((p) => p.plan === plan);
+  if (!precio) return null;
+  return new Intl.NumberFormat("es-ES", {
+    style: "currency",
+    currency: precio.moneda,
+  }).format(precio.importe_centimos / 100);
 }
 
 function textoDelPeriodo(datos: Premium): string {

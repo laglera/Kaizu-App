@@ -5,8 +5,11 @@ import { getPremium } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Premium · Kaizu" };
 
-export default async function PremiumPage() {
-  const datos = await getPremium();
+export default async function PremiumPage({ searchParams }: PageProps<"/premium">) {
+  const [datos, params] = await Promise.all([getPremium(), searchParams]);
+  // Con qué cara vuelve el navegador de Stripe. No decide nada: quien enciende premium es
+  // el webhook, y `pago=ok` escrito a mano en la barra de direcciones no compra nada.
+  const pago = typeof params.pago === "string" ? params.pago : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -18,7 +21,7 @@ export default async function PremiumPage() {
         </p>
       </header>
 
-      <Premium datos={datos} />
+      <Premium datos={datos} pago={pago} />
     </div>
   );
 }

@@ -14,12 +14,14 @@ from app.core.premium import BENEFICIOS, NO_INCLUIDO
 from app.models.enums import TemaInterfaz
 from app.schemas.premium import (
     BeneficioOut,
+    PrecioOut,
     PremiumOut,
     RechazadoOut,
     SuscripcionOut,
     TemaIn,
 )
 from app.schemas.user import UserMe
+from app.services import facturacion as facturacion_service
 from app.services import premium as premium_service
 from app.services import users as users_service
 
@@ -36,12 +38,14 @@ def estado(session: SessionDep, user: CurrentUser) -> PremiumOut:
     suscripcion = premium_service.suscripcion_de(session, user)
     activa = premium_service.activa(suscripcion)
     return PremiumOut(
+        disponible=facturacion_service.disponible(),
         premium=activa,
         suscripcion=(
             SuscripcionOut.model_validate(suscripcion, from_attributes=True)
             if suscripcion
             else None
         ),
+        precios=[PrecioOut(**asdict(p)) for p in facturacion_service.precios()],
         beneficios=[BeneficioOut(**asdict(b)) for b in BENEFICIOS],
         no_incluido=[RechazadoOut(**asdict(r)) for r in NO_INCLUIDO],
         tema=premium_service.tema_efectivo(user, activa),

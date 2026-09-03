@@ -821,9 +821,19 @@ export type Suscripcion = {
   cancelar_al_final: boolean;
 };
 
+/** Un precio tal como lo devuelve Stripe. El frontend no guarda importes. */
+export type Precio = {
+  plan: PlanPremium;
+  importe_centimos: number;
+  moneda: string;
+};
+
 export type Premium = {
+  /** Si este servidor tiene la pasarela configurada. Sin ella no hay nada que comprar. */
+  disponible: boolean;
   premium: boolean;
   suscripcion: Suscripcion | null;
+  precios: Precio[];
   beneficios: Beneficio[];
   no_incluido: Rechazado[];
   tema: TemaInterfaz;

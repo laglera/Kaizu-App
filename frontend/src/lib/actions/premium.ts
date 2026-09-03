@@ -12,9 +12,9 @@ import { refresh } from "next/cache";
 
 import { ApiError, PREFIJO, apiFetch } from "@/lib/api";
 import { getAccessToken } from "@/lib/session";
-import type { TemaInterfaz, UserMe } from "@/lib/types";
+import type { PlanPremium, TemaInterfaz, UserMe } from "@/lib/types";
 
-export type EstadoPremium = { error?: string; mensaje?: string };
+export type EstadoPremium = { error?: string; mensaje?: string; url?: string };
 
 export async function cambiarTema(tema: TemaInterfaz): Promise<EstadoPremium> {
   try {
@@ -29,4 +29,38 @@ export async function cambiarTema(tema: TemaInterfaz): Promise<EstadoPremium> {
   }
   refresh();
   return {};
+}
+
+/**
+ * La URL de Checkout a la que mandar el navegador.
+ *
+ * El pago ocurre en Stripe, no aquí: ni un número de tarjeta pasa por este servidor ni
+ * por este JavaScript, que es lo que hace que no haya nada que proteger de nuestro lado.
+ */
+export async function abrirCheckout(plan: PlanPremium): Promise<EstadoPremium> {
+  try {
+    const { url } = await apiFetch<{ url: string }>(`${PREFIJO}/premium/checkout`, {
+      method: "POST",
+      body: { plan },
+      token: await getAccessToken(),
+    });
+    return { url };
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    throw error;
+  }
+}
+
+/** La URL del portal de facturación: plan, tarjeta, facturas y baja. */
+export async function abrirPortal(): Promise<EstadoPremium> {
+  try {
+    const { url } = await apiFetch<{ url: string }>(`${PREFIJO}/premium/portal`, {
+      method: "POST",
+      token: await getAccessToken(),
+    });
+    return { url };
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    throw error;
+  }
 }

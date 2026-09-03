@@ -24,6 +24,24 @@ class RechazadoOut(BaseModel):
     motivo: str
 
 
+class PrecioOut(BaseModel):
+    """Un precio, tal como lo devuelve Stripe. Kaizu no guarda importes (ADR-030)."""
+
+    plan: PlanPremium
+    importe_centimos: int
+    moneda: str
+
+
+class AltaIn(BaseModel):
+    plan: PlanPremium
+
+
+class EnlaceOut(BaseModel):
+    """Una URL alojada de Stripe. Siempre se navega a ella, nunca se incrusta."""
+
+    url: str
+
+
 class SuscripcionOut(BaseModel):
     estado: EstadoSuscripcion
     plan: PlanPremium | None
@@ -34,8 +52,12 @@ class SuscripcionOut(BaseModel):
 class PremiumOut(BaseModel):
     """Todo lo que la pantalla de premium necesita, en una sola consulta."""
 
+    # Si la pasarela está configurada en este servidor. Sin claves de Stripe no hay nada
+    # que comprar y la pantalla lo dice, en lugar de ofrecer un botón que no lleva a nada.
+    disponible: bool
     premium: bool
     suscripcion: SuscripcionOut | None
+    precios: list[PrecioOut]
     beneficios: list[BeneficioOut]
     no_incluido: list[RechazadoOut]
     tema: TemaInterfaz
