@@ -9,6 +9,8 @@ from dataclasses import asdict
 
 from fastapi import APIRouter
 
+from app.analytics.client import capture
+from app.analytics.events import Event
 from app.api.deps import CurrentUser, SessionDep
 from app.core.premium import BENEFICIOS, NO_INCLUIDO
 from app.models.enums import TemaInterfaz
@@ -37,6 +39,8 @@ def estado(session: SessionDep, user: CurrentUser) -> PremiumOut:
     """
     suscripcion = premium_service.suscripcion_de(session, user)
     activa = premium_service.activa(suscripcion)
+    # La cabecera del embudo: cuánta gente llega a ver la oferta (Fase 5, tarea 4).
+    capture(Event.PREMIUM_VISTO, str(user.id), {"premium": activa})
     return PremiumOut(
         disponible=facturacion_service.disponible(),
         premium=activa,

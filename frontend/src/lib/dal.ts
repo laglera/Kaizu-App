@@ -43,6 +43,7 @@ import type {
   Integraciones,
   Analitica,
   Propuestas,
+  Conversion,
   Factura,
   Premium,
   TemaInterfaz,
@@ -271,4 +272,9 @@ export const getPremium = cache(async (): Promise<Premium> => {
  */
 export const getFacturas = cache(async (): Promise<Factura[]> => {
   return conSesion<Factura[]>(`${PREFIJO}/premium/facturas`);
+});
+
+/** El embudo de conversión. Exige permiso de moderación en el backend. */
+export const getConversion = cache(async (): Promise<Conversion> => {
+  return conSesion<Conversion>(`${PREFIJO}/admin/conversion`);
 });

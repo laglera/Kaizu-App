@@ -857,3 +857,19 @@ export const TEMAS: Record<TemaInterfaz, string> = {
   ciruela: "Ciruela",
   pizarra: "Pizarra",
 };
+
+/** El embudo de free a premium (Fase 5, tarea 4). Solo lo ve quien modera. */
+export type Conversion = {
+  ventana_dias: number;
+  usuarios: number;
+  verificados: number;
+  activos: number;
+  premium: number;
+  tasa_sobre_usuarios: number;
+  tasa_sobre_activos: number;
+  por_plan: Record<string, number>;
+  altas: number;
+  bajas: number;
+  cancelaciones_pendientes: number;
+  impagadas: number;
+};

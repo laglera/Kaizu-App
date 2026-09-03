@@ -30,6 +30,9 @@ class Event(StrEnum):
     CARD_SHARED = "card_shared"
     # --- Fase 5: el embudo de conversión (PROJECT.md §7 tarea 4) ---
     PREMIUM_VISTO = "premium_viewed"
+    # Alguien ha pedido una ventana de analítica que no le corresponde. Es la señal de
+    # demanda más honesta que hay: no "ha visto la oferta" sino "ha querido usarlo".
+    PREMIUM_MURO = "premium_wall_hit"
     PREMIUM_CHECKOUT = "premium_checkout_started"
     PREMIUM_ALTA = "premium_started"
     PREMIUM_BAJA = "premium_ended"

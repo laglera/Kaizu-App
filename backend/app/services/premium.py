@@ -15,6 +15,8 @@ import logging
 
 from sqlmodel import Session, select
 
+from app.analytics.client import capture
+from app.analytics.events import Event
 from app.core.errors import ForbiddenError
 from app.core.premium import ANALITICA_DIAS_GRATIS
 from app.db.types import utcnow
@@ -93,11 +95,16 @@ def ventana_permitida(session: Session, user: User, dias: int) -> None:
     """
     if dias <= ANALITICA_DIAS_GRATIS:
         return
-    exigir_premium(
-        session,
-        user,
+    if es_premium(session, user):
+        return
+    # Antes de cerrar la puerta, se apunta que alguien quiso pasar. Es la señal de demanda
+    # más honesta del embudo: no "ha visto la oferta" sino "ha querido usar esto"
+    # (Fase 5, tarea 4).
+    capture(Event.PREMIUM_MURO, str(user.id), {"funcion": "analitica", "dias": dias})
+    raise ForbiddenError(
         f"Sin premium puedes ver los últimos {ANALITICA_DIAS_GRATIS} días. "
         "Tus datos completos siguen siendo tuyos: descárgalos desde tu perfil.",
+        code="requiere_premium",
     )
 
 

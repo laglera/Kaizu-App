@@ -81,3 +81,20 @@ class PremiumOut(BaseModel):
 
 class TemaIn(BaseModel):
     tema: TemaInterfaz
+
+
+class ConversionOut(BaseModel):
+    """El embudo de free a premium (Fase 5, tarea 4). Solo para administración."""
+
+    ventana_dias: int
+    usuarios: int
+    verificados: int
+    activos: int
+    premium: int
+    tasa_sobre_usuarios: float
+    tasa_sobre_activos: float
+    por_plan: dict[str, int]
+    altas: int
+    bajas: int
+    cancelaciones_pendientes: int
+    impagadas: int
