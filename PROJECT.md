@@ -43,7 +43,7 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 | Retos entre amigos | No | Fase 3 |
 | Integraciones wearables | No | Strava en Fase 4; Apple Health y Google Fit exigen app nativa (Fase 6) |
 | Dashboard / analítica exportable | Básico | Avanzado (Fase 4, hecha) |
-| Suscripción premium | No | Fase 5 |
+| Suscripción premium | No | Fase 5, hecha |
 
 ---
 
@@ -270,6 +270,51 @@ las tareas de ninguna y no se puede probar sin credenciales de Google.
 
 **Entregable**: modelo de negocio sostenible sin fricción regulatoria de apuestas/loterías.
 
+**COMPLETADA (3 de septiembre de 2026).** Las cuatro tareas, con estas decisiones que
+conviene conocer antes de tocarlas:
+
+1. **Premium no compra ventaja de juego**
+   ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)). Ni XP, ni HP,
+   ni racha, ni puesto en la liga, ni insignias. Lo que queda es corto y decirlo corto es
+   parte de la decisión: la analítica de 90 días y de un año —el mes es de todos—, cuatro
+   temas de color y un distintivo que ven los compañeros de clan. De los cinco candidatos
+   que proponía esta fase, cuatro tocaban el juego y están **rechazados con su motivo, a la
+   vista en la propia pantalla**: escudos de racha (sería pagar por no fallar), clanes más
+   grandes (lo compraría uno para cambiárselo a los otros cinco), más hábitos o retos a la
+   vez (más XP con otro nombre) y soporte prioritario (vender una cola que no existe).
+   Exportar los datos y conservar las fotos más tiempo tampoco: lo primero es un derecho
+   del RGPD y lo segundo invierte la retención de 90 días en lugar de respetarla.
+2. **El pago ocurre en Stripe y el precio lo dice Stripe**
+   ([ADR-030](ARCHITECTURE.md#adr-030--el-pago-ocurre-en-stripe-y-el-precio-lo-dice-stripe)).
+   Checkout y el portal de facturación, los dos alojados: ni un número de tarjeta pasa por
+   este servidor. El importe no se escribe en ninguna variable nuestra —dos sitios donde
+   escribir un precio son dos sitios que pueden discrepar—.
+3. **El webhook es lo único que enciende premium**
+   ([ADR-031](ARCHITECTURE.md#adr-031--el-webhook-es-la-única-fuente-que-enciende-premium)).
+   Volver de Checkout significa que el navegador volvió, no que el cobro saliera bien.
+   Firma, idempotencia y aplicación, en ese orden. Un cobro fallido no es una baja: se
+   conserva el acceso hasta el final del periodo pagado.
+4. **La gestión, dentro de la app; la tarjeta, fuera.** Apagar y encender la renovación se
+   hace desde `/premium` porque cancelar tiene que costar lo mismo que suscribirse; el
+   plan, la tarjeta y los datos fiscales van al portal de Stripe, que sabe prorratear. Las
+   facturas se listan dentro.
+5. **La conversión se mide dos veces**
+   ([ADR-032](ARCHITECTURE.md#adr-032--la-conversión-se-mide-contra-la-base-de-datos-además-de-en-posthog)):
+   el camino en PostHog y el estado en la base de datos, porque la analítica está apagada
+   por defecto. Dos tasas y no una: sobre el total y sobre las cuentas activas, que es la
+   honesta.
+
+**Lo que esta fase no ha podido cerrar** es la segunda mitad de la tarea 4 —ajustar la
+propuesta según datos reales de uso—, y no por olvido: **no hay usuarios reales**, porque
+el despliegue a producción sigue pendiente desde la Fase 2. Lo que sí se entrega son los
+umbrales que dispararán ese ajuste, escritos ahora que no hay ninguna cifra que justificar.
+Falta también **el precio concreto**, que no se escribe en el código a propósito: lo fija
+Stripe, y decidirlo exige la misma conversación que no se puede tener sin usuarios.
+
+Sigue **pendiente el OAuth de Google**, por cuarta fase consecutiva, por el mismo motivo de
+siempre: no ha estado entre las tareas de ninguna y no se puede probar sin credenciales de
+Google.
+
 ---
 
 ### **FASE 6 — App móvil nativa (a evaluar tras validar la web)**
@@ -291,7 +336,8 @@ las tareas de ninguna y no se puede probar sin credenciales de Google.
 - Racha media y distribución de rachas (para calibrar dificultad del HP).
 - Tasa de creación de hábitos custom vs uso de biblioteca predefinida.
 - (Fase 3+) Tasa de unión a clanes y su correlación con retención.
-- (Fase 5+) Conversión free → premium.
+- (Fase 5+) Conversión free → premium. **Instrumentada** desde la Fase 5, en PostHog y en
+  `/admin/conversion`; sin datos hasta que haya despliegue.
 
 ---
 
