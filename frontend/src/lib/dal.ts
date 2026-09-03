@@ -43,6 +43,7 @@ import type {
   Integraciones,
   Analitica,
   Propuestas,
+  Factura,
   Premium,
   TemaInterfaz,
   UserMe,
@@ -262,4 +263,12 @@ export const getPropuestas = cache(async (): Promise<Propuestas> => {
 /** El estado de la suscripción, lo que incluye y lo que no. */
 export const getPremium = cache(async (): Promise<Premium> => {
   return conSesion<Premium>(`${PREFIJO}/premium`);
+});
+
+/**
+ * El historial de cobros. Lista vacía si no hay suscripción o si Stripe no responde:
+ * para esta pantalla, "todavía no te hemos cobrado nada" es un estado normal.
+ */
+export const getFacturas = cache(async (): Promise<Factura[]> => {
+  return conSesion<Factura[]>(`${PREFIJO}/premium/facturas`);
 });

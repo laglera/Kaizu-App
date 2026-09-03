@@ -3,8 +3,15 @@
 import { useState, useTransition } from "react";
 
 import { Alert, Badge, Button, Card } from "@/components/ui";
-import { abrirCheckout, abrirPortal, cambiarTema } from "@/lib/actions/premium";
-import { TEMAS, type PlanPremium, type Precio, type Premium, type TemaInterfaz } from "@/lib/types";
+import { abrirCheckout, abrirPortal, cambiarRenovacion, cambiarTema } from "@/lib/actions/premium";
+import {
+  TEMAS,
+  type Factura,
+  type PlanPremium,
+  type Precio,
+  type Premium,
+  type TemaInterfaz,
+} from "@/lib/types";
 
 /**
  * La pantalla de premium.
@@ -14,8 +21,17 @@ import { TEMAS, type PlanPremium, type Precio, type Premium, type TemaInterfaz }
  * juego es lo único que sostiene que la liga signifique algo, y una promesa que hay que
  * buscar en los términos del servicio no la ha leído nadie.
  */
-export function Premium({ datos, pago }: { datos: Premium; pago?: string }) {
+export function Premium({
+  datos,
+  facturas,
+  pago,
+}: {
+  datos: Premium;
+  facturas: Factura[];
+  pago?: string;
+}) {
   const [error, setError] = useState<string | null>(null);
+  const [mensaje, setMensaje] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function elegirTema(tema: TemaInterfaz) {
@@ -23,6 +39,16 @@ export function Premium({ datos, pago }: { datos: Premium; pago?: string }) {
     startTransition(async () => {
       const resultado = await cambiarTema(tema);
       if (resultado.error) setError(resultado.error);
+    });
+  }
+
+  function renovar(quiere: boolean) {
+    setError(null);
+    setMensaje(null);
+    startTransition(async () => {
+      const resultado = await cambiarRenovacion(quiere);
+      if (resultado.error) setError(resultado.error);
+      if (resultado.mensaje) setMensaje(resultado.mensaje);
     });
   }
 
@@ -39,6 +65,7 @@ export function Premium({ datos, pago }: { datos: Premium; pago?: string }) {
   return (
     <div className="flex flex-col gap-6">
       {error ? <Alert tipo="error">{error}</Alert> : null}
+      {mensaje ? <Alert tipo="exito">{mensaje}</Alert> : null}
       {pago === "ok" && !datos.premium ? (
         <Alert tipo="info">
           Estamos confirmando tu pago con la pasarela. Suele tardar unos segundos: recarga esta
@@ -50,6 +77,10 @@ export function Premium({ datos, pago }: { datos: Premium; pago?: string }) {
       ) : null}
 
       <EstadoSuscripcion datos={datos} pending={pending} irA={irA} />
+
+      {datos.premium && datos.disponible ? (
+        <Gestion datos={datos} facturas={facturas} pending={pending} irA={irA} renovar={renovar} />
+      ) : null}
 
       <section>
         <h2>Lo que incluye</h2>
@@ -189,6 +220,100 @@ function EstadoSuscripcion({
 }
 
 /**
+ * La gestión de la suscripción: renovación, plan, tarjeta y facturas.
+ *
+ * La cancelación vive aquí y no detrás de un enlace al portal de Stripe porque darse de
+ * baja tiene que costar lo mismo que darse de alta. Lo que sí va al portal es cambiar de
+ * plan y la tarjeta: llevan prorrateos e impuestos detrás, y equivocarse en eso cuesta
+ * dinero de otra gente.
+ */
+function Gestion({
+  datos,
+  facturas,
+  pending,
+  irA,
+  renovar,
+}: {
+  datos: Premium;
+  facturas: Factura[];
+  pending: boolean;
+  irA: (accion: () => Promise<{ error?: string; url?: string }>) => void;
+  renovar: (quiere: boolean) => void;
+}) {
+  const cancelada = datos.suscripcion?.cancelar_al_final ?? false;
+
+  return (
+    <section>
+      <h2>Tu suscripción</h2>
+
+      <Card className="mt-3">
+        <p className="font-medium">Renovación automática</p>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
+          {cancelada
+            ? "Está apagada. Al terminar el periodo que ya has pagado, tu cuenta vuelve a ser gratuita y no pierdes ningún dato."
+            : "Está encendida. Puedes apagarla ahora mismo y seguir usando premium hasta el final del periodo que ya has pagado."}
+        </p>
+        <Button
+          variante={cancelada ? "primario" : "peligro"}
+          className="mt-3"
+          disabled={pending}
+          onClick={() => renovar(cancelada)}
+        >
+          {cancelada ? "Volver a renovar" : "Cancelar la renovación"}
+        </Button>
+      </Card>
+
+      <Card className="mt-3">
+        <p className="font-medium">Plan, tarjeta y datos de facturación</p>
+        <p className="text-texto-suave mt-1 max-w-prose text-sm">
+          Se gestionan en el portal de Stripe. Lo aloja el proveedor del pago a propósito: ningún
+          dato de tu tarjeta pasa nunca por Kaizu.
+        </p>
+        <Button
+          variante="secundario"
+          className="mt-3"
+          disabled={pending}
+          onClick={() => irA(abrirPortal)}
+        >
+          Abrir el portal de pago
+        </Button>
+      </Card>
+
+      <Card className="mt-3">
+        <p className="font-medium">Lo que te hemos cobrado</p>
+        {facturas.length === 0 ? (
+          <p className="text-texto-suave mt-1 text-sm">
+            Todavía no hay ninguna factura. Aparecerán aquí después del primer cobro.
+          </p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {facturas.map((factura) => (
+              <li
+                key={factura.id}
+                className="border-borde flex flex-wrap items-center justify-between gap-3 border-b pb-2 text-sm last:border-0 last:pb-0"
+              >
+                <span>{formatearFecha(factura.fecha)}</span>
+                <span className="flex items-center gap-3">
+                  <span className="tabular-nums">
+                    {formatearImporte(factura.importe_centimos, factura.moneda)}
+                  </span>
+                  {factura.pagada ? <Badge tono="marca">Pagada</Badge> : <Badge>Pendiente</Badge>}
+                  {factura.url ? (
+                    <a className="text-marca underline" href={factura.url}>
+                      Ver
+                    </a>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+/**
  * El precio, formateado. Puede no estar: si Stripe no contesta, la pantalla enseña la
  * oferta sin la cifra y el botón sigue llevando a Checkout, donde el precio aparece de
  * todas formas. Romper la página entera por no poder pintar "3 €" sería peor.
@@ -196,10 +321,13 @@ function EstadoSuscripcion({
 function precioDe(precios: Precio[], plan: PlanPremium): string | null {
   const precio = precios.find((p) => p.plan === plan);
   if (!precio) return null;
-  return new Intl.NumberFormat("es-ES", {
-    style: "currency",
-    currency: precio.moneda,
-  }).format(precio.importe_centimos / 100);
+  return formatearImporte(precio.importe_centimos, precio.moneda);
+}
+
+function formatearImporte(centimos: number, moneda: string): string {
+  return new Intl.NumberFormat("es-ES", { style: "currency", currency: moneda }).format(
+    centimos / 100,
+  );
 }
 
 function textoDelPeriodo(datos: Premium): string {

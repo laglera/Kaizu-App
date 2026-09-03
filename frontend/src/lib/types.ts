@@ -828,6 +828,16 @@ export type Precio = {
   moneda: string;
 };
 
+export type Factura = {
+  id: string;
+  fecha: string;
+  importe_centimos: number;
+  moneda: string;
+  pagada: boolean;
+  /** La página de la factura en Stripe. Suya, no nuestra. */
+  url: string | null;
+};
+
 export type Premium = {
   /** Si este servidor tiene la pasarela configurada. Sin ella no hay nada que comprar. */
   disponible: boolean;

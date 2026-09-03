@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
 import { Premium } from "@/components/Premium";
-import { getPremium } from "@/lib/dal";
+import { getFacturas, getPremium } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Premium · Kaizu" };
 
 export default async function PremiumPage({ searchParams }: PageProps<"/premium">) {
-  const [datos, params] = await Promise.all([getPremium(), searchParams]);
+  const [datos, facturas, params] = await Promise.all([getPremium(), getFacturas(), searchParams]);
   // Con qué cara vuelve el navegador de Stripe. No decide nada: quien enciende premium es
   // el webhook, y `pago=ok` escrito a mano en la barra de direcciones no compra nada.
   const pago = typeof params.pago === "string" ? params.pago : undefined;
@@ -21,7 +21,7 @@ export default async function PremiumPage({ searchParams }: PageProps<"/premium"
         </p>
       </header>
 
-      <Premium datos={datos} pago={pago} />
+      <Premium datos={datos} facturas={facturas} pago={pago} />
     </div>
   );
 }

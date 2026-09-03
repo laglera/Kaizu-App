@@ -26,7 +26,7 @@ from sqlmodel import Session, select
 from app.analytics.client import capture
 from app.analytics.events import Event
 from app.billing import client as pasarela
-from app.billing.client import Aviso, DatosSuscripcion, PasarelaError, Precio
+from app.billing.client import Aviso, DatosSuscripcion, Factura, PasarelaError, Precio
 from app.core.config import settings
 from app.core.errors import ConflictError
 from app.models.billing_event import BillingEvent
@@ -136,6 +136,60 @@ def abrir_portal(session: Session, user: User) -> str:
             "No hemos podido abrir la gestión de tu suscripción. Inténtalo en un rato.",
             code="pasarela_no_responde",
         ) from exc
+
+
+def _con_cobro(session: Session, user: User) -> Subscription:
+    """La suscripción de quien tiene una de verdad en Stripe, o un error explicado.
+
+    Una fila de cortesía (`make premium`) no vale: no hay facturas que enseñar ni
+    renovación que apagar, y dejar que el botón lo intente produciría un error de la
+    pasarela en lugar de una explicación.
+    """
+    suscripcion = premium_service.suscripcion_de(session, user)
+    if suscripcion is None or not suscripcion.stripe_customer_id.startswith("cus_"):
+        raise ConflictError("No tienes ninguna suscripción que gestionar", code="sin_suscripcion")
+    return suscripcion
+
+
+def facturas(session: Session, user: User) -> list[Factura]:
+    """El historial de cobros. Vacío si no hay suscripción o si Stripe no responde."""
+    suscripcion = premium_service.suscripcion_de(session, user)
+    if suscripcion is None or not suscripcion.stripe_customer_id.startswith("cus_"):
+        return []
+    return pasarela.facturas(suscripcion.stripe_customer_id)
+
+
+def cambiar_renovacion(session: Session, user: User, renovar: bool) -> Subscription:
+    """Apaga o vuelve a encender la renovación automática.
+
+    Cancelar tiene que ser tan fácil como suscribirse, y por eso esto vive en la
+    aplicación y no solo en el portal de Stripe. No se cobra ni se devuelve nada: lo
+    pagado se conserva hasta el final del periodo.
+
+    La respuesta de Stripe se aplica aquí mismo en lugar de esperar al webhook, que
+    llegará igual y dirá lo mismo: quien acaba de pulsar "cancelar" tiene que ver el
+    cambio en la pantalla que tiene delante, no dentro de unos segundos.
+    """
+    suscripcion = _con_cobro(session, user)
+    if not suscripcion.stripe_subscription_id:
+        raise ConflictError("No hay ninguna renovación en marcha", code="sin_suscripcion")
+
+    try:
+        datos = pasarela.cambiar_renovacion(suscripcion.stripe_subscription_id, renovar)
+    except PasarelaError as exc:
+        raise ConflictError(
+            "No hemos podido cambiar tu renovación. Inténtalo en un rato.",
+            code="pasarela_no_responde",
+        ) from exc
+
+    _sincronizar(session, datos)
+    session.refresh(suscripcion)
+    capture(
+        Event.PREMIUM_BAJA_PROGRAMADA if not renovar else Event.PREMIUM_REANUDADA,
+        str(user.id),
+        {"plan": str(suscripcion.plan)},
+    )
+    return suscripcion
 
 
 # --- Desde Stripe ---

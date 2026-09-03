@@ -7,12 +7,13 @@ interpretar, porque la firma se calcula sobre los bytes exactos que mandó Strip
 """
 
 import logging
+from dataclasses import asdict
 
 from fastapi import APIRouter, Header, Request, Response, status
 
 from app.api.deps import SessionDep, VerifiedUser
 from app.billing.client import FirmaInvalidaError
-from app.schemas.premium import AltaIn, EnlaceOut
+from app.schemas.premium import AltaIn, EnlaceOut, FacturaOut, RenovacionIn, SuscripcionOut
 from app.services import facturacion as facturacion_service
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,28 @@ def checkout(datos: AltaIn, session: SessionDep, user: VerifiedUser) -> EnlaceOu
 def portal(session: SessionDep, user: VerifiedUser) -> EnlaceOut:
     """La URL del portal de facturación: plan, tarjeta, facturas y baja."""
     return EnlaceOut(url=facturacion_service.abrir_portal(session, user))
+
+
+@router.get("/premium/facturas", response_model=list[FacturaOut])
+def facturas(session: SessionDep, user: VerifiedUser) -> list[FacturaOut]:
+    """El historial de cobros. Lista vacía si no hay nada que enseñar, nunca un error.
+
+    Es lo que convierte la pantalla en una gestión de verdad y no en un botón que manda a
+    otro sitio: quien paga tiene derecho a ver qué se le ha cobrado sin salir de la app.
+    """
+    return [FacturaOut(**asdict(f)) for f in facturacion_service.facturas(session, user)]
+
+
+@router.put("/premium/renovacion", response_model=SuscripcionOut)
+def renovacion(datos: RenovacionIn, session: SessionDep, user: VerifiedUser) -> SuscripcionOut:
+    """Apaga o enciende la renovación automática.
+
+    La única acción de la gestión que no delega en el portal de Stripe: cancelar tiene que
+    costar lo mismo que suscribirse. Cambiar de plan o de tarjeta sí va al portal, porque
+    llevan prorrateos e impuestos detrás.
+    """
+    suscripcion = facturacion_service.cambiar_renovacion(session, user, datos.renovar)
+    return SuscripcionOut.model_validate(suscripcion, from_attributes=True)
 
 
 @router.post("/stripe/webhook", include_in_schema=False)

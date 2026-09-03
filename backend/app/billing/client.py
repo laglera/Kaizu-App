@@ -96,6 +96,23 @@ class Aviso:
 
 
 @dataclass(frozen=True, slots=True)
+class Factura:
+    """Una factura, reducida a lo que se enseña.
+
+    El PDF y la página con el detalle los aloja Stripe: son enlaces suyos, con su propia
+    caducidad, y reimprimir facturas es exactamente el tipo de cosa que no conviene hacer
+    a mano cuando hay impuestos de por medio.
+    """
+
+    id: str
+    fecha: datetime
+    importe_centimos: int
+    moneda: str
+    pagada: bool
+    url: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class DatosSuscripcion:
     """Una suscripción de Stripe, reducida a lo que Kaizu necesita."""
 
@@ -257,6 +274,57 @@ def crear_portal(cliente_id: str, volver_url: str) -> str:
     except Exception as exc:  # noqa: BLE001
         raise PasarelaError(str(exc)) from exc
     return sesion.url
+
+
+def facturas(cliente_id: str, limite: int = 12) -> list[Factura]:
+    """Las últimas facturas de esa persona, de la más reciente a la más antigua.
+
+    Doce por defecto: un año de plan mensual. Devuelve la lista vacía si Stripe no
+    responde, en lugar de propagar: la pantalla de la suscripción tiene que seguir
+    enseñando el estado y el botón de cancelar aunque el historial no se pueda pintar.
+    """
+    try:
+        pagina = _cliente().v1.invoices.list(
+            params={"customer": cliente_id, "limit": limite},
+            options={"timeout": TIMEOUT},
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("No se han podido leer las facturas", exc_info=True)
+        return []
+
+    return [
+        Factura(
+            id=f.id or "",
+            fecha=datetime.fromtimestamp(f.created, tz=UTC),
+            importe_centimos=f.amount_paid if f.amount_paid else (f.amount_due or 0),
+            moneda=(f.currency or "eur").upper(),
+            pagada=f.status == "paid",
+            url=f.hosted_invoice_url,
+        )
+        for f in pagina.data
+    ]
+
+
+def cambiar_renovacion(suscripcion_id: str, renovar: bool) -> DatosSuscripcion:
+    """Enciende o apaga la renovación automática.
+
+    Es lo único de la gestión que se hace desde Kaizu y no desde el portal, y el motivo es
+    que cancelar tiene que ser tan fácil como suscribirse. Todo lo demás —cambiar de plan,
+    la tarjeta, los datos fiscales— lleva prorrateos e impuestos detrás y ahí sí conviene
+    el formulario del proveedor.
+
+    No cancela nada al instante: marca que no se renueve. Lo pagado se conserva hasta el
+    final del periodo, que es lo que corresponde.
+    """
+    try:
+        bruta = _cliente().v1.subscriptions.update(
+            suscripcion_id,
+            params={"cancel_at_period_end": not renovar},
+            options={"timeout": TIMEOUT},
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise PasarelaError(str(exc)) from exc
+    return normalizar(bruta)
 
 
 # --- Lectura de suscripciones ---

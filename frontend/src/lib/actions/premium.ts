@@ -64,3 +64,29 @@ export async function abrirPortal(): Promise<EstadoPremium> {
     throw error;
   }
 }
+
+/**
+ * Apaga o vuelve a encender la renovación automática.
+ *
+ * Es la única acción de la gestión que no manda al portal de Stripe, y es deliberado:
+ * cancelar tiene que costar lo mismo que suscribirse. Cambiar de plan o de tarjeta sí va
+ * al portal, porque llevan prorrateos e impuestos detrás.
+ */
+export async function cambiarRenovacion(renovar: boolean): Promise<EstadoPremium> {
+  try {
+    await apiFetch(`${PREFIJO}/premium/renovacion`, {
+      method: "PUT",
+      body: { renovar },
+      token: await getAccessToken(),
+    });
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    throw error;
+  }
+  refresh();
+  return {
+    mensaje: renovar
+      ? "Tu suscripción vuelve a renovarse"
+      : "No se renovará. Conservas premium hasta el final del periodo que ya has pagado.",
+  };
+}

@@ -42,6 +42,21 @@ class EnlaceOut(BaseModel):
     url: str
 
 
+class FacturaOut(BaseModel):
+    """Una factura. El PDF lo aloja Stripe: `url` es suya, no nuestra."""
+
+    id: str
+    fecha: datetime
+    importe_centimos: int
+    moneda: str
+    pagada: bool
+    url: str | None
+
+
+class RenovacionIn(BaseModel):
+    renovar: bool
+
+
 class SuscripcionOut(BaseModel):
     estado: EstadoSuscripcion
     plan: PlanPremium | None

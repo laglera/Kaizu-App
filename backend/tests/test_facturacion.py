@@ -375,3 +375,126 @@ class TestWebhook:
 
         assert respuesta.status_code == 200
         assert session.query(BillingEvent).count() == 1
+
+
+# --- El panel de gestión (tarea 3) ---
+
+
+class TestGestion:
+    @pytest.fixture(autouse=True)
+    def _configurado(self, stripe_configurado):
+        return None
+
+    def test_sin_suscripcion_el_historial_esta_vacio(self, auth_client):
+        respuesta = auth_client.get("/api/v1/premium/facturas")
+        assert respuesta.status_code == 200
+        assert respuesta.json() == []
+
+    def test_una_suscripcion_de_cortesia_no_tiene_facturas(self, auth_client, session, user):
+        suscripcion = hacer_premium(session, user)
+        suscripcion.stripe_customer_id = "cortesia:1"
+        session.add(suscripcion)
+        session.commit()
+
+        assert auth_client.get("/api/v1/premium/facturas").json() == []
+
+    def test_el_historial_llega_formateado(self, auth_client, session, user, monkeypatch):
+        hacer_premium(session, user)
+        monkeypatch.setattr(
+            pasarela,
+            "facturas",
+            lambda *_a, **_k: [
+                pasarela.Factura(
+                    id="in_1",
+                    fecha=datetime.now(UTC),
+                    importe_centimos=300,
+                    moneda="EUR",
+                    pagada=True,
+                    url="https://stripe/factura/1",
+                )
+            ],
+        )
+
+        datos = auth_client.get("/api/v1/premium/facturas").json()
+
+        assert len(datos) == 1
+        assert datos[0]["importe_centimos"] == 300
+        assert datos[0]["url"] == "https://stripe/factura/1"
+
+    def test_si_stripe_no_responde_el_historial_no_rompe_la_pantalla(
+        self, auth_client, session, user, monkeypatch
+    ):
+        hacer_premium(session, user)
+
+        def caido(*_a, **_k):
+            raise RuntimeError("timeout")
+
+        monkeypatch.setattr(pasarela, "_cliente", caido)
+
+        assert auth_client.get("/api/v1/premium/facturas").json() == []
+
+    def test_cancelar_conserva_el_acceso_hasta_el_final(
+        self, auth_client, session, user, monkeypatch
+    ):
+        """Cancelar no es un botón de autodestrucción: lo pagado se conserva."""
+        suscripcion = hacer_premium(session, user)
+        suscripcion.stripe_customer_id = "cus_1"
+        session.add(suscripcion)
+        session.commit()
+        monkeypatch.setattr(
+            pasarela,
+            "cambiar_renovacion",
+            lambda _id, _renovar: pasarela.normalizar(suscripcion_stripe(cancelar=True)),
+        )
+
+        respuesta = auth_client.put("/api/v1/premium/renovacion", json={"renovar": False})
+
+        assert respuesta.status_code == 200
+        assert respuesta.json()["cancelar_al_final"] is True
+        assert premium_service.es_premium(session, user) is True
+
+    def test_reanudar_vuelve_a_encender_la_renovacion(
+        self, auth_client, session, user, monkeypatch
+    ):
+        suscripcion = hacer_premium(session, user, cancelar_al_final=True)
+        suscripcion.stripe_customer_id = "cus_1"
+        session.add(suscripcion)
+        session.commit()
+        monkeypatch.setattr(
+            pasarela,
+            "cambiar_renovacion",
+            lambda _id, _renovar: pasarela.normalizar(suscripcion_stripe(cancelar=False)),
+        )
+
+        respuesta = auth_client.put("/api/v1/premium/renovacion", json={"renovar": True})
+
+        assert respuesta.json()["cancelar_al_final"] is False
+
+    def test_sin_suscripcion_no_hay_renovacion_que_cambiar(self, auth_client):
+        respuesta = auth_client.put("/api/v1/premium/renovacion", json={"renovar": False})
+        assert respuesta.status_code == 409
+        assert respuesta.json()["code"] == "sin_suscripcion"
+
+    def test_la_cancelacion_no_dispara_el_aviso_de_premium_terminado(
+        self, auth_client, session, user, monkeypatch
+    ):
+        """Quien cancela sigue siendo premium: avisarle de que se ha acabado sería falso,
+        y es justo el aviso que hace que alguien crea que ha perdido lo que pagó."""
+        suscripcion = hacer_premium(session, user)
+        suscripcion.stripe_customer_id = "cus_1"
+        session.add(suscripcion)
+        session.commit()
+        monkeypatch.setattr(
+            pasarela,
+            "cambiar_renovacion",
+            lambda _id, _renovar: pasarela.normalizar(suscripcion_stripe(cancelar=True)),
+        )
+
+        auth_client.put("/api/v1/premium/renovacion", json={"renovar": False})
+
+        assert (
+            session.query(Notification)
+            .filter(Notification.tipo == NotificationType.PREMIUM_TERMINADO)
+            .count()
+            == 0
+        )

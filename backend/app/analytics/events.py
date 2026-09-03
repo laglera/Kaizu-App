@@ -34,3 +34,8 @@ class Event(StrEnum):
     PREMIUM_ALTA = "premium_started"
     PREMIUM_BAJA = "premium_ended"
     PREMIUM_PAGO_FALLIDO = "premium_payment_failed"
+    # La baja pedida y la vuelta atrás son eventos distintos de la baja efectiva
+    # (`premium_ended`): entre una y otra pasa un mes, y son la señal de que algo se ha
+    # roto mientras todavía se puede arreglar.
+    PREMIUM_BAJA_PROGRAMADA = "premium_cancel_scheduled"
+    PREMIUM_REANUDADA = "premium_resumed"
