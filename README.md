@@ -152,6 +152,7 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make dev-user` | Crea la cuenta de desarrollo (idempotente) |
 | `make push-keys` | Genera el par de claves VAPID para el push |
 | `make integration-key` | Genera la clave que cifra los tokens de las integraciones |
+| `make lockfile` | Regenera `package-lock.json` dentro de Linux (ver abajo) |
 | `make premium email=…` | Concede premium a una cuenta, para desarrollar sin claves de Stripe |
 
 ## Variables de entorno
@@ -171,6 +172,17 @@ backend/    FastAPI · SQLModel · Alembic · worker (APScheduler)
 frontend/   Next.js (App Router) · TypeScript · Tailwind
 scripts/    simulación de balance, backup y prueba de restauración
 ```
+
+### El lockfile del frontend se regenera en Linux
+
+`npm install` en macOS descarta del `package-lock.json` las dependencias opcionales de los
+paquetes wasm de sharp y Tailwind (`@emnapi/*`), que en Linux sí hacen falta. El resultado
+es un lockfile que funciona en el portátil y que `npm ci` rechaza en CI con
+`Missing: @emnapi/runtime from lock file`.
+
+Si añades o actualizas una dependencia del frontend desde macOS, regenera el lockfile con
+**`make lockfile`**, que lo hace dentro de un contenedor Linux, y súbelo con el cambio. El
+que produce ese contenedor vale en las dos plataformas; el que produce macOS, solo en una.
 
 ### Cómo funciona la sesión en el frontend
 

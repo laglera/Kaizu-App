@@ -90,13 +90,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      # `npm ci` de npm 10 —el que trae Node 22— rechaza un `package-lock.json` escrito
-      # por npm 11: no anota las dependencias opcionales de los paquetes wasm de sharp y
-      # Tailwind, y las da por ausentes. Se iguala la herramienta en lugar de regenerar el
-      # lockfile con la versión vieja, que es lo que volvería a romperse en el siguiente
-      # `npm install` de cualquiera.
-      - run: npm install -g npm@11
-
+      # Si esto falla con "Missing: @emnapi/... from lock file", el lockfile se ha
+      # regenerado en macOS: npm allí descarta las dependencias opcionales de los paquetes
+      # wasm de sharp y Tailwind, que en Linux sí hacen falta. Se arregla con
+      # `make lockfile`, que lo regenera dentro de un contenedor Linux.
       - run: npm ci
 
       - name: Lint

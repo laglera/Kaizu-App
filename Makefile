@@ -109,6 +109,22 @@ lint: ## Lint de backend y frontend
 	cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .
 	cd frontend && npm run lint && npm run format:check
 
+.PHONY: lockfile
+lockfile: ## Regenera frontend/package-lock.json dentro de Linux (ver README)
+	# Dos detalles que parecen manías y no lo son:
+	#   - Se genera en un directorio con SOLO package.json. Montando `frontend/` entero,
+	#     npm lee el `node_modules` que instaló macOS y reproduce en el lockfile justo las
+	#     omisiones que se quieren corregir.
+	#   - npm 11 dentro del contenedor: npm 10 y npm 11 escriben lockfiles distintos, y
+	#     alternarlos produce un diff de miles de líneas en cada instalación. 11 es la que
+	#     traen los portátiles del proyecto.
+	rm -rf .lockfile-tmp && mkdir -p .lockfile-tmp
+	cp frontend/package.json .lockfile-tmp/
+	docker run --rm -v "$$PWD/.lockfile-tmp":/app -w /app node:22-bookworm \
+		sh -c "npm install -g npm@11 >/dev/null && npm install --package-lock-only"
+	mv .lockfile-tmp/package-lock.json frontend/package-lock.json
+	rm -rf .lockfile-tmp
+
 .PHONY: format
 format: ## Formatea backend y frontend
 	cd backend && .venv/bin/ruff check . --fix && .venv/bin/ruff format .
