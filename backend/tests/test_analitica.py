@@ -12,7 +12,7 @@ decisiones que hacen que la pantalla no mienta:
 from datetime import date, timedelta
 
 from app.services import analitica as analitica_service
-from tests.factories import crear_habito, crear_log
+from tests.factories import crear_habito, crear_log, hacer_premium
 
 
 def cerrar_dia(session, user, dia, programados=2, cumplidos=2, xp_bonus=0, en_descanso=False):  # noqa: ANN001, PLR0913
@@ -145,7 +145,9 @@ class TestEndpoint:
         assert cuerpo["cumplimiento"] == 0
         assert cuerpo["semanas"] == []
 
-    def test_la_ventana_se_puede_elegir(self, auth_client):
+    def test_la_ventana_se_puede_elegir(self, auth_client, session, user):
+        """Las ventanas de más de un mes son premium desde la Fase 5 (ADR-029)."""
+        hacer_premium(session, user)
         assert auth_client.get("/api/v1/analitica?dias=365").status_code == 200
         assert auth_client.get("/api/v1/analitica?dias=3").status_code == 422
 

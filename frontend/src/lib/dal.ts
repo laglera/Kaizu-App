@@ -43,6 +43,8 @@ import type {
   Integraciones,
   Analitica,
   Propuestas,
+  Premium,
+  TemaInterfaz,
   UserMe,
 } from "./types";
 
@@ -60,8 +62,44 @@ async function conSesion<T>(path: string, opciones: Parameters<typeof apiFetch>[
   }
 }
 
+/**
+ * El perfil, cacheado por token.
+ *
+ * Existe aparte de `getUsuario` para que el tema del layout raíz y el perfil del layout
+ * de la aplicación compartan la misma llamada: `cache()` deduplica por función y
+ * argumentos, así que dos envoltorios sobre esta comparten respuesta y el backend la
+ * sirve una vez.
+ */
+const perfil = cache(async (token: string): Promise<UserMe> => {
+  return apiFetch<UserMe>(`${PREFIJO}/users/me`, { token });
+});
+
 export const getUsuario = cache(async (): Promise<UserMe> => {
-  return conSesion<UserMe>(`${PREFIJO}/users/me`);
+  const token = await getAccessToken();
+  if (!token) redirect("/entrar");
+  try {
+    return await perfil(token);
+  } catch (error) {
+    if (error instanceof ApiError && error.esNoAutorizado) redirect("/entrar");
+    throw error;
+  }
+});
+
+/**
+ * El tema con el que pintar la interfaz, para el layout raíz.
+ *
+ * No redirige y no falla: este layout envuelve también las pantallas sin sesión y la
+ * pública de la boleta compartida. Sin sesión —o si la API no contesta— se pinta el tema
+ * libre, que es el de siempre.
+ */
+export const getTema = cache(async (): Promise<TemaInterfaz> => {
+  const token = await getAccessToken();
+  if (!token) return "kaizu";
+  try {
+    return (await perfil(token)).tema;
+  } catch {
+    return "kaizu";
+  }
 });
 
 export const getHabitos = cache(async (incluirArchivados = false): Promise<Habit[]> => {
@@ -217,4 +255,11 @@ export const getAnalitica = cache(async (dias = 90): Promise<Analitica> => {
 /** Lo que la comunidad propone para el catálogo, con lo ya resuelto detrás. */
 export const getPropuestas = cache(async (): Promise<Propuestas> => {
   return conSesion<Propuestas>(`${PREFIJO}/propuestas`);
+});
+
+// --- Fase 5 ---
+
+/** El estado de la suscripción, lo que incluye y lo que no. */
+export const getPremium = cache(async (): Promise<Premium> => {
+  return conSesion<Premium>(`${PREFIJO}/premium`);
 });

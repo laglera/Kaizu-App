@@ -192,6 +192,10 @@ function FilaMiembro({
           <span className="font-medium">{nombre}</span>
           {miembro.rol === "lider" ? <Badge tono="marca">Lidera</Badge> : null}
           {soyYo ? <Badge>Tú</Badge> : null}
+          {/* El distintivo de quien paga (Fase 5). Va aquí y no en el HUD ni en la
+              clasificación de la liga: se le enseña a las cinco personas que te conocen,
+              no a una tabla de rivales donde parecería un rango. */}
+          {miembro.usuario.premium ? <Badge>Premium</Badge> : null}
         </div>
         <p className="text-texto-suave mt-0.5 text-xs">
           Nivel {miembro.usuario.nivel} · racha de {miembro.usuario.racha_actual} días

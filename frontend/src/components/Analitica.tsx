@@ -21,10 +21,18 @@ import type { Analitica, DiaCalendario, DiaSemana, Semana, TendenciaHabito } fro
  * - **Todo gráfico tiene su tabla.** En `sr-only`, con los mismos datos. Un gráfico que
  *   solo existe como formas no se puede leer con un lector de pantalla.
  */
-export function Analitica({ datos, dias }: { datos: Analitica; dias: number }) {
+export function Analitica({
+  datos,
+  dias,
+  premium,
+}: {
+  datos: Analitica;
+  dias: number;
+  premium: boolean;
+}) {
   return (
     <div className="flex flex-col gap-8">
-      <Ventanas actual={dias} />
+      <Ventanas actual={dias} premium={premium} />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Cifra
@@ -108,22 +116,30 @@ export function Analitica({ datos, dias }: { datos: Analitica; dias: number }) {
   );
 }
 
-/** Las tres ventanas, como enlaces: la elección va en la URL y se puede compartir. */
-function Ventanas({ actual }: { actual: number }) {
+/**
+ * Las tres ventanas, como enlaces: la elección va en la URL y se puede compartir.
+ *
+ * Las dos largas son premium (ADR-029). Sin premium se enseñan igual y llevan a la
+ * pantalla de premium en lugar de desaparecer: una función que no se ve no se puede
+ * echar de menos, y una que se ve y no se explica parece rota.
+ */
+function Ventanas({ actual, premium }: { actual: number; premium: boolean }) {
   const opciones = [
-    { dias: 30, texto: "30 días" },
-    { dias: 90, texto: "90 días" },
-    { dias: 365, texto: "Un año" },
+    { dias: 30, texto: "30 días", libre: true },
+    { dias: 90, texto: "90 días", libre: false },
+    { dias: 365, texto: "Un año", libre: false },
   ];
   return (
     <nav aria-label="Periodo" className="flex flex-wrap gap-2">
       {opciones.map((opcion) => {
         const activa = opcion.dias === actual;
+        const bloqueada = !opcion.libre && !premium;
         return (
           <Link
             key={opcion.dias}
-            href={`/analitica?dias=${opcion.dias}`}
+            href={bloqueada ? "/premium" : `/analitica?dias=${opcion.dias}`}
             aria-current={activa ? "true" : undefined}
+            title={bloqueada ? "Ver más atrás es parte de premium" : undefined}
             className={`rounded-pastilla border px-3 py-1.5 text-sm transition-colors ${
               activa
                 ? "border-marca bg-marca-suave text-marca-fuerte font-medium"
@@ -131,6 +147,7 @@ function Ventanas({ actual }: { actual: number }) {
             }`}
           >
             {opcion.texto}
+            {bloqueada ? <span className="ml-1.5 text-xs">· premium</span> : null}
           </Link>
         );
       })}
