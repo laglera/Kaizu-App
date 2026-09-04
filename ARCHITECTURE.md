@@ -984,6 +984,74 @@ lo prometido.
 
 ---
 
+## ADR-033 · La app móvil es la web instalada, no una segunda base de código
+
+**Contexto.** La tarea 1 de la Fase 6 pide evaluar React Native, Flutter y "PWA reforzada".
+El propio título de la fase pone la condición: *a evaluar tras validar la web*. Esa
+validación no ha ocurrido —el despliegue sigue pendiente desde la Fase 2 y no hay un solo
+usuario—, así que la evaluación se hace igual, pero sabiendo que decide sobre una hipótesis
+y no sobre datos.
+
+**La pregunta que plantea la tarea tiene una respuesta incómoda.** PROJECT.md apunta a
+React Native por el "reuso de lógica de negocio". Esa lógica ya no está en el cliente: XP,
+HP, racha, cierre de día, ligas y jurado viven en el backend, y la aritmética entera está
+en un módulo puro de Python ([ADR-014](#adr-014--la-aritmética-del-juego-vive-en-un-módulo-puro)).
+Lo que hay en `frontend/` es Next.js App Router: Server Components que leen por el DAL,
+Server Actions y una sesión en cookies httpOnly que gestiona el navegador
+([ADR-010](#adr-010--sesión-en-cookies-httponly-gestionada-en-el-servidor)). A React Native
+no viaja **nada** de eso: no hay Server Components, no hay Server Actions, y la sesión
+pasaría al llavero del dispositivo, que es otro modelo de seguridad y otro flujo de
+`refresh`. Se reutilizarían los tipos de `lib/types.ts` y el criterio de diseño. A Flutter,
+ni los tipos.
+
+| | React Native | Flutter | PWA reforzada |
+|---|---|---|---|
+| Qué se reutiliza | los tipos TS | nada | todo |
+| Coste de entrada | reescribir 30 pantallas | reescribir 30 pantallas en Dart | ajustes sobre lo que hay |
+| Cámara | nativa | nativa | `capture="environment"` abre la cámara del sistema |
+| Push | APNs + FCM (cuentas, certificados) | ídem | Web Push con VAPID, ya funcionando ([ADR-022](#adr-022--el-push-es-web-push-con-vapid-sin-servicio-contratado)) |
+| Apple Health / Health Connect | sí | sí | **no** |
+| App Store | sí | sí | no |
+| Google Play | sí | sí | sí, envuelta en una TWA |
+| Dos frontends que mantener | sí | sí | no |
+
+**Decisión.** **PWA reforzada.** Y el día que haga falta plataforma nativa, **carcasa, no
+reescritura**: una TWA para Play y, si llega a hacer falta el App Store, un contenedor tipo
+Capacitor con puentes nativos concretos —empezando por el de salud— sobre la misma web. La
+decisión que se toma hoy no es "nunca nativo", es "ninguna segunda base de código mientras
+no haya nadie usando la primera".
+
+**Lo que ya funciona en el móvil y no hay que portar**: la cámara se abre desde el
+formulario de evidencia, el push llega por Web Push, la foto se comprime y se le quitan los
+datos de ubicación en el servidor, y el HUD es la misma pantalla que en escritorio. El
+"port de las features clave" que pide la tarea 2 no es un port: es hacer que la aplicación
+se instale, se vea como una app instalada y no se rompa sin red.
+
+**Lo único que la web no puede dar hoy**, y conviene tenerlo escrito para no descubrirlo
+tarde: Apple Health y Health Connect, que solo se leen desde el dispositivo
+([ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)); los
+widgets y las alarmas exactas del sistema; y el App Store. Nada de eso es el núcleo del
+juego, y las tres cosas se resuelven con una carcasa el día que pesen más que su coste.
+
+**Qué dispararía la revisión.** Se escriben ahora, que no hay ninguna cifra que justificar:
+
+1. **Instalación**: si más de la mitad del uso móvil se queda en el navegador sin instalar,
+   la PWA no está entregando lo que se le supone y el problema es de plataforma, no de
+   copy.
+2. **Push**: si la entrega en iOS instalada baja del 90%, la vía de aviso de Kaizu está
+   rota, y el aviso es lo que sostiene la racha.
+3. **Salud**: si la verificación automática por Apple Health o Health Connect entra en las
+   tres peticiones más repetidas, el puente nativo deja de ser opcional.
+
+**Riesgo aceptado, y es real.** En iOS la PWA depende de que Apple mantenga las web apps de
+pantalla de inicio: en marzo de 2024 anunció retirarlas en la UE al hilo de la DMA y dio
+marcha atrás tras la reacción. Si ese anuncio vuelve, Kaizu pierde el push en iPhone de un
+día para otro. La mitigación no es escribir una app nativa por si acaso: es que la salida
+—envolver esta misma web— esté documentada y sea de semanas, no de meses
+([MOVIL.md](MOVIL.md)).
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
