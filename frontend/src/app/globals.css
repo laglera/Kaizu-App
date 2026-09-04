@@ -192,6 +192,27 @@
 body {
   background: var(--fondo);
   color: var(--texto);
+
+  /*
+   * Zonas seguras del dispositivo (Fase 6).
+   *
+   * El layout raíz declara `viewport-fit=cover`, así que la página llega hasta los bordes
+   * físicos de la pantalla: sin esto, en horizontal el texto se metería debajo de la
+   * muesca y en vertical el último botón quedaría tapado por el indicador de inicio del
+   * iPhone. Los tres valen `0px` en cualquier pantalla sin recortes —un portátil, un
+   * Android sin muesca, el papel— así que no hace falta condicionarlos.
+   *
+   * El inset de arriba no se pone aquí: lo necesita la barra de navegación, que va fija
+   * en la parte superior y tiene que pintar su propio fondo debajo de la muesca.
+   */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* El hueco de la muesca, para quien va pegado al borde de arriba. */
+@utility pt-segura {
+  padding-top: env(safe-area-inset-top);
 }
 
 /**

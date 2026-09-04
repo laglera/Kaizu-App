@@ -122,7 +122,11 @@ export const config = {
   // que el rendimiento: el navegador los pide **sin cookies**, así que el proxy los veía
   // como una visita sin sesión y los redirigía a /entrar. Un service worker que responde
   // 307 no se registra, y sin registro no hay notificaciones push.
+  //
+  // `offline.html` está por lo mismo llevado al extremo: el service worker se la guarda al
+  // instalarse, y si el proxy la redirige a /entrar lo que acaba guardado como "pantalla
+  // sin conexión" es la pantalla de acceso. Nadie lo vería hasta quedarse sin red.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

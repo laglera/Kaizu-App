@@ -24,6 +24,7 @@ import {
 import type { Icon } from "@phosphor-icons/react/dist/lib/types";
 
 import { ActivarAvisos } from "@/components/Avisos";
+import { InstalarApp } from "@/components/Instalar";
 import { MarcarTodo } from "@/components/Notificaciones";
 import { Card, EmptyState } from "@/components/ui";
 import { getClavePush, getNotificaciones } from "@/lib/dal";
@@ -81,6 +82,11 @@ export default async function NotificacionesPage() {
         </div>
         {avisos.no_leidas > 0 ? <MarcarTodo /> : null}
       </header>
+
+      {/* La instalación va antes que el botón de avisos y no en el perfil: en iPhone es
+          el requisito para que ese botón exista, y quien llega aquí buscando avisos es
+          exactamente quien necesita leerlo. Se esconde solo si ya está instalada. */}
+      <InstalarApp />
 
       {push.activo ? <ActivarAvisos clavePublica={push.clave_publica} /> : null}
 

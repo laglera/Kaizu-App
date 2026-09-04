@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sin conexión · Kaizu</title>
+    <link rel="icon" href="/icono-192.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181b1a" />
+    <!--
+      Esta pantalla la sirve el service worker cuando una navegación se queda sin red, y
+      tiene que poder pintarse con la red caída. Por eso todo va dentro del fichero: los
+      colores están copiados de `globals.css` en vez de importados, y la tipografía es la
+      del sistema y no la de la aplicación, que es un fichero que habría que descargar.
+
+      Es la única duplicación de tokens que hay en el proyecto, y es deliberada: la
+      alternativa es una pantalla de error sin estilos, o peor, la del navegador dentro de
+      una ventana sin barra de direcciones de la que solo se sale cerrando la app.
+    -->
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fondo: #fbfbfa;
+        --superficie: #ffffff;
+        --borde: #e4e4e2;
+        --texto: #1a1a19;
+        --texto-suave: #62625f;
+        --marca: #1b7f5a;
+        --marca-contraste: #ffffff;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fondo: #101211;
+          --superficie: #181b1a;
+          --borde: #2a2e2c;
+          --texto: #ededec;
+          --texto-suave: #9a9a97;
+          --marca: #34a97b;
+          --marca-contraste: #0b1512;
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
+          calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
+        background: var(--fondo);
+        color: var(--texto);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.5;
+      }
+
+      main {
+        width: 100%;
+        max-width: 26rem;
+        background: var(--superficie);
+        border: 1px solid var(--borde);
+        border-radius: 0.875rem;
+        padding: 1.75rem;
+      }
+
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.5rem;
+        line-height: 1.15;
+        font-weight: 600;
+        letter-spacing: -0.021em;
+      }
+
+      p {
+        margin: 0 0 1rem;
+        color: var(--texto-suave);
+        font-size: 0.9375rem;
+      }
+
+      a {
+        display: inline-block;
+        background: var(--marca);
+        color: var(--marca-contraste);
+        text-decoration: none;
+        font-size: 0.9375rem;
+        font-weight: 500;
+        padding: 0.625rem 1.125rem;
+        border-radius: 0.625rem;
+      }
+
+      a:focus-visible {
+        outline: 2px solid var(--marca);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Sin conexión</h1>
+      <p>
+        Kaizu no ha podido llegar al servidor. Suele ser cosa de la red del móvil, no de tu cuenta.
+      </p>
+      <p>
+        Si estabas registrando un hábito, no se ha guardado nada a medias: vuelve a intentarlo
+        cuando tengas señal y el día sigue siendo el de hoy hasta medianoche.
+      </p>
+      <a href="/dashboard">Reintentar</a>
+    </main>
+  </body>
+</html>

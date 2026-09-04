@@ -27,6 +27,11 @@ const ENLACES = [
  *
  * Es cliente por `usePathname`: marcar dónde estás con `aria-current` es lo que evita
  * que seis enlaces idénticos obliguen a mirar la URL para saber en qué pantalla estás.
+ *
+ * Va dentro de un `<nav>` de verdad desde la Fase 6. Sirve para tres cosas: el lector de
+ * pantalla ofrece saltarla, la app instalada la anuncia como región de navegación, y la
+ * hoja de impresión —que la esconde con `header:has(nav)` (ADR-025)— vuelve a encontrarla.
+ * Sin ese elemento, la boleta impresa salía con la barra de secciones encima.
  */
 export function Nav({ usuario, avisosSinLeer }: { usuario: UserMe; avisosSinLeer: number }) {
   const ruta = usePathname();
@@ -36,8 +41,10 @@ export function Nav({ usuario, avisosSinLeer }: { usuario: UserMe; avisosSinLeer
     : ENLACES;
 
   return (
-    <header className="border-borde bg-superficie sticky top-0 z-10 border-b">
-      <div className="mx-auto w-full max-w-4xl px-6">
+    // `pt-segura` reserva el alto de la muesca: la barra va fija arriba y con
+    // `viewport-fit=cover` el borde de la pantalla es el borde físico, no el del contenido.
+    <header className="border-borde bg-superficie pt-segura sticky top-0 z-10 border-b">
+      <nav aria-label="Principal" className="mx-auto w-full max-w-4xl px-6">
         <div className="flex h-14 items-center gap-6">
           <Link href="/dashboard" className="text-marca shrink-0 font-semibold tracking-tight">
             Kaizu
@@ -90,7 +97,7 @@ export function Nav({ usuario, avisosSinLeer }: { usuario: UserMe; avisosSinLeer
             </li>
           ))}
         </ul>
-      </div>
+      </nav>
     </header>
   );
 }
