@@ -7,14 +7,26 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 - [DECISIONS.md](DECISIONS.md) — balance del juego y correcciones de producto.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — decisiones técnicas y su porqué.
 - [DEPLOY.md](DEPLOY.md) — runbook de puesta en producción.
+- [MOVIL.md](MOVIL.md) — la app en el móvil y el camino a las tiendas.
 
-**Estado**: Fase 5 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
+**Estado**: Fase 6 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
 evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y recuperarse—, encima está
-la capa social de la Fase 3, la app se adapta y se conecta con la Fase 4, y ahora hay una forma de
-pagarla. La regla de la suscripción cabe en una línea: **premium no compra ventaja de juego**. Ni
-XP, ni HP, ni racha, ni puesto en la liga. Se vende mirar tu propia historia más atrás, el color de
-la interfaz y un distintivo — y lo que **no** se vende se enseña con su motivo, en la misma
-pantalla ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)).
+la capa social de la Fase 3, la app se adapta y se conecta con la Fase 4, hay una forma de pagarla
+en la Fase 5 y en la 6 se instala en el móvil. La regla de la suscripción cabe en una línea:
+**premium no compra ventaja de juego**. Ni XP, ni HP, ni racha, ni puesto en la liga. Se vende
+mirar tu propia historia más atrás, el color de la interfaz y un distintivo — y lo que **no** se
+vende se enseña con su motivo, en la misma pantalla
+([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)).
+
+**No hay app nativa, y es una decisión**
+([ADR-033](ARCHITECTURE.md#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)):
+la app es esta misma web instalada desde el navegador, a pantalla completa, con la cámara y con
+avisos. La de Google Play será esa web envuelta, cuando haya dominio y cuenta
+([MOVIL.md](MOVIL.md)).
+
+**Lo que bloquea todo lo demás es el despliegue**, pendiente desde la Fase 2 por no contratar
+hosting: sin él no hay usuarios, sin usuarios no hay precio que fijar (Fase 5) ni tienda a la que
+subir nada (Fase 6).
 
 ### Qué hace la app hoy
 
@@ -35,6 +47,7 @@ pantalla ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)
 | Catálogo abierto | La comunidad propone hábitos y los vota: el voto ordena la cola, aprobar es humano |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
 | Premium | Analítica de 90 días y de un año, cuatro temas de color y un distintivo. Nada que toque el juego. Pago con Stripe, cancelación en dos clics dentro de la app |
+| En el móvil | Se instala desde el navegador y se abre como una app: pantalla completa, cámara, avisos push y una pantalla propia para cuando no hay red |
 
 ---
 
@@ -170,6 +183,7 @@ credenciales del bucket **en región UE** y `ENV=production`.
 backend/    FastAPI · SQLModel · Alembic · worker (APScheduler)
             app/integrations/ y app/billing/ son lo único que habla con una API de terceros
 frontend/   Next.js (App Router) · TypeScript · Tailwind
+            public/ lleva el service worker, los iconos y la pantalla sin conexión
 scripts/    simulación de balance, backup y prueba de restauración
 ```
 

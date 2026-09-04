@@ -4,9 +4,10 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-09-02 · **Estado del repo**: Fase 4 cerrada — ver
-> [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella y
-> [DEPLOY.md](DEPLOY.md) para el runbook de puesta en producción.
+> **Última revisión**: 2026-09-04 · **Estado del repo**: Fase 6 cerrada — ver
+> [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella,
+> [DEPLOY.md](DEPLOY.md) para el runbook de puesta en producción y
+> [MOVIL.md](MOVIL.md) para el de la app móvil.
 
 ---
 
@@ -334,7 +335,23 @@ ventaja de juego**. De los cinco candidatos, cuatro la incumplían y están rech
 motivo ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)). La
 consecuencia asumida es un tier flaco, y el precio tendrá que reflejarlo.
 
-**Fases 4 y 6** — sin cambios.
+**Fase 4** — sin cambios.
+
+**Fase 6** — el título de la fase ("app móvil nativa") ya no describe lo que se ha hecho ni
+lo que conviene hacer. La evaluación que pedía su primera tarea concluyó que aquí no hay una
+lógica de negocio de cliente que reusar —está en el backend— y que una segunda base de
+código, para un producto sin un solo usuario, es la forma más cara de no saber si el
+producto interesa
+([ADR-033](ARCHITECTURE.md#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)).
+La app es la web instalada, y la de Google Play será esa misma web envuelta. Nativo de
+verdad hay uno solo pendiente, y con nombre: el puente de salud que Apple Health y Health
+Connect exigen.
+
+También queda claro que **la fase no podía cerrarse entera**: su tercera tarea es publicar
+en dos tiendas, y eso depende de un despliegue que sigue pendiente desde la Fase 2, de dos
+cuentas de pago y de semanas de revisión ajena. Es la segunda fase seguida —tras la 5 y su
+"ajustar la propuesta según datos reales"— que topa con el mismo muro: **el despliegue es
+ya la dependencia que bloquea el trabajo, no una tarea atrasada más.**
 
 **Coste de la reordenación**: unas semanas de retraso del MVP. Se asume porque todo lo añadido es de
 la categoría que no se puede retrofittear barato —zonas horarias, instrumentación, región de datos y

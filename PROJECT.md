@@ -41,9 +41,10 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 | XP, niveles, HP, racha | Sí | Ligas por temporada (Fase 3) |
 | Clanes / grupos pequeños | No | Fase 3 |
 | Retos entre amigos | No | Fase 3 |
-| Integraciones wearables | No | Strava en Fase 4; Apple Health y Google Fit exigen app nativa (Fase 6) |
+| Integraciones wearables | No | Strava en Fase 4, hecha; Apple Health y Health Connect exigen un puente nativo que la Fase 6 no construye (ADR-033) |
 | Dashboard / analítica exportable | Básico | Avanzado (Fase 4, hecha) |
 | Suscripción premium | No | Fase 5, hecha |
+| App móvil | No | Fase 6, hecha a medias: se instala desde el navegador; las tiendas esperan al despliegue |
 
 ---
 
@@ -56,7 +57,11 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 - **Base de datos**: PostgreSQL (relacional, encaja bien con XP/niveles/relaciones de usuarios-clanes).
 - **Autenticación**: JWT propio o Auth0/Clerk si se prefiere delegar (a decidir en Fase 0).
 - **Almacenamiento de evidencia (fotos/videos)**: S3-compatible (AWS S3, Cloudflare R2, o similar).
-- **App móvil**: diferir hasta validar la web — cuando se aborde, evaluar React Native o Flutter para reusar lógica.
+- **App móvil**: evaluado en la Fase 6 y decidido en
+  [ADR-033](ARCHITECTURE.md#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código):
+  no hay segunda base de código. La aplicación instalable es esta misma web, y la de Google
+  Play será esa web envuelta. La lógica que se pensaba reusar con React Native vive en el
+  backend, así que no había nada que reusar.
 - **Notificaciones push/email**: Fase 3 en adelante (recordatorios de racha, hábitos pendientes).
 - **Hosting**: Vercel (frontend) + Railway/Render/Fly.io (backend) para empezar barato y escalar después.
 
@@ -326,6 +331,58 @@ Google.
 3. Publicación en App Store / Google Play.
 
 **Entregable**: app móvil publicada, con paridad de features respecto a la web en el núcleo del juego.
+
+**COMPLETADA (4 de septiembre de 2026), con una salvedad que va primero porque cambia lo
+que significa "completada": la tarea 3 pide publicar en las tiendas y no se puede
+ejecutar.** Hace falta la web en producción —pendiente desde la Fase 2—, dos cuentas de
+pago y semanas de calendario de revisión. Lo que se entrega en su lugar es el camino entero
+escrito y la única pieza de código que la web debe aportar. Las decisiones:
+
+1. **La app móvil es esta misma web instalada**
+   ([ADR-033](ARCHITECTURE.md#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)).
+   La evaluación que pedía la tarea 1 se hizo contra lo que hay: el "reuso de lógica de
+   negocio" que este documento daba por hecho al apuntar a React Native no existe, porque
+   la aritmética del juego está en el backend y el frontend son Server Components, Server
+   Actions y sesión en cookies. A React Native no viaja nada de eso salvo los tipos; a
+   Flutter, ni los tipos. Se decide **PWA reforzada**, y **carcasa, no reescritura**, el
+   día que haga falta plataforma nativa. Con tres disparadores escritos que obligarían a
+   revisarlo, ahora que no hay ninguna cifra que justificar.
+2. **Lo que la tarea 2 llama "port" no era un port.** La cámara ya se abre desde el
+   formulario de evidencia, el push es Web Push desde la Fase 3 y el HUD es la misma
+   pantalla. Lo que faltaba era que la aplicación se instalara y se comportara como
+   instalada: manifiesto con identidad, ámbito, accesos directos e icono recortable; icono
+   de Apple, sin el cual iOS pone en la pantalla de inicio una captura de la página; zonas
+   seguras para la muesca y el indicador de inicio; y un sitio desde el que instalar, en la
+   pantalla de avisos y no en el perfil, porque **en iPhone instalar es el requisito para
+   que el push exista**.
+3. **Una pantalla para cuando no hay red**
+   ([ADR-034](ARCHITECTURE.md#adr-034--el-service-worker-guarda-una-pantalla-y-ninguna-más)).
+   Instalada no hay barra de direcciones: un fallo de red dejaba una ventana sin salida. El
+   service worker sigue sin guardar ni una pantalla del producto —una copia del HUD enseña
+   el día de ayer— y ahora se registra al cargar, no al activar los avisos. **Sigue sin
+   haber modo sin conexión**, y es deliberado: una cola de registros pendientes chocaría
+   con que un día se cierra una vez y no se reabre.
+4. **Google Play sí, App Store no** ([MOVIL.md](MOVIL.md)). Play acepta la web envuelta en
+   una TWA, y para eso la web tiene que declarar la huella del certificado en
+   `/.well-known/assetlinks.json`: está escrito e inerte hasta que existan las variables.
+   El App Store rechaza por su directriz 4.2 una app que solo envuelve un sitio, así que
+   iOS espera al puente de HealthKit que dejó abierto
+   [ADR-024](ARCHITECTURE.md#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)
+   — que es, a la vez, la funcionalidad que la justificaría ante la revisión de Apple.
+5. **La suscripción no cabe en la tienda tal cual está.** La política de pagos de Play
+   obliga a vender los bienes digitales con su facturación, y Kaizu cobra por Stripe. Hay
+   tres salidas y una recomendación: que la app de Play no venda nada y premium se contrate
+   en la web. Es una decisión de negocio, depende del precio —que tampoco está fijado— y
+   por eso queda escrita y no implementada.
+
+**El "entregable: app móvil publicada" de esta fase no se ha cumplido y no podía
+cumplirse.** Lo que sí está es todo lo que depende de este repositorio: la aplicación se
+instala hoy en Android y en iPhone, con avisos, cámara y pantalla completa, y el camino a
+Play es un runbook de una tarde el día que haya dominio y cuenta.
+
+Sigue **pendiente el OAuth de Google**, por quinta fase consecutiva y por el mismo motivo
+de siempre: no ha estado entre las tareas de ninguna y no se puede probar sin credenciales
+de Google.
 
 ---
 

@@ -4,13 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 4 cerrada · **Última revisión**: 2026-09-02
+> **Estado**: Fase 6 cerrada · **Última revisión**: 2026-09-04
 
 > **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 029.
+> El siguiente ADR es el 035.
 
 ---
 
@@ -56,7 +56,9 @@ Kaizu-App/
 │   └── tests/
 ├── frontend/         Next.js (App Router), TypeScript, Tailwind
 │   ├── src/lib/      cliente de la API, sesión, acceso a datos, Server Actions
-│   └── src/proxy.ts  renovación de sesión y guardas de ruta
+│   ├── src/app/.well-known/  verificación de dominio de la app de Google Play
+│   ├── src/proxy.ts  renovación de sesión y guardas de ruta
+│   └── public/       service worker, iconos y la pantalla sin conexión
 ├── scripts/          simulación de balance, backup y prueba de restauración
 ├── .github/workflows/ CI
 └── docker-compose.yml  Postgres + MinIO + api + worker
@@ -1052,10 +1054,58 @@ día para otro. La mitigación no es escribir una app nativa por si acaso: es qu
 
 ---
 
+## ADR-034 · El service worker guarda una pantalla, y ninguna más
+
+**Contexto.** El service worker que llegó con el push en la Fase 3 declaraba en su primera
+línea que no cachea nada, y el motivo sigue siendo bueno: una aplicación cuyo estado es
+vida, racha y nivel no puede servir una copia guardada, porque la copia enseña el día de
+ayer y quien la mira cree que va bien.
+
+Instalada en la pantalla de inicio, sin embargo, aparece un problema que en una pestaña no
+existía: **no hay barra de direcciones**. Una navegación sin red deja la pantalla de error
+del navegador dentro de una ventana sin botón de recarga y sin URL que tocar. De ahí solo
+se sale cerrando la aplicación, y quien la cierra a las 23:50 con un hábito por registrar
+pierde el día.
+
+**Decisión.** El service worker guarda **`/offline.html` y el icono, y nada más**. Solo
+responde con esa página cuando una **navegación** `GET` falla. Todo lo demás —la API, los
+datos que pide el enrutador, las Server Actions, cualquier `POST`— sigue yendo a la red sin
+pasar por él.
+
+Un `POST` no se contesta nunca con una página: el navegador daría por hecho que se envió, y
+en esta aplicación lo que se envía es el registro de un hábito.
+
+**Por qué es un fichero HTML suelto y no una ruta de Next.** Una página del producto
+arrastra su hoja de estilos y sus chunks de JavaScript, con hash de compilación y sin red
+para descargarlos: se vería un texto negro sin formato sobre fondo blanco. `offline.html`
+lleva los estilos dentro y la tipografía del sistema. Es la única duplicación de tokens de
+color que hay en el proyecto y está declarada como tal en el propio fichero.
+
+**El worker se registra al cargar la aplicación, no al activar los avisos.** Antes lo hacía
+el botón de `/notificaciones`, lo que dejaba la pantalla sin red sin servir precisamente a
+quien acaba de instalar la app y todavía no ha pasado por ahí. Registrarlo no pide ningún
+permiso ni enseña ninguna notificación: eso lo sigue decidiendo un botón con una
+explicación delante.
+
+**Lo que sigue sin haber, a propósito: no hay modo sin conexión.** No se guardan registros
+para enviarlos luego. Una cola de evidencias pendientes chocaría de frente con dos reglas
+del juego: un día se cierra una vez y no se reabre
+([ADR-016](#adr-016--un-día-se-cierra-una-vez-y-no-se-reabre)), y un hábito se registra una
+sola vez por día. Una foto hecha a las 23:58 que se sincroniza a las 00:03 tendría que
+entrar en un día ya cerrado, o reabrirlo y reescribir hacia atrás la vida y la racha. Vale
+más decir "no hay red, inténtalo cuando la tengas" que aceptar algo que después no se sabe
+dónde poner.
+
+**Coste aceptado.** Una pantalla más que mantener y un puñado de colores repetidos. Se
+revisa si alguna vez hay una razón de peso para funcionar sin conexión, y esa razón traería
+antes la conversación del párrafo anterior que la del tamaño de la caché.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
-pendientes tras la Fase 3:
+pendientes tras la Fase 6:
 
 - **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
   `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
@@ -1075,9 +1125,22 @@ pendientes tras la Fase 3:
 - **Webhooks de Strava** — descartados de momento: exigen una URL pública verificada y un
   endpoint sin autenticar, y mientras no haya despliegue un `pull` cada hora da el mismo
   resultado con una pieza menos que asegurar ([ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)).
-- **Apple Health y Google Fit** — no es una decisión pendiente sino una imposibilidad
-  actual: los dos solo se leen desde el dispositivo. Su sitio es la **Fase 6**, con app
-  nativa, y el contrato de `integrations/base.py` ya los espera.
+- **Apple Health y Health Connect** — no es una decisión pendiente sino una imposibilidad
+  actual: los dos solo se leen desde el dispositivo. La Fase 6 no los ha desbloqueado, y
+  ahora se sabe por qué: la app móvil es esta misma web instalada
+  ([ADR-033](#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)),
+  que tampoco los alcanza. Llegan con el puente nativo de una carcasa, y esa carcasa se
+  construye cuando la petición pese más que su coste. El contrato de
+  `integrations/base.py` los sigue esperando.
+- **Cuentas de tienda y publicación en Google Play** — el runbook está entero en
+  [MOVIL.md](MOVIL.md) y la pieza de código que hace falta en la web —la verificación de
+  dominio— está escrita e inerte sin las dos variables. Falta la cuenta de Play, el
+  paquete, la ficha y, antes que todo eso, el despliegue.
+- **La suscripción dentro de la app de Play** — la política de pagos de Google choca con
+  cobrar por Stripe. La recomendación escrita es que la app de la tienda no venda nada y
+  premium se contrate en la web ([MOVIL.md §2.3](MOVIL.md)), lo que exige distinguir en el
+  frontend si se está dentro de la app empaquetada. No está implementado a propósito: no
+  hay contenedor contra el que probarlo.
 - **Cuenta de Stripe** — el código de la pasarela está escrito y probado contra un
   proveedor de mentira, e inerte sin claves
   ([ADR-030](#adr-030--el-pago-ocurre-en-stripe-y-el-precio-lo-dice-stripe)). Falta crear
@@ -1092,8 +1155,9 @@ pendientes tras la Fase 3:
   marca. Cuando la marca se cierre, se cambian esas variables y no los componentes. Los
   cuatro temas de la Fase 5 no adelantan esa decisión: redefinen la misma familia de
   tokens, así que cerrar la marca sigue siendo cambiar valores en ese fichero.
-- **OAuth de Google** — sigue pospuesto. No estaba en las tareas de la Fase 2 ni en las de la Fase 3,
-  y no se puede probar sin credenciales de Google. El modelo lo admite sin migración de datos:
+- **OAuth de Google** — sigue pospuesto, ya por quinta fase. No ha estado entre las tareas
+  de ninguna desde que la Fase 2 lo apuntó como objetivo opcional, y no se puede probar sin
+  credenciales de Google. El modelo lo admite sin migración de datos:
   `User.password_hash` es nullable a propósito.
 - **Subida directa al bucket** — descartada en Fase 2 por los tres motivos de
   [ADR-015](#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket). Se revisa cuando
