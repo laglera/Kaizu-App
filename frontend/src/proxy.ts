@@ -126,7 +126,10 @@ export const config = {
   // `offline.html` está por lo mismo llevado al extremo: el service worker se la guarda al
   // instalarse, y si el proxy la redirige a /entrar lo que acaba guardado como "pantalla
   // sin conexión" es la pantalla de acceso. Nadie lo vería hasta quedarse sin red.
+  //
+  // `.well-known` es el tercer caso de lo mismo: quien pide `assetlinks.json` es el
+  // verificador de Android, que no tiene sesión ni la va a tener.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|manifest.webmanifest|\\.well-known|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
