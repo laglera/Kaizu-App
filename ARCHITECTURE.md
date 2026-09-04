@@ -4,13 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 4 cerrada · **Última revisión**: 2026-09-02
+> **Estado**: Fase 6 cerrada · **Última revisión**: 2026-09-04
 
 > **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 029.
+> El siguiente ADR es el 035.
 
 ---
 
@@ -56,7 +56,9 @@ Kaizu-App/
 │   └── tests/
 ├── frontend/         Next.js (App Router), TypeScript, Tailwind
 │   ├── src/lib/      cliente de la API, sesión, acceso a datos, Server Actions
-│   └── src/proxy.ts  renovación de sesión y guardas de ruta
+│   ├── src/app/.well-known/  verificación de dominio de la app de Google Play
+│   ├── src/proxy.ts  renovación de sesión y guardas de ruta
+│   └── public/       service worker, iconos y la pantalla sin conexión
 ├── scripts/          simulación de balance, backup y prueba de restauración
 ├── .github/workflows/ CI
 └── docker-compose.yml  Postgres + MinIO + api + worker
@@ -984,10 +986,126 @@ lo prometido.
 
 ---
 
+## ADR-033 · La app móvil es la web instalada, no una segunda base de código
+
+**Contexto.** La tarea 1 de la Fase 6 pide evaluar React Native, Flutter y "PWA reforzada".
+El propio título de la fase pone la condición: *a evaluar tras validar la web*. Esa
+validación no ha ocurrido —el despliegue sigue pendiente desde la Fase 2 y no hay un solo
+usuario—, así que la evaluación se hace igual, pero sabiendo que decide sobre una hipótesis
+y no sobre datos.
+
+**La pregunta que plantea la tarea tiene una respuesta incómoda.** PROJECT.md apunta a
+React Native por el "reuso de lógica de negocio". Esa lógica ya no está en el cliente: XP,
+HP, racha, cierre de día, ligas y jurado viven en el backend, y la aritmética entera está
+en un módulo puro de Python ([ADR-014](#adr-014--la-aritmética-del-juego-vive-en-un-módulo-puro)).
+Lo que hay en `frontend/` es Next.js App Router: Server Components que leen por el DAL,
+Server Actions y una sesión en cookies httpOnly que gestiona el navegador
+([ADR-010](#adr-010--sesión-en-cookies-httponly-gestionada-en-el-servidor)). A React Native
+no viaja **nada** de eso: no hay Server Components, no hay Server Actions, y la sesión
+pasaría al llavero del dispositivo, que es otro modelo de seguridad y otro flujo de
+`refresh`. Se reutilizarían los tipos de `lib/types.ts` y el criterio de diseño. A Flutter,
+ni los tipos.
+
+| | React Native | Flutter | PWA reforzada |
+|---|---|---|---|
+| Qué se reutiliza | los tipos TS | nada | todo |
+| Coste de entrada | reescribir 30 pantallas | reescribir 30 pantallas en Dart | ajustes sobre lo que hay |
+| Cámara | nativa | nativa | `capture="environment"` abre la cámara del sistema |
+| Push | APNs + FCM (cuentas, certificados) | ídem | Web Push con VAPID, ya funcionando ([ADR-022](#adr-022--el-push-es-web-push-con-vapid-sin-servicio-contratado)) |
+| Apple Health / Health Connect | sí | sí | **no** |
+| App Store | sí | sí | no |
+| Google Play | sí | sí | sí, envuelta en una TWA |
+| Dos frontends que mantener | sí | sí | no |
+
+**Decisión.** **PWA reforzada.** Y el día que haga falta plataforma nativa, **carcasa, no
+reescritura**: una TWA para Play y, si llega a hacer falta el App Store, un contenedor tipo
+Capacitor con puentes nativos concretos —empezando por el de salud— sobre la misma web. La
+decisión que se toma hoy no es "nunca nativo", es "ninguna segunda base de código mientras
+no haya nadie usando la primera".
+
+**Lo que ya funciona en el móvil y no hay que portar**: la cámara se abre desde el
+formulario de evidencia, el push llega por Web Push, la foto se comprime y se le quitan los
+datos de ubicación en el servidor, y el HUD es la misma pantalla que en escritorio. El
+"port de las features clave" que pide la tarea 2 no es un port: es hacer que la aplicación
+se instale, se vea como una app instalada y no se rompa sin red.
+
+**Lo único que la web no puede dar hoy**, y conviene tenerlo escrito para no descubrirlo
+tarde: Apple Health y Health Connect, que solo se leen desde el dispositivo
+([ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)); los
+widgets y las alarmas exactas del sistema; y el App Store. Nada de eso es el núcleo del
+juego, y las tres cosas se resuelven con una carcasa el día que pesen más que su coste.
+
+**Qué dispararía la revisión.** Se escriben ahora, que no hay ninguna cifra que justificar:
+
+1. **Instalación**: si más de la mitad del uso móvil se queda en el navegador sin instalar,
+   la PWA no está entregando lo que se le supone y el problema es de plataforma, no de
+   copy.
+2. **Push**: si la entrega en iOS instalada baja del 90%, la vía de aviso de Kaizu está
+   rota, y el aviso es lo que sostiene la racha.
+3. **Salud**: si la verificación automática por Apple Health o Health Connect entra en las
+   tres peticiones más repetidas, el puente nativo deja de ser opcional.
+
+**Riesgo aceptado, y es real.** En iOS la PWA depende de que Apple mantenga las web apps de
+pantalla de inicio: en marzo de 2024 anunció retirarlas en la UE al hilo de la DMA y dio
+marcha atrás tras la reacción. Si ese anuncio vuelve, Kaizu pierde el push en iPhone de un
+día para otro. La mitigación no es escribir una app nativa por si acaso: es que la salida
+—envolver esta misma web— esté documentada y sea de semanas, no de meses
+([MOVIL.md](MOVIL.md)).
+
+---
+
+## ADR-034 · El service worker guarda una pantalla, y ninguna más
+
+**Contexto.** El service worker que llegó con el push en la Fase 3 declaraba en su primera
+línea que no cachea nada, y el motivo sigue siendo bueno: una aplicación cuyo estado es
+vida, racha y nivel no puede servir una copia guardada, porque la copia enseña el día de
+ayer y quien la mira cree que va bien.
+
+Instalada en la pantalla de inicio, sin embargo, aparece un problema que en una pestaña no
+existía: **no hay barra de direcciones**. Una navegación sin red deja la pantalla de error
+del navegador dentro de una ventana sin botón de recarga y sin URL que tocar. De ahí solo
+se sale cerrando la aplicación, y quien la cierra a las 23:50 con un hábito por registrar
+pierde el día.
+
+**Decisión.** El service worker guarda **`/offline.html` y el icono, y nada más**. Solo
+responde con esa página cuando una **navegación** `GET` falla. Todo lo demás —la API, los
+datos que pide el enrutador, las Server Actions, cualquier `POST`— sigue yendo a la red sin
+pasar por él.
+
+Un `POST` no se contesta nunca con una página: el navegador daría por hecho que se envió, y
+en esta aplicación lo que se envía es el registro de un hábito.
+
+**Por qué es un fichero HTML suelto y no una ruta de Next.** Una página del producto
+arrastra su hoja de estilos y sus chunks de JavaScript, con hash de compilación y sin red
+para descargarlos: se vería un texto negro sin formato sobre fondo blanco. `offline.html`
+lleva los estilos dentro y la tipografía del sistema. Es la única duplicación de tokens de
+color que hay en el proyecto y está declarada como tal en el propio fichero.
+
+**El worker se registra al cargar la aplicación, no al activar los avisos.** Antes lo hacía
+el botón de `/notificaciones`, lo que dejaba la pantalla sin red sin servir precisamente a
+quien acaba de instalar la app y todavía no ha pasado por ahí. Registrarlo no pide ningún
+permiso ni enseña ninguna notificación: eso lo sigue decidiendo un botón con una
+explicación delante.
+
+**Lo que sigue sin haber, a propósito: no hay modo sin conexión.** No se guardan registros
+para enviarlos luego. Una cola de evidencias pendientes chocaría de frente con dos reglas
+del juego: un día se cierra una vez y no se reabre
+([ADR-016](#adr-016--un-día-se-cierra-una-vez-y-no-se-reabre)), y un hábito se registra una
+sola vez por día. Una foto hecha a las 23:58 que se sincroniza a las 00:03 tendría que
+entrar en un día ya cerrado, o reabrirlo y reescribir hacia atrás la vida y la racha. Vale
+más decir "no hay red, inténtalo cuando la tengas" que aceptar algo que después no se sabe
+dónde poner.
+
+**Coste aceptado.** Una pantalla más que mantener y un puñado de colores repetidos. Se
+revisa si alguna vez hay una razón de peso para funcionar sin conexión, y esa razón traería
+antes la conversación del párrafo anterior que la del tamaño de la caché.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
-pendientes tras la Fase 3:
+pendientes tras la Fase 6:
 
 - **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
   `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
@@ -1007,9 +1125,22 @@ pendientes tras la Fase 3:
 - **Webhooks de Strava** — descartados de momento: exigen una URL pública verificada y un
   endpoint sin autenticar, y mientras no haya despliegue un `pull` cada hora da el mismo
   resultado con una pieza menos que asegurar ([ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía)).
-- **Apple Health y Google Fit** — no es una decisión pendiente sino una imposibilidad
-  actual: los dos solo se leen desde el dispositivo. Su sitio es la **Fase 6**, con app
-  nativa, y el contrato de `integrations/base.py` ya los espera.
+- **Apple Health y Health Connect** — no es una decisión pendiente sino una imposibilidad
+  actual: los dos solo se leen desde el dispositivo. La Fase 6 no los ha desbloqueado, y
+  ahora se sabe por qué: la app móvil es esta misma web instalada
+  ([ADR-033](#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)),
+  que tampoco los alcanza. Llegan con el puente nativo de una carcasa, y esa carcasa se
+  construye cuando la petición pese más que su coste. El contrato de
+  `integrations/base.py` los sigue esperando.
+- **Cuentas de tienda y publicación en Google Play** — el runbook está entero en
+  [MOVIL.md](MOVIL.md) y la pieza de código que hace falta en la web —la verificación de
+  dominio— está escrita e inerte sin las dos variables. Falta la cuenta de Play, el
+  paquete, la ficha y, antes que todo eso, el despliegue.
+- **La suscripción dentro de la app de Play** — la política de pagos de Google choca con
+  cobrar por Stripe. La recomendación escrita es que la app de la tienda no venda nada y
+  premium se contrate en la web ([MOVIL.md §2.3](MOVIL.md)), lo que exige distinguir en el
+  frontend si se está dentro de la app empaquetada. No está implementado a propósito: no
+  hay contenedor contra el que probarlo.
 - **Cuenta de Stripe** — el código de la pasarela está escrito y probado contra un
   proveedor de mentira, e inerte sin claves
   ([ADR-030](#adr-030--el-pago-ocurre-en-stripe-y-el-precio-lo-dice-stripe)). Falta crear
@@ -1024,8 +1155,9 @@ pendientes tras la Fase 3:
   marca. Cuando la marca se cierre, se cambian esas variables y no los componentes. Los
   cuatro temas de la Fase 5 no adelantan esa decisión: redefinen la misma familia de
   tokens, así que cerrar la marca sigue siendo cambiar valores en ese fichero.
-- **OAuth de Google** — sigue pospuesto. No estaba en las tareas de la Fase 2 ni en las de la Fase 3,
-  y no se puede probar sin credenciales de Google. El modelo lo admite sin migración de datos:
+- **OAuth de Google** — sigue pospuesto, ya por quinta fase. No ha estado entre las tareas
+  de ninguna desde que la Fase 2 lo apuntó como objetivo opcional, y no se puede probar sin
+  credenciales de Google. El modelo lo admite sin migración de datos:
   `User.password_hash` es nullable a propósito.
 - **Subida directa al bucket** — descartada en Fase 2 por los tres motivos de
   [ADR-015](#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket). Se revisa cuando

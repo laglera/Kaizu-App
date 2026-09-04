@@ -1,11 +1,73 @@
 /**
- * Service worker de Kaizu: solo notificaciones push.
+ * Service worker de Kaizu: avisos push y una sola pantalla para cuando no hay red.
  *
- * No cachea nada ni intercepta peticiones a propósito. Un service worker que sirve
- * respuestas guardadas es la forma más rápida de que alguien vea el HUD de ayer —vida,
- * racha y nivel congelados— y crea que la aplicación está rota. Aquí el único trabajo es
- * recibir el aviso y abrir la pantalla correcta al tocarlo.
+ * **Sigue sin cachear la aplicación.** Un service worker que sirve respuestas guardadas es
+ * la forma más rápida de que alguien vea el HUD de ayer —vida, racha y nivel congelados— y
+ * crea que está todo bien cuando lleva un día sin registrar nada. Aquí no se guarda ni una
+ * pantalla del producto: la única respuesta almacenada es `/offline.html`, que no contiene
+ * ningún dato.
+ *
+ * Lo que cambió en la Fase 6 es el contexto, no el criterio. Instalada en la pantalla de
+ * inicio, la aplicación no tiene barra de direcciones: si una navegación falla sin red, lo
+ * que queda es la pantalla de error del navegador dentro de una ventana sin botón de
+ * recarga, y de ahí solo se sale cerrando la app. Por eso hay una pantalla propia, y por
+ * eso no hace nada más.
  */
+
+// Al subir de versión, `activate` borra todo lo anterior. Súbela si cambia `PRECACHE`.
+const CACHE = "kaizu-v2";
+
+const RUTA_OFFLINE = "/offline.html";
+
+// La pantalla sin red y su icono. `offline.html` es HTML con los estilos dentro a
+// propósito: es lo único que tiene que poder pintarse sin conexión, y no puede depender de
+// una hoja de estilos ni de un chunk de JavaScript con hash de compilación, que cambian en
+// cada despliegue y no estarían en esta caché.
+const PRECACHE = [RUTA_OFFLINE, "/icono-192.png"];
+
+self.addEventListener("install", (evento) => {
+  evento.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(PRECACHE))
+      // Sin esto, la pantalla sin red del despliegue nuevo esperaría a que se cierren
+      // todas las pestañas abiertas. No hay riesgo de mezclar versiones: no se sirve nada
+      // guardado mientras haya red.
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (evento) => {
+  evento.waitUntil(
+    caches
+      .keys()
+      .then((nombres) =>
+        Promise.all(nombres.filter((n) => n !== CACHE).map((n) => caches.delete(n))),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+/**
+ * Solo las navegaciones, solo cuando fallan.
+ *
+ * `mode: "navigate"` deja fuera todo lo demás: las peticiones a la API, los datos que pide
+ * el enrutador al moverse entre pantallas y las Server Actions siguen yendo a la red sin
+ * pasar por aquí. Y el método tiene que ser `GET`: un envío de formulario que falla no se
+ * puede contestar con una página, porque el navegador daría por hecho que se envió.
+ */
+self.addEventListener("fetch", (evento) => {
+  const peticion = evento.request;
+  if (peticion.method !== "GET" || peticion.mode !== "navigate") return;
+
+  evento.respondWith(
+    fetch(peticion).catch(async () => {
+      const cache = await caches.open(CACHE);
+      const guardada = await cache.match(RUTA_OFFLINE);
+      return guardada ?? Response.error();
+    }),
+  );
+});
 
 self.addEventListener("push", (evento) => {
   if (!evento.data) return;

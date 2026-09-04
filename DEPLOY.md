@@ -175,6 +175,22 @@ es lo primero que hay que mirar, porque el estado de premium no lo enciende nada
 
 ---
 
+## 6 ter. La app móvil (Fase 6)
+
+No hay nada que desplegar aquí: la aplicación instalable **es** este mismo frontend, y
+funciona en cuanto el dominio sirve HTTPS. Quien entre desde el móvil puede añadirla a la
+pantalla de inicio desde `/notificaciones`, y en iPhone es además el requisito para que
+lleguen los avisos.
+
+Lo que sí depende de este despliegue es la publicación en **Google Play**, que empieza
+justo después de esta lista y tiene su propio runbook en [MOVIL.md](MOVIL.md). De ahí
+salen las dos únicas variables nuevas del frontend, `ANDROID_APP_PACKAGE` y
+`ANDROID_APP_FINGERPRINTS`, que no existen hasta que hay una app subida a Play. Sin ellas,
+`/.well-known/assetlinks.json` devuelve 404 a propósito
+([ADR-033](ARCHITECTURE.md#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)).
+
+---
+
 ## 7. Antes de abrir: la lista que no se salta
 
 ```bash
@@ -235,6 +251,10 @@ Esto no lo resuelve ningún despliegue y bloquea la apertura al público:
 - **Dominio y marca "Kaizu"**: sigue abierto (DECISIONS.md §9). El sistema visual es
   neutro a propósito; cuando la marca se cierre se cambian las variables de
   `frontend/src/app/globals.css` y no los componentes.
+- **Cuenta de Google Play Console** (25 USD, pago único) si se va a publicar en la tienda,
+  con su verificación de identidad y el periodo de pruebas cerradas que Play exige a las
+  cuentas personales nuevas. Son semanas de calendario, no de trabajo: conviene abrirla
+  antes de necesitarla ([MOVIL.md §1](MOVIL.md)).
 
 ---
 
