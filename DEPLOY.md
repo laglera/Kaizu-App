@@ -100,6 +100,8 @@ SENTRY_TRACES_SAMPLE_RATE=0.1
 ANALYTICS_ENABLED=true
 POSTHOG_API_KEY=...
 REQUIRE_VERIFIED_EMAIL=true    # ver §6
+GOOGLE_CLIENT_ID=...           # ver §6 quater; sin ellas el método no se ofrece
+GOOGLE_CLIENT_SECRET=...
 ```
 
 `JWT_SECRET_KEY` tiene un valor por defecto que dice `cambiame-en-produccion`. Cambiarlo
@@ -191,6 +193,45 @@ salen las dos únicas variables nuevas del frontend, `ANDROID_APP_PACKAGE` y
 
 ---
 
+## 6 quater. Entrar con Google (Fase 7)
+
+Diez minutos de consola y dos variables. Sin ellas el botón no se pinta y todo lo demás
+funciona igual, así que esto se puede dejar para después de abrir
+([ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)).
+
+1. En [console.cloud.google.com](https://console.cloud.google.com), crea un proyecto (o
+   usa uno existente) y configura la **pantalla de consentimiento de OAuth**: tipo
+   "Externo", nombre de la aplicación, correo de contacto, y el enlace a la política de
+   privacidad y a los términos —los mismos que exige §9—. Con los ámbitos `email`,
+   `profile` y `openid`, que son los tres que Kaizu pide, la aplicación **no necesita
+   pasar la revisión de Google**: son ámbitos no sensibles.
+2. **Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web.**
+3. En "URIs de redirección autorizadas", añade **las dos, exactas**. Google no admite
+   comodines y una barra de más es un `redirect_uri_mismatch`:
+
+   ```
+   https://<tu-dominio>/entrar/google
+   https://<tu-dominio>/perfil/google
+   ```
+
+   Añade también las de `http://localhost:3000` si quieres el mismo cliente en local; lo
+   limpio es tener un cliente distinto para desarrollo.
+4. "Orígenes de JavaScript autorizados" puede quedarse vacío: el código se canjea de
+   servidor a servidor y el navegador nunca habla con Google desde nuestro dominio.
+5. Copia el ID y el secreto a `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` **en la API**, no
+   en el frontend. Reinicia el servicio y comprueba que `/api/v1/auth/metodos` responde
+   `{"password": true, "google": true}`.
+
+**Publicar la pantalla de consentimiento.** Mientras esté "En pruebas", solo entran las
+cuentas que añadas a mano a la lista de usuarios de prueba, y el token caduca a los siete
+días. Pasarla a "En producción" es un botón, e inmediato con estos ámbitos.
+
+**Si se cambia el dominio**, hay que añadir las URIs nuevas en la consola *antes* de
+cambiar `FRONTEND_ORIGIN`: la URI de redirección la calcula el backend a partir de esa
+variable, y una que no esté declarada la rechaza Google, no Kaizu.
+
+---
+
 ## 7. Antes de abrir: la lista que no se salta
 
 ```bash
@@ -251,6 +292,10 @@ Esto no lo resuelve ningún despliegue y bloquea la apertura al público:
 - **Dominio y marca "Kaizu"**: sigue abierto (DECISIONS.md §9). El sistema visual es
   neutro a propósito; cuando la marca se cierre se cambian las variables de
   `frontend/src/app/globals.css` y no los componentes.
+- **Pantalla de consentimiento de Google publicada**, si se ofrece entrar con Google: en
+  modo "En pruebas" solo entran las cuentas de la lista y la sesión caduca a los siete
+  días (§6 quater). Con los ámbitos que Kaizu pide no hace falta revisión de Google, pero
+  sí una política de privacidad publicada — la misma de esta lista.
 - **Cuenta de Google Play Console** (25 USD, pago único) si se va a publicar en la tienda,
   con su verificación de identidad y el periodo de pruebas cerradas que Play exige a las
   cuentas personales nuevas. Son semanas de calendario, no de trabajo: conviene abrirla
