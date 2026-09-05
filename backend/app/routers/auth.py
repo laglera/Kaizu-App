@@ -11,17 +11,25 @@ from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
 from app.schemas.auth import (
     EmailRequest,
+    GoogleCallbackRequest,
+    GoogleCallbackResponse,
+    GoogleInicioResponse,
+    GoogleRegistroOut,
+    GoogleSignupRequest,
     LoginRequest,
     MessageResponse,
+    MetodosResponse,
     PasswordChangeRequest,
     PasswordResetRequest,
     RefreshRequest,
+    SetPasswordRequest,
     SignupRequest,
     TokenPair,
     VerifyEmailRequest,
 )
 from app.schemas.user import UserMe
 from app.services import auth as auth_service
+from app.services import google as google_service
 from app.services import users as users_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -90,6 +98,86 @@ def change_password(
 ) -> MessageResponse:
     auth_service.cambiar_password(session, user, datos.password_actual, datos.password)
     return MessageResponse(detail="Contraseña actualizada. Vuelve a iniciar sesión.")
+
+
+@router.post("/set-password", response_model=MessageResponse)
+def set_password(
+    datos: SetPasswordRequest, user: CurrentUser, session: SessionDep
+) -> MessageResponse:
+    """Primera contraseña de una cuenta abierta con Google.
+
+    Endpoint aparte de `change-password` y no un caso suyo: aquel exige la contraseña
+    actual, y aquí la gracia es que no hay ninguna. Se niega si ya la hay, para que no sea
+    un camino que salte la comprobación del anterior.
+    """
+    auth_service.poner_password(session, user, datos.password)
+    return MessageResponse(detail="Contraseña guardada. Ya puedes entrar también sin Google.")
+
+
+@router.get("/metodos", response_model=MetodosResponse)
+def metodos() -> MetodosResponse:
+    """Con qué se puede entrar aquí. Lo pregunta la pantalla de acceso para no pintar un
+    botón de Google que este servidor no tiene configurado."""
+    return MetodosResponse(google=google_service.disponible())
+
+
+# --- Entrar con Google (Fase 7, ADR-035) ---
+
+
+@router.get("/google/inicio", response_model=GoogleInicioResponse)
+def google_inicio() -> GoogleInicioResponse:
+    inicio = google_service.iniciar("entrar")
+    return GoogleInicioResponse(url=inicio.url, state=inicio.state)
+
+
+@router.post("/google/callback", response_model=GoogleCallbackResponse)
+def google_callback(datos: GoogleCallbackRequest, session: SessionDep) -> GoogleCallbackResponse:
+    """La vuelta de Google: o hay sesión, o falta terminar de registrarse.
+
+    No devuelve 404 cuando la cuenta no existe: el correo que Google acaba de confirmar es
+    suficiente para abrir una, y solo falta lo que Google no puede decir por nadie —la
+    edad y los términos—.
+    """
+    resultado = google_service.entrar(session, datos.code, datos.state, datos.state_esperado)
+    return GoogleCallbackResponse(
+        tokens=resultado.tokens,
+        registro=(
+            GoogleRegistroOut(
+                registro_token=resultado.registro.token,
+                email=resultado.registro.email,
+                nombre=resultado.registro.nombre,
+                username_sugerido=resultado.registro.username_sugerido,
+            )
+            if resultado.registro
+            else None
+        ),
+    )
+
+
+@router.post("/google/completar", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
+def google_completar(datos: GoogleSignupRequest, session: SessionDep) -> TokenPair:
+    _, tokens = google_service.completar_registro(session, datos)
+    return tokens
+
+
+@router.get("/google/vincular", response_model=GoogleInicioResponse)
+def google_inicio_vincular(user: CurrentUser) -> GoogleInicioResponse:
+    """El mismo vaivén, pero con sesión abierta: el `state` lleva dentro de quién es."""
+    inicio = google_service.iniciar("vincular", user)
+    return GoogleInicioResponse(url=inicio.url, state=inicio.state)
+
+
+@router.post("/google/vincular", response_model=UserMe)
+def google_vincular(datos: GoogleCallbackRequest, user: CurrentUser, session: SessionDep) -> UserMe:
+    vinculado = google_service.vincular(
+        session, user, datos.code, datos.state, datos.state_esperado
+    )
+    return users_service.a_privado(session, vinculado)
+
+
+@router.delete("/google", response_model=UserMe)
+def google_desvincular(user: CurrentUser, session: SessionDep) -> UserMe:
+    return users_service.a_privado(session, google_service.desvincular(session, user))
 
 
 @router.get("/password-policy", response_model=dict)

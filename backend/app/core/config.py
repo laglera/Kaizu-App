@@ -63,6 +63,18 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
+    # --- Entrar con Google (Fase 7, ADR-035) ---
+    # Sin estas dos credenciales el botón no se pinta, los endpoints responden que el
+    # método no está configurado y todo lo demás funciona igual, como Sentry sin DSN. Se
+    # sacan de https://console.cloud.google.com/apis/credentials, creando un "ID de
+    # cliente de OAuth" de tipo aplicación web y declarando allí, una por una, las URIs de
+    # redirección que use el frontend (`/entrar/google` y `/perfil/google`).
+    #
+    # No se pide ningún permiso más allá de la identidad (`openid email profile`) y no se
+    # guarda ningún token de Google: se canjea el código, se lee quién es y se tira.
+    GOOGLE_CLIENT_ID: str = ""
+    GOOGLE_CLIENT_SECRET: str = ""
+
     # --- Registro y contraseñas (Fase 1) ---
     PASSWORD_MIN_LENGTH: int = 10
     # Verificar el email no bloquea el acceso en Fase 1: el usuario que acaba de

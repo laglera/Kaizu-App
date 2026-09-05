@@ -47,6 +47,11 @@ class UserMe(UserPublic):
     # autorización real la hace el backend en cada endpoint; esto solo evita un enlace
     # que lleva a un 403.
     es_admin: bool
+    # Cómo puede entrar esta cuenta (Fase 7). El perfil los necesita los dos para no
+    # ofrecer quitar Google a quien se quedaría fuera, ni pedir la contraseña actual a
+    # quien nunca tuvo ninguna.
+    tiene_password: bool
+    google_vinculado: bool
     consent_evidencia: bool
     # Tercer consentimiento (Fase 4): mandar la foto a un modelo de visión para que
     # opine si es coherente con el hábito. Apagado por defecto.
