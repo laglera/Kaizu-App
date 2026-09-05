@@ -106,6 +106,13 @@ export const publicApi = {
     apiFetch<{ min_length: number; max_bytes: number; min_signup_age: number }>(
       `${PREFIJO}/auth/password-policy`,
     ),
+  /**
+   * Con qué se puede entrar en este servidor (Fase 7). Lo decide el backend y no una
+   * variable del frontend: las credenciales de Google viven allí, y dos sitios donde
+   * escribir si el método existe son dos sitios que pueden discrepar — un botón que
+   * lleva a un 409 es peor que no tener botón.
+   */
+  metodos: () => apiFetch<{ password: boolean; google: boolean }>(`${PREFIJO}/auth/metodos`),
 };
 
 export { API_URL, PREFIJO };

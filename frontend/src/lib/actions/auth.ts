@@ -12,10 +12,19 @@
  * negocio en el cliente es garantizarse que un día dejen de coincidir.
  */
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiError, PREFIJO, apiFetch } from "@/lib/api";
-import { borrarSesion, getAccessToken, getRefreshToken, guardarSesion } from "@/lib/session";
+import {
+  borrarRegistroGoogle,
+  borrarSesion,
+  getAccessToken,
+  getRefreshToken,
+  getRegistroGoogle,
+  guardarOAuthState,
+  guardarSesion,
+} from "@/lib/session";
 import type { TokenPair, UserMe } from "@/lib/types";
 
 export type EstadoFormulario = {
@@ -97,6 +106,72 @@ export async function entrarComoDev(
   }
 
   redirect(texto(datos, "volver_a") || "/dashboard");
+}
+
+/**
+ * Empieza el vaivén con Google (Fase 7, ADR-035).
+ *
+ * El `state` que devuelve el backend se guarda en una cookie `httpOnly` antes de salir, y
+ * la ruta de vuelta lo compara con el que traiga la URL. Sin esa comparación, un enlace
+ * preparado por otra persona podría dejar *su* cuenta de Google conectada a tu sesión.
+ *
+ * Es una Server Action y no un enlace directo porque hay que escribir esa cookie: un
+ * `<a href>` a Google saldría sin nada guardado.
+ */
+export async function entrarConGoogle(
+  _previo: EstadoFormulario,
+  _datos: FormData,
+): Promise<EstadoFormulario> {
+  let url: string;
+  try {
+    const inicio = await apiFetch<{ url: string; state: string }>(`${PREFIJO}/auth/google/inicio`);
+    await guardarOAuthState(inicio.state);
+    url = inicio.url;
+  } catch (error) {
+    return comoError(error);
+  }
+  redirect(url);
+}
+
+/**
+ * Termina el alta de quien ha entrado con Google y todavía no tenía cuenta.
+ *
+ * El correo no viaja en el formulario: va dentro del token de registro que firmó el
+ * backend tras verificar el `id_token`. Lo que se pide aquí es lo que Google no puede
+ * decir por nadie — la edad y los términos (DECISIONS.md §6.1) —.
+ */
+export async function completarRegistroGoogle(
+  _previo: EstadoFormulario,
+  datos: FormData,
+): Promise<EstadoFormulario> {
+  const registro = await getRegistroGoogle();
+  if (!registro) {
+    return { error: "El registro ha caducado. Vuelve a entrar con Google." };
+  }
+  if (datos.get("acepta_terminos") !== "on") {
+    return { error: "Hay que aceptar los términos para crear la cuenta" };
+  }
+
+  try {
+    const tokens = await apiFetch<TokenPair>(`${PREFIJO}/auth/google/completar`, {
+      method: "POST",
+      body: {
+        registro_token: registro.registro_token,
+        username: texto(datos, "username").toLowerCase(),
+        fecha_nacimiento: texto(datos, "fecha_nacimiento"),
+        timezone: texto(datos, "timezone") || "Europe/Madrid",
+        display_name: texto(datos, "display_name") || null,
+        acepta_terminos: true,
+        consiente_evidencia: datos.get("consiente_evidencia") === "on",
+      },
+    });
+    await guardarSesion(tokens);
+    await borrarRegistroGoogle();
+  } catch (error) {
+    return comoError(error);
+  }
+
+  redirect("/habitos/elegir");
 }
 
 export async function crearCuenta(
@@ -216,6 +291,70 @@ export async function reenviarVerificacion(): Promise<EstadoFormulario> {
   } catch (error) {
     return comoError(error);
   }
+}
+
+/**
+ * Primera contraseña de una cuenta abierta con Google (Fase 7).
+ *
+ * Acción distinta de `cambiarPassword` y no un caso suyo, igual que en el backend: aquella
+ * pide la contraseña actual, y aquí la gracia es que no hay ninguna.
+ */
+export async function ponerPassword(
+  _previo: EstadoFormulario,
+  datos: FormData,
+): Promise<EstadoFormulario> {
+  const password = String(datos.get("password") ?? "");
+  if (password !== String(datos.get("password_repetida") ?? "")) {
+    return { error: "Las dos contraseñas no coinciden" };
+  }
+  try {
+    const { detail } = await apiFetch<{ detail: string }>(`${PREFIJO}/auth/set-password`, {
+      method: "POST",
+      token: await getAccessToken(),
+      body: { password },
+    });
+    // No se cierra la sesión, al revés que al cambiarla: aquí no hay ninguna contraseña
+    // anterior de la que sospechar.
+    refresh();
+    return { exito: detail };
+  } catch (error) {
+    return comoError(error);
+  }
+}
+
+/** Empieza el vaivén para vincular Google a la sesión abierta, desde el perfil. */
+export async function vincularGoogle(
+  _previo: EstadoFormulario,
+  _datos: FormData,
+): Promise<EstadoFormulario> {
+  let url: string;
+  try {
+    const inicio = await apiFetch<{ url: string; state: string }>(
+      `${PREFIJO}/auth/google/vincular`,
+      { token: await getAccessToken() },
+    );
+    await guardarOAuthState(inicio.state);
+    url = inicio.url;
+  } catch (error) {
+    return comoError(error);
+  }
+  redirect(url);
+}
+
+export async function desvincularGoogle(
+  _previo: EstadoFormulario,
+  _datos: FormData,
+): Promise<EstadoFormulario> {
+  try {
+    await apiFetch<UserMe>(`${PREFIJO}/auth/google`, {
+      method: "DELETE",
+      token: await getAccessToken(),
+    });
+  } catch (error) {
+    return comoError(error);
+  }
+  refresh();
+  return { exito: "Google desvinculado" };
 }
 
 export async function cambiarPassword(

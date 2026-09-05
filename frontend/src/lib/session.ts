@@ -19,8 +19,21 @@ import type { TokenPair } from "./types";
 
 export const COOKIE_ACCESS = "kaizu_access";
 export const COOKIE_REFRESH = "kaizu_refresh";
+/**
+ * El `state` del vaivén con Google (Fase 7). Se guarda aquí, en una cookie que el
+ * JavaScript de la página no puede leer, y se compara con el que trae la URL de vuelta.
+ * Es lo que ata la vuelta al navegador que empezó: un `state` firmado que solo viaje por
+ * la URL lo puede colocar cualquiera en el enlace que te manda.
+ */
+export const COOKIE_OAUTH_STATE = "kaizu_oauth_state";
+/** El registro a medias de quien entró con Google y todavía no tiene cuenta. */
+export const COOKIE_REGISTRO_GOOGLE = "kaizu_google_registro";
 
 const DIAS_30 = 60 * 60 * 24 * 30;
+// Lo que tarda alguien en pasar por la pantalla de Google, con margen. Más vida es más
+// tiempo en el que un `state` filtrado seguiría sirviendo.
+const MINUTOS_15 = 60 * 15;
+const MINUTOS_30 = 60 * 30;
 
 /**
  * `secure` solo en producción: en `http://localhost` una cookie `secure` no se guarda, y
@@ -54,4 +67,47 @@ export async function getAccessToken(): Promise<string | null> {
 
 export async function getRefreshToken(): Promise<string | null> {
   return (await cookies()).get(COOKIE_REFRESH)?.value ?? null;
+}
+
+// --- El vaivén con Google (Fase 7, ADR-035) ---
+
+export async function guardarOAuthState(state: string): Promise<void> {
+  (await cookies()).set(COOKIE_OAUTH_STATE, state, { ...opcionesCookie, maxAge: MINUTOS_15 });
+}
+
+export async function tomarOAuthState(): Promise<string> {
+  /** Se lee y se borra: un `state` sirve para una vuelta y solo una. */
+  const store = await cookies();
+  const valor = store.get(COOKIE_OAUTH_STATE)?.value ?? "";
+  store.delete(COOKIE_OAUTH_STATE);
+  return valor;
+}
+
+export type RegistroGoogle = {
+  registro_token: string;
+  email: string;
+  nombre: string | null;
+  username_sugerido: string;
+};
+
+export async function guardarRegistroGoogle(registro: RegistroGoogle): Promise<void> {
+  (await cookies()).set(COOKIE_REGISTRO_GOOGLE, JSON.stringify(registro), {
+    ...opcionesCookie,
+    maxAge: MINUTOS_30,
+  });
+}
+
+export async function getRegistroGoogle(): Promise<RegistroGoogle | null> {
+  const valor = (await cookies()).get(COOKIE_REGISTRO_GOOGLE)?.value;
+  if (!valor) return null;
+  try {
+    return JSON.parse(valor) as RegistroGoogle;
+  } catch {
+    // Una cookie ilegible es una cookie vieja: se trata como si no estuviera.
+    return null;
+  }
+}
+
+export async function borrarRegistroGoogle(): Promise<void> {
+  (await cookies()).delete(COOKIE_REGISTRO_GOOGLE);
 }
