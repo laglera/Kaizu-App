@@ -36,8 +36,15 @@ class PasswordMixin(BaseModel):
         return _validar_password(valor)
 
 
-class SignupRequest(PasswordMixin):
-    email: EmailStr
+class AltaBase(BaseModel):
+    """Lo que hace falta para abrir una cuenta, venga de donde venga.
+
+    Está separado de `SignupRequest` porque el alta con Google (Fase 7) pide exactamente
+    esto y nada de contraseña ni de correo: el correo lo pone el token de registro que
+    Google respalda. Duplicar la edad mínima y los términos en un segundo schema sería
+    duplicar el cumplimiento, que es justo lo que no puede divergir.
+    """
+
     username: Username
     fecha_nacimiento: date
     # El navegador la detecta con `Intl.DateTimeFormat().resolvedOptions().timeZone` y el
@@ -59,11 +66,6 @@ class SignupRequest(PasswordMixin):
             raise ValueError("El usuario solo admite minúsculas, números y guion bajo (3-20)")
         return normalizado
 
-    @field_validator("email")
-    @classmethod
-    def email_normalizado(cls, valor: str) -> str:
-        return valor.strip().lower()
-
     @field_validator("timezone")
     @classmethod
     def timezone_valida(cls, valor: str) -> str:
@@ -81,6 +83,26 @@ class SignupRequest(PasswordMixin):
         if edad > 120:
             raise ValueError("Fecha de nacimiento no válida")
         return self
+
+
+class SignupRequest(AltaBase, PasswordMixin):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def email_normalizado(cls, valor: str) -> str:
+        return valor.strip().lower()
+
+
+class GoogleSignupRequest(AltaBase):
+    """Segundo paso del alta con Google: lo que Google no puede decir por nadie.
+
+    Sin `email` ni `password`. El correo va dentro de `registro_token`, firmado por el
+    servidor tras verificar el `id_token`; aceptarlo en el cuerpo permitiría darse de alta
+    con la dirección de otro.
+    """
+
+    registro_token: str
 
 
 def _edad_en_anios(nacimiento: date, hoy: date | None = None) -> int:
@@ -126,6 +148,49 @@ class PasswordResetRequest(PasswordMixin):
 
 class PasswordChangeRequest(PasswordMixin):
     password_actual: str
+
+
+class GoogleInicioResponse(BaseModel):
+    """A dónde mandar el navegador y qué guardar mientras tanto."""
+
+    url: str
+    # El frontend lo guarda en una cookie `httpOnly` y lo devuelve al volver. Es lo que
+    # ata la vuelta al mismo navegador que empezó (ADR-035).
+    state: str
+
+
+class GoogleCallbackRequest(BaseModel):
+    code: str
+    # El que trae la URL de vuelta y el que estaba guardado. Tienen que ser el mismo.
+    state: str
+    state_esperado: str
+
+
+class GoogleRegistroOut(BaseModel):
+    """Quien todavía no tiene cuenta: lo que Google ya sabe, para rellenar el resto."""
+
+    registro_token: str
+    email: str
+    nombre: str | None = None
+    username_sugerido: str
+
+
+class GoogleCallbackResponse(BaseModel):
+    """O sesión, o registro pendiente. Nunca las dos cosas a la vez."""
+
+    tokens: TokenPair | None = None
+    registro: GoogleRegistroOut | None = None
+
+
+class MetodosResponse(BaseModel):
+    """Con qué se puede entrar en este servidor. `google` es falso sin credenciales."""
+
+    password: bool = True
+    google: bool
+
+
+class SetPasswordRequest(PasswordMixin):
+    """Ponerse la primera contraseña, sin saber ninguna anterior porque no la hay."""
 
 
 class MessageResponse(BaseModel):

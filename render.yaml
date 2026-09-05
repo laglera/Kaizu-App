@@ -60,6 +60,13 @@ services:
         sync: false
       - key: SMTP_PASSWORD
         sync: false
+      # Entrar con Google (Fase 7). Sin las dos, el método no se ofrece y la aplicación
+      # funciona igual. Las URIs de redirección hay que declararlas en la consola de
+      # Google, exactas: /entrar/google y /perfil/google del dominio del frontend.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
 
   - type: worker
     name: kaizu-worker

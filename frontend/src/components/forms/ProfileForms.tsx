@@ -4,7 +4,14 @@ import { useActionState, useState, useTransition } from "react";
 
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Alert, Button, Card, Field, Input, Select, Textarea } from "@/components/ui";
-import { reenviarVerificacion, cambiarPassword, type EstadoFormulario } from "@/lib/actions/auth";
+import {
+  cambiarPassword,
+  desvincularGoogle,
+  ponerPassword,
+  reenviarVerificacion,
+  vincularGoogle,
+  type EstadoFormulario,
+} from "@/lib/actions/auth";
 import { borrarCuenta, guardarPerfil, subirAvatar, type EstadoPerfil } from "@/lib/actions/profile";
 import type { UserMe } from "@/lib/types";
 
@@ -139,6 +146,126 @@ export function AvatarForm({ usuario }: { usuario: UserMe }) {
         </SubmitButton>
       </form>
     </Card>
+  );
+}
+
+/**
+ * Las formas de entrar en la cuenta (Fase 7, ADR-035).
+ *
+ * Una sola tarjeta y no dos porque son la misma decisión: mientras haya una forma de
+ * entrar, la otra se puede quitar. Por eso el botón de desvincular no aparece si no hay
+ * contraseña, y por eso el de ponerse una está aquí y no en la sección de cambiarla.
+ */
+export function AccesoForm({
+  usuario,
+  minLength,
+  aviso,
+  error,
+}: {
+  usuario: UserMe;
+  minLength: number;
+  aviso?: string;
+  error?: string;
+}) {
+  const [estado, accion, pending] = useActionState<EstadoFormulario, FormData>(
+    desvincularGoogle,
+    {},
+  );
+  const [estadoVincular, accionVincular, pendingVincular] = useActionState<
+    EstadoFormulario,
+    FormData
+  >(vincularGoogle, {});
+
+  return (
+    <Card>
+      <h2>Cómo entras</h2>
+
+      <div className="mt-4 flex flex-col gap-4">
+        {aviso ? <Alert tipo="exito">{aviso}</Alert> : null}
+        {error ? <Alert tipo="error">{error}</Alert> : null}
+        {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
+        {estadoVincular.error ? <Alert tipo="error">{estadoVincular.error}</Alert> : null}
+
+        <div className="border-borde rounded-control flex flex-wrap items-center justify-between gap-3 border px-4 py-3">
+          <div className="text-sm">
+            <p className="font-medium">Google</p>
+            <p className="text-texto-suave text-xs">
+              {usuario.google_vinculado
+                ? "Vinculado. No guardamos ninguna credencial de Google."
+                : "Sin vincular. Entrar con un toque, sin escribir la contraseña."}
+            </p>
+          </div>
+          {usuario.google_vinculado ? (
+            usuario.tiene_password ? (
+              <form action={accion}>
+                <SubmitButton pending={pending} variante="peligro">
+                  Desvincular
+                </SubmitButton>
+              </form>
+            ) : (
+              // Sin contraseña, quitar Google sería cerrarse la puerta desde dentro. El
+              // botón no se pinta y se dice por qué, en vez de enseñar uno que da 409.
+              <p className="text-texto-suave max-w-xs text-xs">
+                Ponte una contraseña abajo si quieres poder desvincular Google: ahora mismo es tu
+                única forma de entrar.
+              </p>
+            )
+          ) : (
+            <form action={accionVincular}>
+              <SubmitButton pending={pendingVincular} variante="secundario">
+                Vincular Google
+              </SubmitButton>
+            </form>
+          )}
+        </div>
+      </div>
+
+      {usuario.tiene_password ? null : <PrimeraPassword minLength={minLength} />}
+    </Card>
+  );
+}
+
+function PrimeraPassword({ minLength }: { minLength: number }) {
+  const [estado, accion, pending] = useActionState<EstadoFormulario, FormData>(ponerPassword, {});
+
+  return (
+    <form action={accion} className="mt-5 flex flex-col gap-5">
+      <div>
+        <h3 className="text-base font-medium">Ponerte una contraseña</h3>
+        <p className="text-texto-suave mt-1 text-sm">
+          Opcional. Te deja entrar también sin Google, y es lo que hace falta para poder
+          desvincularlo.
+        </p>
+      </div>
+
+      {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
+      {estado.exito ? <Alert tipo="exito">{estado.exito}</Alert> : null}
+
+      <Field label="Contraseña" id="password_primera" hint={`Mínimo ${minLength} caracteres.`}>
+        <Input
+          id="password_primera"
+          name="password"
+          type="password"
+          autoComplete="new-password"
+          minLength={minLength}
+          required
+        />
+      </Field>
+
+      <Field label="Repítela" id="password_primera_repetida">
+        <Input
+          id="password_primera_repetida"
+          name="password_repetida"
+          type="password"
+          autoComplete="new-password"
+          required
+        />
+      </Field>
+
+      <SubmitButton pending={pending} variante="secundario" className="self-start">
+        Guardar contraseña
+      </SubmitButton>
+    </form>
   );
 }
 

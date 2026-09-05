@@ -382,7 +382,70 @@ Play es un runbook de una tarde el día que haya dominio y cuenta.
 
 Sigue **pendiente el OAuth de Google**, por quinta fase consecutiva y por el mismo motivo
 de siempre: no ha estado entre las tareas de ninguna y no se puede probar sin credenciales
-de Google.
+de Google. **Es lo que hace la Fase 7.**
+
+---
+
+### **FASE 7 — Entrar con Google**
+**Objetivo**: cerrar la única deuda de código que este documento nombra y ninguna fase
+recogió.
+
+> **Esta fase no estaba en el plan original, y conviene decir por qué está.** Las seis
+> anteriores eran producto: qué hace la app. Al cerrar la Fase 6 no quedaba ninguna fase
+> siguiente, y sí dos pendientes escritos: el **despliegue a producción** —que no depende
+> de este repositorio sino de contratar hosting, y sigue exactamente donde lo dejó la Fase
+> 2— y el **OAuth de Google**, aplazado cinco fases seguidas por el mismo motivo cada vez:
+> no estaba entre las tareas de ninguna. De los dos, este es el que se puede hacer aquí
+> dentro. El modelo lo esperaba desde la primera migración: `User.password_hash` es
+> nullable a propósito, con un comentario que decía "el login con Google crea usuarios sin
+> contraseña".
+
+**Tareas**:
+1. Verificación de la identidad de Google (OpenID Connect) y las reglas de qué pasa con
+   cada cuenta: la que ya existe, la que existe con ese correo y la que no existe.
+2. El botón y las pantallas: entrar, terminar de registrarse, y gestionar las formas de
+   acceso desde el perfil.
+3. Runbook de la consola de Google y documentación.
+
+**Entregable**: se entra con Google en cualquier servidor que tenga las dos credenciales
+configuradas, y en el que no las tenga la aplicación funciona exactamente igual que antes.
+
+**COMPLETADA (5 de septiembre de 2026).** Las decisiones, en
+[ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu):
+
+1. **Solo identidad.** Se piden `openid email profile` y nada más, no se pide token de
+   refresco y **no se guarda ninguna credencial de Google**: se canjea el código, se lee
+   quién es la persona y se tira. Es la diferencia con Strava, donde el token se conserva
+   cifrado porque hay que volver a preguntar cada hora; aquí no hay nada que volver a
+   preguntar, así que no hay nada que cifrar ni que rotar.
+2. **La cuenta sigue siendo de Kaizu.** Se guarda el `sub` del `id_token` y no el correo
+   —el correo de una cuenta de Google puede cambiar, el `sub` no— en una columna de
+   `user_account`, con el disparador escrito de cuándo eso tendría que convertirse en una
+   tabla: el día que haya un segundo proveedor.
+3. **Una cuenta nueva no se crea sola, y es lo que más forma le da al flujo.** Google no
+   dice la edad ni acepta los términos por nadie, y Kaizu exige las dos cosas
+   ([DECISIONS.md §6.1](DECISIONS.md)). Así que el vaivén no termina en una sesión sino en
+   un token de registro de vida corta, y la persona rellena lo que falta. El correo va
+   firmado dentro de ese token y no en el formulario: si viajara en el formulario,
+   cualquiera podría darse de alta con la dirección de otro.
+4. **Si el correo ya tiene cuenta, se vincula en vez de fallar.** No abre ninguna puerta
+   nueva —quien controla ese buzón ya podía entrar pidiendo un restablecimiento— y evita
+   una pantalla sin salida delante de alguien que acaba de demostrar que el correo es
+   suyo. Un correo que Google **no** ha confirmado, en cambio, no entra.
+5. **Desvincular exige tener contraseña**, y por eso se puede poner la primera desde el
+   perfil. Sin ella, quitar Google es cerrarse la puerta desde dentro, y el botón ni se
+   pinta.
+
+**Inerte sin credenciales**, como Sentry sin DSN, la pasarela sin claves de Stripe o el
+push sin VAPID: sin `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` el botón no se pinta —lo
+decide el backend, no una variable del frontend— y la aplicación funciona exactamente como
+antes. Falta, por tanto, **crear el cliente de OAuth en la consola de Google**, que no se
+puede hacer sin dominio: las URIs de redirección se declaran una a una y exactas. El
+runbook está en [DEPLOY.md §6 quater](DEPLOY.md).
+
+**Sigue pendiente el despliegue a producción**, desde la Fase 2 y por el mismo motivo:
+exige una base de datos gestionada y un hosting de pago, y la decisión fue no contratar
+nada por ahora. Es lo que bloquea, ahora ya sin excepción, todo lo que queda.
 
 ---
 

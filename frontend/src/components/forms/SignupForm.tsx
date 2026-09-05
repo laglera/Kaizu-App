@@ -3,11 +3,21 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
+import { BotonGoogle } from "@/components/forms/BotonGoogle";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Alert, Card, Field, Input } from "@/components/ui";
 import { crearCuenta, type EstadoFormulario } from "@/lib/actions/auth";
 
-export function SignupForm({ minLength, edadMinima }: { minLength: number; edadMinima: number }) {
+export function SignupForm({
+  minLength,
+  edadMinima,
+  google = false,
+}: {
+  minLength: number;
+  edadMinima: number;
+  /** Pinta el alta con Google. Falso si este servidor no tiene credenciales. */
+  google?: boolean;
+}) {
   const [estado, accion, pending] = useActionState<EstadoFormulario, FormData>(crearCuenta, {});
 
   // La zona horaria se detecta en el navegador —el servidor no puede saberla— y se
@@ -23,6 +33,18 @@ export function SignupForm({ minLength, edadMinima }: { minLength: number; edadM
   return (
     <Card>
       <h1>Crear cuenta</h1>
+
+      {/* Arriba, al revés que en la pantalla de entrar: aquí es el camino corto, y quien
+          no lo quiera tiene el formulario entero justo debajo. */}
+      {google ? (
+        <div className="mt-5 flex flex-col gap-4">
+          <BotonGoogle etiqueta="Crear cuenta con Google" />
+          <div className="text-texto-suave flex items-center gap-3 text-xs">
+            <span className="bg-borde h-px flex-1" />o<span className="bg-borde h-px flex-1" />
+          </div>
+        </div>
+      ) : null}
+
       <form action={enviar} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
 

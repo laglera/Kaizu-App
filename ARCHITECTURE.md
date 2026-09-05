@@ -4,13 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 6 cerrada · **Última revisión**: 2026-09-04
+> **Estado**: Fase 7 cerrada · **Última revisión**: 2026-09-05
 
 > **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 035.
+> El siguiente ADR es el 036.
 
 ---
 
@@ -50,6 +50,7 @@ Kaizu-App/
 │   │                 cierre de día, compañero, moderación, boleta, export, retención,
 │   │                 dificultad adaptativa, integraciones, analítica, propuestas
 │   ├── app/integrations/ servicios externos de actividad (Strava)
+│   ├── app/identity/ proveedores de identidad de terceros (Google)
 │   ├── app/storage/  evidencia en S3/R2
 │   ├── app/analytics/eventos de producto
 │   ├── app/worker/   scheduler y jobs
@@ -1102,10 +1103,108 @@ antes la conversación del párrafo anterior que la del tamaño de la caché.
 
 ---
 
+## ADR-035 · Entrar con Google: solo identidad, y la cuenta sigue siendo de Kaizu
+
+**Contexto.** El OAuth de Google lo apuntó la Fase 2 como objetivo opcional y lo fueron
+aplazando cinco fases seguidas, siempre por el mismo motivo: no estuvo entre las tareas de
+ninguna. [ADR-002](#adr-002--autenticación-jwt-propio) ya lo había contado entre el coste
+asumido de no usar un proveedor gestionado, y `User.password_hash` es nullable desde la
+primera migración justo para esto.
+
+**Decisión.** Se implementa OpenID Connect contra Google, con el flujo de código
+autorizado, pidiendo `openid email profile` y nada más. Kaizu **no guarda ninguna
+credencial de Google**: canjea el código, lee quién es la persona y lo tira. No se pide
+token de refresco porque no hay ninguna API de Google que consultar después.
+
+Es la diferencia con [ADR-024](#adr-024--wearables-strava-sí-apple-health-y-google-fit-no-todavía):
+allí el token se conserva —cifrado— porque hay que volver a preguntar cada hora. Aquí no
+hay nada que volver a preguntar, así que no hay nada que cifrar ni que rotar. Por eso el
+proveedor vive en `app/identity/` y no en `app/integrations/`: son dos cosas distintas.
+
+**La cuenta sigue siendo de Kaizu.** Google es una forma de entrar, no el sitio donde vive
+el usuario. El identificador que se guarda es el `sub` del `id_token` y no el correo,
+porque el correo de una cuenta de Google puede cambiar y el `sub` no; y se guarda en una
+columna de `user_account`, no en una tabla de identidades federadas. **Cuándo dejaría de
+ser correcto**: el día que haya un segundo proveedor, o que una cuenta pueda tener dos
+identidades del mismo. Hasta entonces, una tabla con como mucho una fila por usuario es un
+JOIN en el camino del login a cambio de nada.
+
+**Lo que se comprueba del `id_token`, y por qué se comprueba entero.** Firma contra el
+JWKS de Google —cacheado una hora, que es lo que tarda en notarse una rotación—, emisor
+(los dos que Google usa indistintamente), destinatario, caducidad y `nonce`. El código se
+canjea de servidor a servidor, así que la especificación permitiría saltarse la firma; no
+se hace, porque entonces la corrección de esto dependería de que nadie mueva nunca el flujo
+a un sitio donde el token llegue por el navegador, y esa clase de suposición no sobrevive a
+un refactor. El `nonce` viaja dentro del `state` firmado, así que no hay nada que guardar
+en servidor entre la ida y la vuelta.
+
+**El `state` se compara contra una cookie, no solo contra su firma.** Va firmado para que
+no se pueda inventar, pero eso por sí solo no impide el CSRF: quien te manda un enlace
+puede mandarte uno con *su* `state` legítimo dentro. Lo que ata la vuelta al navegador que
+empezó es que el frontend lo guarde en una cookie `httpOnly` y lo devuelva; el backend
+exige que los dos sean el mismo. Es la comprobación que en Strava hace la sesión —allí ya
+hay una—, y aquí no puede hacerla nadie porque todavía no hay usuario.
+
+**Un correo que Google no ha confirmado no entra.** El `id_token` trae `email_verified`, y
+hay cuentas de Workspace donde es falso. Aceptarlas sería dejar que alguien reclame una
+dirección que no ha demostrado tener, que es exactamente lo que el enlace de verificación
+de la Fase 1 existe para impedir.
+
+**Si el correo ya tiene cuenta, se vincula en vez de fallar.** No abre ninguna puerta
+nueva: quien controla ese buzón ya podía entrar pidiendo un restablecimiento de contraseña.
+Lo que evita es una pantalla sin salida —"ese correo ya existe"— delante de alguien que
+acaba de demostrar que es suyo. La cuenta conserva su contraseña, y el correo pasa a contar
+como verificado porque Google acaba de verificarlo.
+
+**Una cuenta nueva no se crea sola, y esto es lo que más forma le da al flujo.** Google no
+dice la edad ni acepta los términos por nadie, y Kaizu exige las dos cosas
+([DECISIONS.md §6.1](DECISIONS.md)): 16 años y consentimiento explícito, con la casilla de
+la evidencia aparte porque puede ser dato de salud. Así que el vaivén no termina en una
+sesión sino en un **token de registro** de vida corta, firmado, con el `sub` y el correo ya
+verificados dentro; la persona rellena lo que falta en `/crear-cuenta/google` y la cuenta se
+crea entonces. El correo no viaja en ese formulario: si viajara, cualquiera podría darse de
+alta con la dirección de otro.
+
+**Dos tipos de token nuevos.** `oauth_state` y `registro`, en vez de reutilizar el de
+acceso como hace el `state` de Strava. El motivo es concreto: el `sub` de Google es una
+cadena de dígitos, igual que un id de usuario, y `decode_token` distingue por tipo. Sin
+esa distinción, un token de registro presentado como `Bearer` abriría la cuenta cuyo id
+coincidiera. Hay un test que lo intenta.
+
+**Desvincular exige tener contraseña**, y por eso existe `set-password`: una ruta aparte de
+"cambiar contraseña" —que pide la actual— y que se niega si ya hay una, para no ser el
+atajo que salta esa comprobación. Sin contraseña, quitar Google es cerrarse la puerta desde
+dentro, y el perfil ni siquiera pinta el botón.
+
+**Lo que no se guarda.** La foto de perfil que Google ofrece. El avatar de Kaizu vive en su
+bucket y se firma en cada lectura ([ADR-003](#adr-003--evidencia-en-almacenamiento-s3-compatible-región-ue)),
+y una URL de terceros en la interfaz le cuenta a Google cada vez que alguien mira su propio
+perfil. Por lo mismo, el logotipo del botón es un SVG en línea: pedirle la imagen a Google
+en la pantalla de acceso le diría quién está a punto de entrar antes de que la persona lo
+decida.
+
+**Inerte sin credenciales**, como Sentry sin DSN: sin `GOOGLE_CLIENT_ID` y
+`GOOGLE_CLIENT_SECRET` el botón no se pinta —lo dice el backend en `/auth/metodos`, no una
+variable del frontend— y los endpoints responden que el método no está configurado.
+
+**Coste asumido.** Google es ahora una dependencia de disponibilidad para quien entre por
+ahí: si Google no responde, esa persona no entra. La mitigación es que nadie está obligado
+a usarlo y que cualquiera puede ponerse una contraseña desde el perfil. Y una nota para el
+día que exista la app de iOS: la App Store exige ofrecer "Iniciar sesión con Apple" a
+quien ofrezca login social de terceros, así que ese día habrá que añadir un segundo
+proveedor — que es, justamente, el disparador que convierte `google_sub` en una tabla.
+
+**Lo que sigue sin estar.** No hay PKCE: con el flujo de código y `client_secret` en
+servidor no aporta nada contra el ataque que previene, que es la interceptación del código
+en un cliente público. Se añade el día que este flujo lo use un cliente que no pueda
+guardar un secreto.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
-pendientes tras la Fase 6:
+pendientes tras la Fase 7:
 
 - **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
   `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
@@ -1155,10 +1254,12 @@ pendientes tras la Fase 6:
   marca. Cuando la marca se cierre, se cambian esas variables y no los componentes. Los
   cuatro temas de la Fase 5 no adelantan esa decisión: redefinen la misma familia de
   tokens, así que cerrar la marca sigue siendo cambiar valores en ese fichero.
-- **OAuth de Google** — sigue pospuesto, ya por quinta fase. No ha estado entre las tareas
-  de ninguna desde que la Fase 2 lo apuntó como objetivo opcional, y no se puede probar sin
-  credenciales de Google. El modelo lo admite sin migración de datos:
-  `User.password_hash` es nullable a propósito.
+- **Credenciales de Google** — el OAuth de Google **ya está implementado** (Fase 7,
+  [ADR-035](#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)) y
+  probado contra un proveedor de mentira, e inerte sin configurar. Falta crear el ID de
+  cliente de OAuth en la consola de Google y declarar allí las dos URIs de redirección
+  exactas; el runbook está en [DEPLOY.md](DEPLOY.md). Como todo lo demás de esta lista,
+  espera al despliegue: las URIs de producción no existen hasta que haya dominio.
 - **Subida directa al bucket** — descartada en Fase 2 por los tres motivos de
   [ADR-015](#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket). Se revisa cuando
   el volumen de vídeo haga notar el paso por el proceso web.

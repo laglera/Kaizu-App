@@ -329,6 +329,26 @@ def restablecer_password(session: Session, token: str, nueva: str) -> User:
     return user
 
 
+def poner_password(session: Session, user: User, nueva: str) -> None:
+    """La primera contraseña de una cuenta abierta con Google (Fase 7).
+
+    Se niega si ya hay una: cambiarla exige saber la anterior, y una ruta que no la pide
+    convertiría cualquier sesión robada en un cambio de contraseña.
+
+    No revoca las demás sesiones, a diferencia de cambiarla: aquí no hay ninguna sospecha
+    de que la anterior estuviera comprometida —no había ninguna— y cerrarle la sesión a
+    alguien por ponerse una contraseña es castigar la buena costumbre.
+    """
+    if user.password_hash is not None:
+        raise ConflictError(
+            "Esta cuenta ya tiene contraseña: cámbiala desde el perfil", code="ya_tiene_password"
+        )
+    user.password_hash = hash_password(nueva)
+    session.add(user)
+    session.commit()
+    logger.info("Primera contraseña guardada", extra={"user_id": user.id})
+
+
 def cambiar_password(session: Session, user: User, actual: str, nueva: str) -> None:
     if user.password_hash is None or not verify_password(actual, user.password_hash):
         raise UnauthorizedError("La contraseña actual no es correcta", code="password_incorrecta")

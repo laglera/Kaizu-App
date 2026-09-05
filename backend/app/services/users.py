@@ -55,6 +55,8 @@ def a_privado(session: Session, user: User) -> UserMe:
         **a_publico(user, premium).model_dump(),
         email=user.email,
         email_verificado=user.email_verificado,
+        tiene_password=user.tiene_password,
+        google_vinculado=user.google_sub is not None,
         timezone=user.timezone,
         fecha_nacimiento=user.fecha_nacimiento,
         xp_total=user.xp_total,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import {
+  AccesoForm,
   AvatarForm,
   DeleteAccountForm,
   PasswordForm,
@@ -13,11 +14,25 @@ import { getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Perfil · Kaizu" };
 
-export default async function PerfilPage() {
+/** Lo que puede salir mal al volver de Google desde el perfil (Fase 7). */
+const ERRORES_GOOGLE: Record<string, string> = {
+  cancelado: "No has terminado de vincular Google. Puedes intentarlo cuando quieras.",
+  incompleto: "La vuelta desde Google llegó incompleta. Vuelve a intentarlo.",
+  state_no_coincide:
+    "Esa autorización no salió de este navegador. Empieza otra vez desde aquí, por seguridad.",
+  state_de_otra_cuenta: "Esa autorización era de otra cuenta.",
+  google_en_otra_cuenta: "Esa cuenta de Google ya está vinculada a otra cuenta de Kaizu.",
+  email_google_sin_verificar: "Google no ha confirmado ese correo, así que no podemos usarlo.",
+  sesion_caducada: "La sesión caducó mientras estabas en Google. Vuelve a intentarlo.",
+};
+
+export default async function PerfilPage({ searchParams }: PageProps<"/perfil">) {
+  const params = await searchParams;
   const [usuario, politica] = await Promise.all([
     getUsuario(),
     publicApi.passwordPolicy().catch(() => ({ min_length: 10 })),
   ]);
+  const fallo = typeof params.google_error === "string" ? params.google_error : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,7 +54,19 @@ export default async function PerfilPage() {
       <AvatarForm usuario={usuario} />
       <ProfileForm usuario={usuario} />
       <VerificationCard verificado={usuario.email_verificado} />
-      <PasswordForm minLength={politica.min_length} />
+      <AccesoForm
+        usuario={usuario}
+        minLength={politica.min_length}
+        aviso={params.google === "vinculado" ? "Google vinculado a tu cuenta." : undefined}
+        error={
+          fallo
+            ? (ERRORES_GOOGLE[fallo] ?? "No se ha podido vincular Google. Vuelve a intentarlo.")
+            : undefined
+        }
+      />
+      {/* Cambiar la contraseña solo tiene sentido si hay una: quien entró con Google se
+          pone la primera desde la tarjeta de arriba. */}
+      {usuario.tiene_password ? <PasswordForm minLength={politica.min_length} /> : null}
 
       <Card>
         <h2>Tus datos</h2>

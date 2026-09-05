@@ -52,6 +52,10 @@ export type UserMe = UserPublic & {
   escudos_racha: number;
   estado_cuenta: AccountStatus;
   es_admin: boolean;
+  /** Fase 7: con qué puede entrar esta cuenta. El perfil no ofrece quitar Google a
+      quien se quedaría sin ninguna forma de entrar. */
+  tiene_password: boolean;
+  google_vinculado: boolean;
   consent_evidencia: boolean;
   /** Fase 4: permiso para mandar las fotos al verificador de plausibilidad. */
   consent_ia: boolean;

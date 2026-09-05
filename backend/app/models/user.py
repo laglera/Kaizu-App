@@ -37,8 +37,16 @@ class User(SQLModel, table=True):
     # cuentas distintas para la base de datos y la misma para el proveedor de correo.
     email: str = Field(sa_column=Column(String(320), unique=True, index=True, nullable=False))
     username: str = Field(sa_column=Column(String(20), unique=True, index=True, nullable=False))
-    # Nullable a propósito: el login con Google de la Fase 2 crea usuarios sin contraseña.
+    # Nullable a propósito: entrar con Google (Fase 7) crea usuarios sin contraseña.
     password_hash: str | None = Field(default=None, max_length=128)
+    # El identificador estable de la cuenta de Google (`sub` del `id_token`), no su
+    # correo: el correo de una cuenta de Google puede cambiar y el `sub` no. Es una
+    # columna y no una tabla de identidades federadas porque solo hay un proveedor, y una
+    # tabla con una fila por usuario es un JOIN a cambio de nada (ADR-035, que también
+    # dice cuándo dejaría de serlo).
+    google_sub: str | None = Field(
+        default=None, sa_column=Column(String(64), unique=True, index=True, nullable=True)
+    )
 
     # --- Perfil ---
     display_name: str | None = Field(default=None, max_length=40)
@@ -129,6 +137,15 @@ class User(SQLModel, table=True):
     @property
     def email_verificado(self) -> bool:
         return self.email_verificado_en is not None
+
+    @property
+    def tiene_password(self) -> bool:
+        """Falso en las cuentas creadas con Google que nunca se pusieron una.
+
+        Lo consulta el perfil para no ofrecer desvincular Google a quien se quedaría sin
+        ninguna forma de entrar.
+        """
+        return self.password_hash is not None
 
     @property
     def suspendido(self) -> bool:

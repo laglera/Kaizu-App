@@ -4,7 +4,7 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-09-04 · **Estado del repo**: Fase 6 cerrada — ver
+> **Última revisión**: 2026-09-05 · **Estado del repo**: Fase 7 cerrada — ver
 > [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella,
 > [DEPLOY.md](DEPLOY.md) para el runbook de puesta en producción y
 > [MOVIL.md](MOVIL.md) para el de la app móvil.
@@ -249,6 +249,10 @@ de Fase 0. **Todo lo siguiente se decide en Fase 0.**
 - **Borrado en cascada real**: cuenta borrada ⇒ objetos del bucket eliminados, no solo la fila en DB.
 - **Edad mínima**: la LOPDGDD sitúa el consentimiento del menor en 14 años en España; por debajo hace
   falta autorización parental. Recomendación con multimedia + capa social: **16+**, validado en registro.
+  **También cuando se entra con Google** (Fase 7): Google no dice la edad ni acepta los términos por
+  nadie, así que el alta con Google no crea la cuenta hasta que la persona rellena las dos cosas
+  ([ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)).
+  La casilla de la evidencia sigue aparte y sin marcar, por lo mismo de siempre.
 - **DPA firmado** con el proveedor de almacenamiento y registro de actividades de tratamiento.
 
 ### 6.2 Límites de media
@@ -406,8 +410,11 @@ estaba correctamente pospuesto en PROJECT.md.
   el daño normalizado por número de hábitos ([§2.1](#21-hp)), tener menos no da ventaja mecánica, y
   retener a alguien dentro de una lista de hábitos que ya no quiere es la clase de fricción que
   acaba en desinstalación.
-- **OAuth de Google**: pospuesto a Fase 2. Era un *stretch goal* en PROJECT.md y el modelo ya lo
-  admite sin migración de datos.
+- **OAuth de Google**: ~~pospuesto a Fase 2~~. **Cerrada en la Fase 7**
+  ([ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)):
+  se pide identidad y nada más, no se guarda ninguna credencial de Google, y la cuenta sigue siendo
+  de Kaizu. Fueron cinco fases de retraso, y el modelo lo admitió sin migración de datos como estaba
+  previsto: solo hizo falta añadir una columna.
 
 Heredadas de §9 de PROJECT.md: **monorepo** y **JWT propio** quedaron cerradas en la Fase 0
 ([ADR-001](ARCHITECTURE.md#adr-001--monorepo) y

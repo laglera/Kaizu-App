@@ -9,11 +9,11 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 - [DEPLOY.md](DEPLOY.md) — runbook de puesta en producción.
 - [MOVIL.md](MOVIL.md) — la app en el móvil y el camino a las tiendas.
 
-**Estado**: Fase 6 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
+**Estado**: Fase 7 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
 evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y recuperarse—, encima está
 la capa social de la Fase 3, la app se adapta y se conecta con la Fase 4, hay una forma de pagarla
-en la Fase 5 y en la 6 se instala en el móvil. La regla de la suscripción cabe en una línea:
-**premium no compra ventaja de juego**. Ni XP, ni HP, ni racha, ni puesto en la liga. Se vende
+en la Fase 5, en la 6 se instala en el móvil y en la 7 se entra con Google. La regla de la
+suscripción cabe en una línea: **premium no compra ventaja de juego**. Ni XP, ni HP, ni racha, ni puesto en la liga. Se vende
 mirar tu propia historia más atrás, el color de la interfaz y un distintivo — y lo que **no** se
 vende se enseña con su motivo, en la misma pantalla
 ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)).
@@ -33,6 +33,7 @@ subir nada (Fase 6).
 | Bloque | Qué incluye |
 |---|---|
 | Cuenta | Registro, sesión con rotación de refresh, verificación de correo, recuperación de contraseña, borrado en cascada real |
+| Entrar con Google | Identidad y nada más: no se guarda ninguna credencial de Google. Vincular y desvincular desde el perfil, y ponerse la primera contraseña. Inerte sin credenciales ([ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)) |
 | Hábitos | Catálogo de 49 predefinidos y hábitos propios, de 3 a 5 activos, cooldown de 7 días, archivado en vez de borrado |
 | Día a día | Completar con foto, vídeo o texto; métrica y objetivo opcionales; un solo hábito puede marcarse sin prueba, a mitad de XP; deshacer lo de hoy |
 | Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |

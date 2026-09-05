@@ -13,7 +13,17 @@ from jose import JWTError, jwt
 
 from app.core.config import settings
 
-TokenType = Literal["access", "refresh"]
+# Los cuatro tipos no son decoración: `decode_token` exige que el tipo coincida, y eso
+# es lo que impide que un token emitido para una cosa valga para otra. Sin ellos, el
+# `state` de un vaivén de OAuth sería un JWT indistinguible de un access token, y el
+# `sub` numérico de Google se parecería demasiado a un id de usuario (Fase 7, ADR-035).
+TokenType = Literal["access", "refresh", "oauth_state", "registro"]
+
+# Cuánto vive cada tipo. Los dos de OAuth son cortos a propósito: el `state` solo tiene
+# que sobrevivir a la pantalla de consentimiento de Google, y el de registro, al
+# formulario que pide lo que Google no da (edad y términos).
+OAUTH_STATE_TTL = timedelta(minutes=15)
+REGISTRO_TTL = timedelta(minutes=30)
 
 # bcrypt ignora silenciosamente todo lo que pase de 72 bytes: una contraseña más larga
 # haría que dos secretos distintos con el mismo prefijo validaran igual. Se rechaza
@@ -38,14 +48,27 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False  # hash con formato inválido
 
 
-def create_token(subject: str, token_type: TokenType = "access") -> str:
+def _duracion(token_type: TokenType) -> timedelta:
+    if token_type == "access":
+        return timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    if token_type == "refresh":
+        return timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    if token_type == "oauth_state":
+        return OAUTH_STATE_TTL
+    return REGISTRO_TTL
+
+
+def create_token(
+    subject: str, token_type: TokenType = "access", extra: dict[str, Any] | None = None
+) -> str:
+    """`extra` añade claims propios del tipo (el `nonce` de OAuth, el correo que Google ya
+    ha confirmado). No puede pisar los reservados: un `extra` con `sub` dentro sería la
+    forma de que un token de registro se convirtiera en uno de sesión ajena."""
     now = datetime.now(UTC)
-    expires = (
-        now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-        if token_type == "access"
-        else now + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    )
-    claims = {"sub": subject, "type": token_type, "iat": now, "exp": expires}
+    claims: dict[str, Any] = dict(extra or {})
+    for reservado in ("sub", "type", "iat", "exp"):
+        claims.pop(reservado, None)
+    claims |= {"sub": subject, "type": token_type, "iat": now, "exp": now + _duracion(token_type)}
     return jwt.encode(claims, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
