@@ -4,13 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 7 cerrada · **Última revisión**: 2026-09-05
+> **Estado**: Fase 8 cerrada · **Última revisión**: 2026-09-07
 
 > **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 036.
+> El siguiente ADR es el 039.
 
 ---
 
@@ -1201,10 +1201,200 @@ guardar un secreto.
 
 ---
 
+## ADR-036 · El límite de peticiones se cuenta en memoria, por IP, y solo por correo donde el daño es el correo
+
+**Contexto.** Kaizu tenía frenos desde la Fase 3 —seis mensajes por hora en el tablón, un
+cierre de día por día, un voto por propuesta— pero todos comparten un supuesto: que hay una
+sesión detrás y una fila en la base de datos contra la que contar. Los endpoints que más
+importa proteger son justo los que no la tienen. `login`, `signup` y `forgot-password` se
+llaman sin credenciales, y hasta la Fase 8 no había nada delante: un script podía probar
+diez mil contraseñas, o hacer que el servidor de correo de Kaizu mandase diez mil mensajes
+a un buzón ajeno.
+
+**Decisión.** Un contador de ventana deslizante en `app/core/ratelimit.py`, con una
+dependencia por endpoint para los límites finos y un middleware con un techo general para
+que ninguna ruta quede sin contador por olvido.
+
+**En memoria del proceso, no en Redis.** Es la misma postura del resto del proyecto —no
+contratar lo que todavía no hace falta— y tiene una consecuencia que conviene decir en voz
+alta en lugar de descubrirla: con N procesos web el límite efectivo es N veces el
+configurado, porque cada uno cuenta lo suyo. Sigue sirviendo para lo que se pone; nadie
+prueba contraseñas a mano a doscientas por minuto. **Cuándo dejaría de ser correcto**: el
+día que el número tenga que ser exacto entre réplicas, o que se quiera que el contador
+sobreviva a un despliegue. Entonces se implementa un `_ContadorRedis` con la misma
+interfaz y se cambia `RATE_LIMIT_BACKEND`, igual que con la moderación
+([ADR-017](#adr-017--moderación-el-phash-se-implementa-el-clasificador-se-deja-enchufado)).
+
+**Por IP, y no por cuenta.** Limitar el login por dirección de correo parece más fino y es
+peor: le regala a cualquiera la forma de dejar fuera de su cuenta a otra persona sin más
+que fallar su contraseña unas cuantas veces. Un bloqueo de cuenta que puede disparar un
+extraño es una denegación de servicio con formulario. Hay un test que lo fija: agotar los
+intentos desde una IP no impide que la dueña entre desde la suya.
+
+**Salvo en `forgot-password`, donde sí se cuenta por dirección.** Ahí lo que se raciona no
+es el acceso de nadie —quien tiene contraseña sigue entrando igual— sino cuántos mensajes
+puede provocar un extraño hacia un buzón que no es suyo. Contar solo por IP dejaría que
+una red de máquinas llenase una bandeja de entrada gastando cada una su propio cupo. Y no
+revela nada de quién tiene cuenta: la respuesta neutra y el límite son los mismos exista o
+no la dirección.
+
+**`X-Forwarded-For` solo se lee contando saltos desde la derecha.** Esa cabecera la
+escribe cualquiera. Creérsela entera es dejar que cada petición declare desde qué IP viene,
+que es tanto como no tener límite; ignorarla detrás de un proxy es meter a todo internet en
+un único contador y dejar a todo el mundo fuera a la vez. Los últimos
+`TRUSTED_PROXY_HOPS` valores los ha escrito infraestructura propia, y el anterior es el
+primero que el cliente no ha podido falsificar. Con **0 —el valor por defecto— la cabecera
+no se mira en absoluto**, que es lo correcto en local y lo seguro si alguien despliega sin
+leer esto. Poner un número mayor del real es peor que dejarlo a 0.
+
+**La memoria está acotada.** Un diccionario que crece con cada IP nueva es el mismo ataque
+que se quiere evitar, solo que contra el servidor. Al llegar al tope se purga lo caducado
+y, si aún no baja, se vacía entero: un hueco de segundos en el conteo es preferible a un
+proceso muerto por memoria.
+
+**Lo que queda fuera del techo general**: `/health` y el webhook de Stripe. Los dos son
+tráfico automático de alta frecuencia donde un 429 no protege de nada y sí apaga la
+aplicación —el balanceador daría la réplica por muerta— o regala una suscripción, porque un
+aviso de pago rechazado es un pago que Stripe reintenta y acaba dando por perdido
+([ADR-031](#adr-031--el-webhook-es-la-única-fuente-que-enciende-premium)).
+
+**Coste asumido.** Los tests corren con el contador apagado (`RATE_LIMIT_BACKEND=ninguno`)
+y solo `test_ratelimit.py` lo enciende. Diez logins por cinco minutos es un número pensado
+para una persona, y la suite entra y sale cientos de veces en un segundo; dejarlo puesto
+haría fallar media suite por un motivo que no es el suyo. El riesgo —que se apague en
+producción sin querer— se cubre con que el valor por defecto sea el contrario y con que
+esté escrito aquí.
+
+---
+
+## ADR-037 · Las cabeceras de seguridad, y una CSP con nonce que se genera en el proxy
+
+**Contexto.** Hasta la Fase 8 no había ni una cabecera de seguridad, ni en la API ni en la
+web. Nada impedía empotrar Kaizu en un marco ajeno, ni que un navegador decidiera que una
+respuesta "en realidad parece HTML" y la ejecutara.
+
+**Decisión.** Cabeceras fijas en las dos mitades —middleware en FastAPI, `headers()` en
+Next— y una política de contenido con nonce que genera `src/proxy.ts`.
+
+**En la API la lista es corta a propósito.** Devuelve JSON y no ejecuta nada en el
+navegador, así que lo que aporta es `nosniff`, `DENY` de marcos, una política de referente
+que no filtre a un tercero URLs con códigos de invitación dentro, y `Cache-Control:
+no-store` porque son datos personales. Va en un middleware y no endpoint a endpoint por un
+motivo práctico: una cabecera que hay que acordarse de poner se olvida en la primera ruta
+nueva. Envuelve también los errores.
+
+**La CSP vive en su propio fichero, comentada directiva a directiva.** Es la única cabecera
+de seguridad que puede romper la aplicación: dice qué se permite cargar y todo lo que no
+esté declarado deja de funcionar sin avisar. Escondida como una cadena larga en la
+configuración, el día que alguien añada una fuente o un iframe no sabrá dónde mirar.
+
+**El nonce se genera en el proxy porque es el único sitio donde se puede.** Tiene que ser
+distinto en cada petición, y `proxy.ts` es el punto por el que pasan todas las navegaciones
+antes de que se pinte nada. La cabecera se escribe **dos veces**, y no es un descuido: en
+la petición, para que Next lea el nonce de ahí y se lo ponga a sus propios scripts, y en la
+respuesta, para que el navegador la haga cumplir. Sin la primera, con `strict-dynamic` no
+se ejecutaría ningún script y la pantalla saldría en blanco. Está comprobado contra el
+build de producción: el nonce de la cabecera es el mismo que llevan los scripts del HTML, y
+no queda ninguno inline sin él.
+
+**`strict-dynamic` en lugar de una lista de rutas.** Mantener a mano la lista de ficheros
+de script que Next genera es mantener algo que cambia en cada build. Con `strict-dynamic`
+se confía en lo que lleva nonce y en lo que eso cargue: los chunks los pide el propio
+bootstrap de Next, así que heredan la confianza sin declararlos.
+
+**Dos concesiones, y qué cuesta cada una.** `style-src 'unsafe-inline'`: React escribe los
+`style={{…}}` de los componentes como atributos inline y no hay forma de darles un nonce;
+sin esto, media interfaz se pinta sin colores. Quien solo puede inyectar CSS puede afear la
+página o tapar un botón, no ejecutar código ni leer la sesión. Y `img-src … https:`
+mientras no haya `NEXT_PUBLIC_MEDIA_ORIGIN`: la evidencia llega por URL firmada de un
+bucket cuyo origen no existe hasta que haya proveedor contratado
+([ADR-003](#adr-003--evidencia-en-almacenamiento-s3-compatible-región-ue)), y cerrar la
+directiva a ciegas dejaría la evidencia sin verse en el primer despliegue. Declarada la
+variable, la política se cierra a ese origen y a ninguno más.
+
+**Lo que la CSP compra de verdad** no es tapar un agujero conocido —React escapa lo que
+pinta— sino que `connect-src 'self'` convierta un futuro XSS en un incordio en vez de en
+una fuga: el script inyectado no tiene a dónde mandar lo que robe. Y `form-action 'self'`,
+que impide reapuntar el formulario de la contraseña a un servidor ajeno.
+
+**HSTS apagado fuera de producción**, en las dos mitades. El navegador recuerda esa
+cabecera por dominio, y un `localhost` marcado como solo-HTTPS es una tarde perdida en el
+siguiente proyecto que use ese puerto. Sin `preload`: entrar en la lista de los navegadores
+es fácil y salir tarda meses, y no se pide para un dominio hasta saber que ningún
+subdominio va a necesitar HTTP.
+
+**Lo que no está.** No hay comprobación automática de esto en el frontend, que no tiene
+suite de tests. Las cabeceras de la API sí tienen la suya (`tests/test_cabeceras.py`); la
+CSP se verifica a mano contra el build, y el runbook de [DEPLOY.md](DEPLOY.md) lo recoge
+como paso del despliegue.
+
+---
+
+## ADR-038 · Borrar la cuenta se confirma con la credencial que esa cuenta tenga
+
+**Contexto.** [ADR-007](#adr-007--privacidad-por-defecto) hizo que borrar la cuenta borre
+de verdad: filas y objetos del bucket. Por eso pedía la contraseña, que es lo correcto para
+una acción irreversible. La Fase 7 abrió las cuentas que se crean con Google y **no tienen
+contraseña ninguna** ([ADR-035](#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)),
+y nadie ató los dos cabos: para borrarse había que ponerse antes una contraseña. Un derecho
+del RGPD detrás de un trámite que existía por un descuido.
+
+**Decisión.** El borrado exige volver a demostrar la identidad, y se acepta la prueba que
+esa cuenta tenga: la contraseña si la hay, y si no, otro vaivén con Google. Son la misma
+prueba —que quien está delante controla la credencial con la que se entra aquí— y protegen
+de lo mismo, que no es un desconocido en internet sino el portátil que se ha quedado
+abierto.
+
+**Cuál toca lo decide la cuenta, no quien pide el borrado.** Con contraseña se pide la
+contraseña, y solo si no hay ninguna vale Google. Dejar elegir sería dejar que quien tiene
+las dos se salte la que no conoce.
+
+**El vaivén de confirmación vuelve por la pantalla de vincular**, `/perfil/google`, y no
+por una propia. No es por ahorrar código: cada URI de redirección hay que declararla una a
+una en la consola de Google, exacta, y la que se olvide falla solo en producción. Lo que
+distingue un vaivén del otro viaja **firmado dentro del `state`** en el backend y en una
+cookie `httpOnly` en el frontend, nunca en la URL: ahí lo podría cambiar quien pegase el
+enlace, y convertir un "vincular" en un "borrar la cuenta" es exactamente el ataque que el
+`state` existe para impedir.
+
+**Se compara el `sub`, no el correo**, por lo mismo que en ADR-035: el correo de una cuenta
+de Google puede cambiar y el `sub` no. Quien pasa por Google con **otra** cuenta —el caso
+del ordenador compartido, donde la sesión de Google que hay puesta no es la suya— no
+confirma nada, aunque el correo cuadre.
+
+**La confirmación escrita se pide antes de salir hacia Google.** Al volver ya no habría
+dónde pedirla, y encadenar "escribe BORRAR" después de un redirect externo es pedirle a
+alguien que confirme dos veces algo que ya decidió.
+
+**Lo que no cambia.** El caso "ni contraseña ni Google" no debería existir —toda cuenta se
+crea con una de las dos— y si aparece se registra como error y **no** se borra: una cuenta
+que no se puede confirmar es un dato corrupto, y lo que no se hace con un dato corrupto es
+borrar sin comprobar nada.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
-pendientes tras la Fase 7:
+pendientes tras la Fase 8:
+
+- **Contador de peticiones compartido entre réplicas** — hoy vive en memoria de cada
+  proceso, con la consecuencia dicha en
+  [ADR-036](#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo):
+  el límite efectivo se multiplica por el número de procesos. La interfaz está lista para
+  un backend Redis; hace falta el día que haya más de una réplica y el número tenga que ser
+  exacto.
+- **`TRUSTED_PROXY_HOPS` en el despliegue real** — el valor por defecto es 0 y solo se sabe
+  el correcto cuando se sepa qué hay delante de la API. Está en el runbook de
+  [DEPLOY.md](DEPLOY.md) como paso obligatorio: con el número mal, el límite por IP cuenta
+  a todo el mundo junto o se cree lo que diga el cliente.
+- **`NEXT_PUBLIC_MEDIA_ORIGIN`** — mientras no esté, la política de contenido acepta
+  cualquier origen `https:` para imágenes y vídeo. Se cierra en cuanto se sepa el dominio
+  del bucket ([ADR-037](#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)).
+- **Suite de tests del frontend** — no existe ninguna, ni unitaria ni de navegador, frente
+  a las cuarenta y pico del backend. La CSP y el vaivén de borrado de la Fase 8 se han
+  verificado a mano contra el build. Es la deuda más grande que queda de las que no
+  dependen de contratar nada.
 
 - **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
   `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
