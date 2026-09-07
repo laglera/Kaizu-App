@@ -8,6 +8,9 @@
  *    esto, la sesión se caería cada 30 minutos aunque el refresh siga vivo 30 días.
  * 2. **Aparta al usuario de donde no le toca**: sin sesión fuera de la aplicación, y con
  *    sesión fuera de las pantallas de acceso.
+ * 3. **Firma cada respuesta con su política de contenido** (Fase 8, ADR-037). El nonce
+ *    tiene que ser distinto en cada petición y solo aquí se sabe cuál es: es el único
+ *    punto por el que pasan todas las navegaciones antes de que se pinte nada.
  *
  * La comprobación es optimista: mira si hay cookie, no si el token es válido. La
  * autorización de verdad la hace el backend en cada petición.
@@ -16,6 +19,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { politica } from "@/lib/csp";
 import { COOKIE_ACCESS, COOKIE_REFRESH, opcionesCookie } from "@/lib/session";
 import type { TokenPair } from "@/lib/types";
 
@@ -41,7 +45,11 @@ const RUTAS_ABIERTAS = ["/b/"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (RUTAS_ABIERTAS.some((ruta) => pathname.startsWith(ruta))) return NextResponse.next();
+  const seguridad = prepararSeguridad(request);
+
+  if (RUTAS_ABIERTAS.some((ruta) => pathname.startsWith(ruta))) {
+    return seguridad.aplicar(NextResponse.next(seguridad.contexto));
+  }
 
   const esPublica = RUTAS_PUBLICAS.some((ruta) => pathname.startsWith(ruta));
 
@@ -54,7 +62,14 @@ export async function proxy(request: NextRequest) {
     access = tokensNuevos?.access_token ?? null;
   }
 
-  const respuesta = decidirDestino(request, pathname, esPublica, Boolean(access), Boolean(refresh));
+  const respuesta = decidirDestino(
+    request,
+    pathname,
+    esPublica,
+    Boolean(access),
+    Boolean(refresh),
+    seguridad.contexto,
+  );
 
   if (tokensNuevos) {
     respuesta.cookies.set(COOKIE_ACCESS, tokensNuevos.access_token, {
@@ -70,7 +85,33 @@ export async function proxy(request: NextRequest) {
     respuesta.cookies.delete(COOKIE_REFRESH);
   }
 
-  return respuesta;
+  return seguridad.aplicar(respuesta);
+}
+
+/**
+ * Prepara el nonce y la política de esta petición.
+ *
+ * La cabecera se pone dos veces y no es un descuido: en la **petición** para que Next lea
+ * el nonce de ahí y se lo ponga a sus propios scripts, y en la **respuesta** para que el
+ * navegador la haga cumplir. Sin la primera, los scripts de Next salen sin nonce y con
+ * `strict-dynamic` no se ejecuta ninguno: pantalla en blanco.
+ */
+function prepararSeguridad(request: NextRequest) {
+  const desarrollo = process.env.NODE_ENV !== "production";
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const csp = politica(nonce, desarrollo);
+
+  const cabeceras = new Headers(request.headers);
+  cabeceras.set("x-nonce", nonce);
+  cabeceras.set("Content-Security-Policy", csp);
+
+  return {
+    contexto: { request: { headers: cabeceras } },
+    aplicar(respuesta: NextResponse) {
+      respuesta.headers.set("Content-Security-Policy", csp);
+      return respuesta;
+    },
+  };
 }
 
 function decidirDestino(
@@ -79,6 +120,7 @@ function decidirDestino(
   esPublica: boolean,
   haySesion: boolean,
   hayRefresh: boolean,
+  contexto: { request: { headers: Headers } },
 ) {
   if (!haySesion && !esPublica && pathname !== "/") {
     const destino = new URL("/entrar", request.url);
@@ -96,7 +138,7 @@ function decidirDestino(
       new URL(haySesion || hayRefresh ? "/dashboard" : "/entrar", request.url),
     );
   }
-  return NextResponse.next();
+  return NextResponse.next(contexto);
 }
 
 async function renovar(refresh: string): Promise<TokenPair | null> {
