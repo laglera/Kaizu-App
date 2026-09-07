@@ -86,6 +86,20 @@ class AvatarResponse(BaseModel):
 
 
 class AccountDeleteRequest(BaseModel):
-    """Borrar la cuenta pide la contraseña: es irreversible y borra objetos del bucket."""
+    """Borrar la cuenta exige volver a demostrar quién eres: es irreversible y se lleva por
+    delante los objetos del bucket.
 
-    password: str
+    Dos formas de demostrarlo, porque hay dos formas de tener cuenta. La contraseña, si la
+    hay. Y si no —quien abrió la suya con Google y nunca se puso una— otro vaivén con
+    Google, que es exactamente la misma prueba: que quien está delante controla la
+    credencial con la que se entra. Exigir contraseña sin excepción obligaba a inventarse
+    una para poder borrarse, que es al revés de como debería funcionar un derecho.
+    """
+
+    password: str | None = None
+    # El código y el `state` que vuelven de Google, más el `state` que el frontend tenía
+    # guardado. Los mismos tres campos que `GoogleCallbackRequest`, y por el mismo motivo:
+    # un `state` que solo viaja por la URL lo puede colocar cualquiera.
+    google_code: str | None = None
+    google_state: str | None = None
+    google_state_esperado: str | None = None

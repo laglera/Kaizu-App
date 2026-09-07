@@ -12,7 +12,13 @@ import {
   vincularGoogle,
   type EstadoFormulario,
 } from "@/lib/actions/auth";
-import { borrarCuenta, guardarPerfil, subirAvatar, type EstadoPerfil } from "@/lib/actions/profile";
+import {
+  borrarCuenta,
+  borrarCuentaConGoogle,
+  guardarPerfil,
+  subirAvatar,
+  type EstadoPerfil,
+} from "@/lib/actions/profile";
 import type { UserMe } from "@/lib/types";
 
 /** Un puñado de zonas representativas más la del usuario: no las 400 de la IANA. */
@@ -360,8 +366,22 @@ export function VerificationCard({ verificado }: { verificado: boolean }) {
   );
 }
 
-export function DeleteAccountForm() {
-  const [estado, accion, pending] = useActionState<EstadoPerfil, FormData>(borrarCuenta, {});
+/**
+ * Borrar la cuenta, con la prueba de identidad que corresponda (Fase 8, ADR-038).
+ *
+ * Quien tiene contraseña la escribe. Quien abrió la cuenta con Google y nunca se puso
+ * ninguna pasa otra vez por Google, que es la misma prueba: que quien está delante
+ * controla la credencial con la que se entra aquí. Antes solo existía el primer camino, y
+ * el segundo grupo tenía que inventarse una contraseña para poder borrarse.
+ *
+ * La confirmación escrita se pide en los dos, y antes de salir hacia Google: al volver ya
+ * no hay dónde pedirla.
+ */
+export function DeleteAccountForm({ tienePassword }: { tienePassword: boolean }) {
+  const [estado, accion, pending] = useActionState<EstadoPerfil, FormData>(
+    tienePassword ? borrarCuenta : borrarCuentaConGoogle,
+    {},
+  );
   const [abierto, setAbierto] = useState(false);
 
   return (
@@ -379,15 +399,22 @@ export function DeleteAccountForm() {
         <form action={accion} className="mt-4 flex flex-col gap-4">
           {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
 
-          <Field label="Tu contraseña" id="password_borrado">
-            <Input
-              id="password_borrado"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-            />
-          </Field>
+          {tienePassword ? (
+            <Field label="Tu contraseña" id="password_borrado">
+              <Input
+                id="password_borrado"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+              />
+            </Field>
+          ) : (
+            <p className="text-texto-suave text-sm">
+              Entraste con Google, así que te llevaremos allí para confirmar que eres tú. La cuenta
+              se borra al volver.
+            </p>
+          )}
 
           <Field label="Escribe BORRAR para confirmar" id="confirmacion">
             <Input id="confirmacion" name="confirmacion" required />
@@ -395,7 +422,7 @@ export function DeleteAccountForm() {
 
           <div className="flex items-center gap-3">
             <SubmitButton pending={pending} variante="peligro">
-              Borrar definitivamente
+              {tienePassword ? "Borrar definitivamente" : "Confirmar con Google y borrar"}
             </SubmitButton>
             <button
               type="button"

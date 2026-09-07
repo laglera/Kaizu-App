@@ -8,12 +8,15 @@ decide *con* lo que Google conteste, que es donde están las reglas propias:
 - una cuenta nueva no se crea sola: falta la edad y los términos, que Google no da;
 - el mismo `sub` con otro correo sigue siendo la misma cuenta;
 - un `state` que no es el que guardó este navegador no vale;
-- desvincular Google sin tener contraseña dejaría a alguien fuera, y no se permite.
+- desvincular Google sin tener contraseña dejaría a alguien fuera, y no se permite;
+- y, desde la Fase 8, que una cuenta sin contraseña pueda borrarse confirmando con
+  Google, que es lo que la Fase 7 dejó sin salida (ADR-038).
 
 La verificación criptográfica del `id_token` vive en `test_google_id_token.py`.
 """
 
 from datetime import date
+from unittest.mock import patch
 
 import pytest
 
@@ -465,3 +468,133 @@ def _todos_los_usuarios():
     from sqlmodel import select
 
     return select(User)
+
+
+# --- Borrar la cuenta sin tener contraseña (Fase 8, ADR-038) ---
+
+
+def _confirmacion(auth_client, *, code: str = "codigo-de-google") -> dict:
+    """Hace el vaivén de confirmación y devuelve los tres campos que espera el borrado."""
+    inicio = auth_client.get(f"{API}/auth/google/confirmar").json()
+    return {
+        "google_code": code,
+        "google_state": inicio["state"],
+        "google_state_esperado": inicio["state"],
+    }
+
+
+def test_una_cuenta_solo_de_google_puede_borrarse_confirmando_con_google(
+    auth_client, google, session, user
+):  # noqa: ARG001
+    """La Fase 7 dejó esto imposible: el borrado exigía contraseña y estas cuentas no
+    tienen ninguna, así que ejercer la supresión pasaba por inventarse una credencial."""
+    user.password_hash = None
+    user.google_sub = SUB
+    session.add(user)
+    session.commit()
+    user_id = user.id
+
+    with patch("app.storage.client.delete_prefix", return_value=0):
+        respuesta = auth_client.request(
+            "DELETE", f"{API}/users/me", json=_confirmacion(auth_client)
+        )
+
+    assert respuesta.status_code == 200
+    assert session.get(User, user_id) is None
+
+
+def test_sin_confirmar_nada_no_se_borra(auth_client, google, session, user):  # noqa: ARG001
+    user.password_hash = None
+    user.google_sub = SUB
+    session.add(user)
+    session.commit()
+
+    respuesta = auth_client.request("DELETE", f"{API}/users/me", json={})
+
+    assert respuesta.status_code == 401
+    assert respuesta.json()["code"] == "falta_confirmacion"
+    assert session.get(User, user.id) is not None
+
+
+def test_confirmar_con_otra_cuenta_de_google_no_vale(auth_client, google, session, user):
+    """El caso del ordenador compartido: se pasa por Google, pero se entra con otra cuenta.
+    Se compara el `sub`, no el correo, que es el que no cambia (ADR-035)."""
+    user.password_hash = None
+    user.google_sub = SUB
+    session.add(user)
+    session.commit()
+
+    google["identidad"] = IdentidadGoogle(
+        sub="otro-sub-distinto", email=EMAIL, email_verificado=True, nombre="Otra"
+    )
+    respuesta = auth_client.request("DELETE", f"{API}/users/me", json=_confirmacion(auth_client))
+
+    assert respuesta.status_code == 401
+    assert respuesta.json()["code"] == "google_de_otra_cuenta"
+    assert session.get(User, user.id) is not None
+
+
+def test_teniendo_contrasena_google_no_la_sustituye(auth_client, google, session, user):  # noqa: ARG001
+    """Cuál de las dos pruebas toca lo decide la cuenta, no quien pide el borrado: si se
+    pudiera elegir, quien tuviera las dos se saltaría la que no conoce."""
+    user.google_sub = SUB
+    session.add(user)
+    session.commit()
+
+    respuesta = auth_client.request("DELETE", f"{API}/users/me", json=_confirmacion(auth_client))
+
+    assert respuesta.status_code == 401
+    assert respuesta.json()["code"] == "password_incorrecta"
+    assert session.get(User, user.id) is not None
+
+
+def test_un_state_de_vincular_no_sirve_para_confirmar_un_borrado(
+    auth_client, google, session, user
+):  # noqa: ARG001
+    """Son dos endpoints con dos comprobaciones distintas detrás, aunque vuelvan por la
+    misma pantalla: lo que las separa va firmado dentro del `state`."""
+    user.password_hash = None
+    user.google_sub = SUB
+    session.add(user)
+    session.commit()
+
+    state = auth_client.get(f"{API}/auth/google/vincular").json()["state"]
+    respuesta = auth_client.request(
+        "DELETE",
+        f"{API}/users/me",
+        json={
+            "google_code": "codigo-de-google",
+            "google_state": state,
+            "google_state_esperado": state,
+        },
+    )
+
+    assert respuesta.status_code == 400
+    assert respuesta.json()["code"] == "state_de_otro_uso"
+    assert session.get(User, user.id) is not None
+
+
+def test_el_state_de_otra_sesion_no_confirma_este_borrado(auth_client, google, session, user):  # noqa: ARG001
+    user.password_hash = None
+    user.google_sub = SUB
+    session.add(user)
+    session.commit()
+    otro = crear_usuario(session, email="otro@ejemplo.es", username="otro")
+    ajeno = google_service.iniciar("confirmar", otro).state
+
+    respuesta = auth_client.request(
+        "DELETE",
+        f"{API}/users/me",
+        json={"google_code": "c", "google_state": ajeno, "google_state_esperado": ajeno},
+    )
+
+    assert respuesta.status_code == 400
+    assert respuesta.json()["code"] == "state_de_otra_cuenta"
+    assert session.get(User, user.id) is not None
+
+
+def test_la_confirmacion_vuelve_por_la_pantalla_del_perfil(auth_client, google):
+    """No se declara una URI de redirección nueva a propósito: cada una hay que darla de
+    alta a mano en la consola de Google, y la que se olvide falla solo en producción."""
+    auth_client.get(f"{API}/auth/google/confirmar")
+    assert google_service.redirect_uri("confirmar") == google_service.redirect_uri("vincular")

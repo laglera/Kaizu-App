@@ -40,13 +40,23 @@ from app.services import auth as auth_service
 
 logger = logging.getLogger(__name__)
 
-Proposito = Literal["entrar", "vincular"]
+Proposito = Literal["entrar", "vincular", "confirmar"]
 
 # Dónde aterriza el navegador al volver de Google, por propósito. Son pantallas del
 # frontend y no de la API, por lo mismo que en Strava: el navegador está en el frontend y
 # la sesión vive en sus cookies (ADR-010). Cada una hay que declararla en la consola de
 # Google, que solo acepta redirecciones exactas.
-_PANTALLAS: dict[str, str] = {"entrar": "/entrar/google", "vincular": "/perfil/google"}
+#
+# `confirmar` reutiliza la pantalla de `vincular` a propósito, y no por ahorrar código:
+# cada URI nueva hay que declararla a mano en la consola de Google, y una que se olvide es
+# un flujo que falla en producción y en ningún otro sitio. Las dos salen del perfil y las
+# dos vuelven a él; lo que las distingue —qué se hace con la identidad al volver— viaja
+# firmado dentro del `state`, que es donde no lo puede tocar nadie.
+_PANTALLAS: dict[str, str] = {
+    "entrar": "/entrar/google",
+    "vincular": "/perfil/google",
+    "confirmar": "/perfil/google",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +221,38 @@ def desvincular(session: Session, user: User) -> User:
     session.refresh(user)
     logger.info("Google desvinculado", extra={"user_id": user.id})
     return user
+
+
+def confirmar_identidad(
+    session: Session, user: User, code: str, state: str, state_esperado: str
+) -> None:
+    """Vuelve a demostrar, con Google, que quien pide algo grave es el dueño de la cuenta.
+
+    Es el equivalente a volver a escribir la contraseña antes de una acción irreversible,
+    para las cuentas que no tienen ninguna. Sin esto, el borrado de cuenta —que exige
+    contraseña— era sencillamente imposible para quien abrió la suya con Google: quedaba
+    obligado a inventarse una credencial para poder ejercer el derecho de supresión, que
+    es justo al revés de como debería ser.
+
+    Se compara el `sub` y no el correo. El correo de una cuenta de Google puede cambiar y
+    el `sub` no (ADR-035); si alguien pasa por Google con **otra** cuenta, la confirmación
+    no vale aunque el correo cuadre.
+    """
+    _ = session  # la firma la iguala con el resto del módulo; aquí no hace falta consultar
+    claims = _claims_del_state(state, state_esperado, "confirmar")
+    if str(claims.get("sub")) != str(user.id):
+        raise BadRequestError("Esa autorización no es de esta cuenta", code="state_de_otra_cuenta")
+    if user.google_sub is None:
+        raise BadRequestError("Esta cuenta no tiene Google vinculado", code="sin_google_vinculado")
+
+    identidad = _canjear(code, str(claims.get("nonce") or ""), "confirmar")
+    if not secrets.compare_digest(identidad.sub, user.google_sub):
+        # Ha entrado en Google con otra cuenta. Es el caso del ordenador compartido, y
+        # dejarlo pasar convertiría la confirmación en un trámite que aprueba cualquiera.
+        raise UnauthorizedError(
+            "Esa no es la cuenta de Google de este perfil", code="google_de_otra_cuenta"
+        )
+    logger.info("Identidad confirmada con Google", extra={"user_id": user.id})
 
 
 # --- Piezas ---

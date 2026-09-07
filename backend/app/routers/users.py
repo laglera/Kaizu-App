@@ -62,5 +62,5 @@ def borrar_cuenta(
     datos: AccountDeleteRequest, user: CurrentUser, session: SessionDep
 ) -> MessageResponse:
     """Borrado definitivo: filas y objetos del bucket (ADR-007)."""
-    users_service.borrar_cuenta(session, user, datos.password)
+    users_service.borrar_cuenta(session, user, datos)
     return MessageResponse(detail="Cuenta borrada")

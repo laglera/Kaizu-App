@@ -212,6 +212,19 @@ def google_vincular(datos: GoogleCallbackRequest, user: CurrentUser, session: Se
     return users_service.a_privado(session, vinculado)
 
 
+@router.get("/google/confirmar", response_model=GoogleInicioResponse)
+def google_inicio_confirmar(user: CurrentUser) -> GoogleInicioResponse:
+    """El vaivén que sustituye a "escribe tu contraseña" en las cuentas que no tienen.
+
+    Vuelve por la misma pantalla que vincular —`/perfil/google`, ya declarada en la
+    consola de Google— porque cada URI de redirección nueva hay que darla de alta a mano y
+    una que se olvide falla solo en producción. Lo que las distingue va firmado dentro del
+    `state`.
+    """
+    inicio = google_service.iniciar("confirmar", user)
+    return GoogleInicioResponse(url=inicio.url, state=inicio.state)
+
+
 @router.delete("/google", response_model=UserMe)
 def google_desvincular(user: CurrentUser, session: SessionDep) -> UserMe:
     return users_service.a_privado(session, google_service.desvincular(session, user))
