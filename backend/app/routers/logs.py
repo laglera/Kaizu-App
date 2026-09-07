@@ -13,6 +13,7 @@ from sqlmodel import col, select
 from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
 from app.core.errors import BadRequestError
+from app.core.ratelimit import consumir
 from app.models.enums import EvidenceType
 from app.models.habit_log import HabitLog
 from app.schemas.log import DiaOut, HabitDelDia, HabitLogOut, ResumenHoyOut
@@ -94,6 +95,11 @@ async def completar(
 
     archivo = None
     if file is not None and file.filename:
+        # Se cuenta por cuenta y no por IP: un piso o una oficina salen por una sola
+        # dirección y no tienen por qué compartir cupo. Solo cuando hay archivo, porque
+        # es el archivo lo que cuesta bucket, Pillow y, si está encendida, una llamada al
+        # modelo de visión; registrar un hábito de texto no gasta nada de eso.
+        consumir("subida", f"user:{user.id}")
         contenido = await file.read()
         if len(contenido) > LIMITE_ABSOLUTO:
             raise BadRequestError(

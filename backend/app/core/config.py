@@ -202,6 +202,25 @@ class Settings(BaseSettings):
     ANTHROPIC_API_KEY: str = ""
     PLAUSIBILITY_MODEL: str = "claude-opus-5"
 
+    # --- Endurecimiento (Fase 8, ADR-036 y ADR-037) ---
+    # Cuántos proxies propios hay delante de la API. Decide de dónde se lee la IP del
+    # cliente para contar peticiones: con 0 no se mira `X-Forwarded-For` en absoluto,
+    # porque esa cabecera la escribe cualquiera y creérsela sin proxy delante es dejar que
+    # cada petición diga desde qué IP viene. En Render, Fly o detrás de un Cloudflare
+    # propio el valor es 1; con dos capas, 2. Ver `app.core.ratelimit.ip_del_cliente`.
+    TRUSTED_PROXY_HOPS: int = Field(default=0, ge=0, le=4)
+    RATE_LIMIT_ENABLED: bool = True
+    # `memoria` cuenta en el proceso; con varias réplicas el límite efectivo se multiplica
+    # por el número de procesos. `ninguno` lo apaga entero, que es lo que quieren los
+    # tests que no lo están probando. El día que haga falta exactitud entre réplicas se
+    # añade `redis` implementando la misma interfaz.
+    RATE_LIMIT_BACKEND: Literal["memoria", "ninguno"] = "memoria"
+    # Fuerza `Strict-Transport-Security`. Fuera de producción se deja apagado a propósito:
+    # el navegador recuerda la cabecera por dominio, y un `localhost` marcado como
+    # solo-HTTPS es una tarde perdida en cualquier otro proyecto que use ese mismo puerto.
+    HSTS_ENABLED: bool = False
+    HSTS_MAX_AGE: int = 63072000  # dos años, el valor que pide la lista de precarga
+
     # --- Observabilidad ---
     SENTRY_DSN: str = ""
     # Fracción de peticiones con traza de rendimiento. 0.1 en producción es suficiente
