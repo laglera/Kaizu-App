@@ -12,6 +12,11 @@ os.environ.setdefault("ENV", "ci")
 os.environ.setdefault("ANALYTICS_ENABLED", "false")
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret")
 os.environ.setdefault("EMAIL_BACKEND", "console")
+# El límite de peticiones se apaga para la suite entera y lo enciende, a mano, solo quien
+# lo está probando (`tests/test_ratelimit.py`). Diez logins por cinco minutos es un número
+# pensado para una persona, y aquí hay cientos de tests que entran y salen en un segundo:
+# dejarlo puesto haría fallar media suite por un motivo que no es el suyo.
+os.environ.setdefault("RATE_LIMIT_BACKEND", "ninguno")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -122,3 +127,20 @@ def foto_fixture():
         return buffer.getvalue()
 
     return _hacer
+
+
+@pytest.fixture(name="limitador")
+def limitador_fixture(monkeypatch):
+    """Enciende el contador de peticiones y lo deja vacío, antes y después.
+
+    Vaciarlo al salir importa tanto como al entrar: el contador es un módulo global y una
+    IP quemada por un test se la encontraría el siguiente.
+    """
+    from app.core import ratelimit
+    from app.core.config import settings as ajustes
+
+    monkeypatch.setattr(ajustes, "RATE_LIMIT_BACKEND", "memoria")
+    monkeypatch.setattr(ajustes, "RATE_LIMIT_ENABLED", True)
+    ratelimit.reiniciar()
+    yield ratelimit
+    ratelimit.reiniciar()

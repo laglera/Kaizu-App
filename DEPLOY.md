@@ -139,6 +139,34 @@ demás a `EXTRA_CORS_ORIGINS` separados por comas.
 | `REQUIRE_VERIFIED_EMAIL` | `true` | En Fase 1 no bloqueaba nada para que el registro no tuviera fricción. Con evidencia multimedia en juego, sí |
 | `ANALYTICS_ENABLED` | `true` | Las métricas de PROJECT.md §8 se trackean desde la Fase 2 |
 | `DEBUG` | `false` | Con `ENV=production` además desaparece `/docs` |
+| `HSTS_ENABLED` | `true` | En las dos mitades. Fuera de producción está apagado porque el navegador la recuerda por dominio, y un `localhost` marcado como solo-HTTPS estropea cualquier otro proyecto en ese puerto |
+
+---
+
+## 6 pre. Lo que hay que ajustar sí o sí en el primer despliegue (Fase 8)
+
+Dos variables cuyo valor **no se puede saber desde el repositorio** y que, mal puestas, no
+dan error: simplemente dejan de proteger o rompen algo que nadie mira.
+
+**`TRUSTED_PROXY_HOPS`.** Cuántos proxies **propios** hay entre internet y la API. Decide
+de dónde se lee la IP con la que se cuentan las peticiones
+([ADR-036](ARCHITECTURE.md#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo)).
+
+| Delante de la API hay… | Valor | Qué pasa si te equivocas |
+|---|---|---|
+| Nada (local, Docker directo) | `0` | — |
+| Render, Fly, un Cloudflare propio | `1` | Con `0`, todas las peticiones llegan con la IP del proxy: el primero que falle diez logins deja fuera a todo el mundo a la vez |
+| Cloudflare **y** el proxy del hosting | `2` | Con un número mayor del real, se lee un valor que escribe el cliente y el límite deja de existir |
+
+Cómo comprobarlo, ya desplegado: falla el login once veces seguidas desde tu red. La
+undécima tiene que responder `429`. Después, desde otra red o desde el móvil con los datos,
+el login correcto tiene que funcionar a la primera. Si la segunda parte también da `429`,
+el valor es demasiado bajo.
+
+**`NEXT_PUBLIC_MEDIA_ORIGIN`.** El origen del bucket de evidencia, para cerrar `img-src` y
+`media-src` en la política de contenido. Vacío funciona —se acepta cualquier `https:`— así
+que esto no rompe nada y por eso se olvida. Se pone en cuanto el paso 2 dé el dominio del
+bucket, por ejemplo `https://kaizu.s3.eu-central-1.amazonaws.com`.
 
 ---
 
@@ -254,7 +282,25 @@ psql "$DATABASE_URL" -c \
 
 # 5. Concede moderación a tu cuenta. No hay endpoint para esto, a propósito.
 python -m app.db.grant_admin tu@correo
+
+# 6. Las cabeceras de seguridad llegan de verdad (Fase 8, ADR-037). Un proxy o una CDN
+#    por delante pueden quitarlas o reescribirlas, y eso solo se ve en producción.
+curl -sI https://<api>/health | grep -iE "x-content-type|x-frame|strict-transport"
+curl -sI https://<web>/entrar | grep -i "content-security-policy"
+
+# 7. El nonce de la CSP es distinto en cada respuesta y coincide con el de los scripts.
+#    Si una caché sirve la misma página a todo el mundo, el nonce se repite y deja de
+#    valer para nada: es la única forma de darse cuenta.
+for i in 1 2; do curl -sI https://<web>/entrar | grep -io "nonce-[A-Za-z0-9+/=]*"; done
+
+# 8. El límite de peticiones corta. Once logins fallidos seguidos: el último, 429.
+#    Ver §6 pre si el valor de TRUSTED_PROXY_HOPS no es el correcto.
 ```
+
+Y una comprobación que no es un comando: **abre la aplicación con la consola del navegador
+abierta y navega por cinco pantallas**. Una CSP mal puesta no da error de servidor; lo que
+hace es dejar de cargar algo y anotarlo ahí. Mira sobre todo el dashboard, la subida de
+evidencia y una boleta compartida, que son las tres que cargan medios.
 
 ---
 

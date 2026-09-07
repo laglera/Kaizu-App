@@ -51,3 +51,12 @@ class ConflictError(KaizuError):
 class TooManyRequestsError(KaizuError):
     status_code = 429
     code = "too_many_requests"
+
+    def __init__(
+        self, detail: str, code: str | None = None, retry_after: int | None = None
+    ) -> None:
+        super().__init__(detail, code)
+        # Segundos que faltan para poder reintentar. Viaja a la cabecera `Retry-After`,
+        # que es lo que un cliente educado —y cualquier navegador— sabe leer sin que
+        # nadie le explique nuestro JSON.
+        self.retry_after = retry_after

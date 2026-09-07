@@ -1,14 +1,21 @@
 /**
- * La vuelta de Google cuando se vincula desde el perfil (Fase 7, ADR-035).
+ * La vuelta de Google desde el perfil (Fase 7, ADR-035; Fase 8, ADR-038).
  *
  * Mismo motivo que en `/entrar/google` para ser un Route Handler y no una pantalla: hay
  * que borrar la cookie del `state`, y eso no se puede hacer durante el render.
+ *
+ * Aquí aterrizan dos vaivenes distintos —vincular Google, y confirmar la identidad antes
+ * de borrar la cuenta— porque comparten URI de redirección a propósito: cada una hay que
+ * declararla a mano en la consola de Google y la que se olvide falla solo en producción.
+ * Cuál de los dos era lo dice la cookie, no la URL: en la URL lo podría cambiar quien
+ * pegase el enlace, y convertir un "vincular" en un "borrar la cuenta" es justo el ataque
+ * que el `state` existe para impedir.
  */
 
 import { NextResponse } from "next/server";
 
 import { ApiError, PREFIJO, apiFetch } from "@/lib/api";
-import { getAccessToken, tomarOAuthState } from "@/lib/session";
+import { borrarSesion, getAccessToken, tomarOAuthState } from "@/lib/session";
 
 function alPerfil(peticion: Request, parametro: string, valor: string) {
   const destino = new URL("/perfil", new URL(peticion.url).origin);
@@ -20,16 +27,36 @@ export async function GET(peticion: Request) {
   const url = new URL(peticion.url);
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
-  const esperado = await tomarOAuthState();
+  const { state: esperado, proposito } = await tomarOAuthState();
 
   if (url.searchParams.get("error")) return alPerfil(peticion, "google_error", "cancelado");
   if (!code || !state || !esperado) return alPerfil(peticion, "google_error", "incompleto");
 
   // La sesión pudo caducar mientras la pantalla de Google estaba abierta. Se vuelve al
   // perfil y no a `/entrar`: el refresh sigue vivo, así que la navegación de vuelta lo
-  // renueva sola y lo único que se ha perdido es este intento de vincular.
+  // renueva sola y lo único que se ha perdido es este intento.
   const token = await getAccessToken();
   if (!token) return alPerfil(peticion, "google_error", "sesion_caducada");
+
+  if (proposito === "confirmar") {
+    try {
+      await apiFetch(`${PREFIJO}/users/me`, {
+        method: "DELETE",
+        token,
+        body: {
+          google_code: code,
+          google_state: state,
+          google_state_esperado: esperado,
+        },
+      });
+    } catch (error) {
+      return alPerfil(peticion, "google_error", error instanceof ApiError ? error.code : "error");
+    }
+    // La cuenta ya no existe: quedarse con las cookies de sesión solo produciría un 401
+    // en la siguiente navegación.
+    await borrarSesion();
+    return NextResponse.redirect(new URL("/entrar?cuenta_borrada=1", url.origin));
+  }
 
   try {
     await apiFetch(`${PREFIJO}/auth/google/vincular`, {

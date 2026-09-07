@@ -32,7 +32,7 @@ export async function GET(peticion: Request) {
   const code = url.searchParams.get("code") ?? "";
   const state = url.searchParams.get("state") ?? "";
   // Se lee y se borra siempre, salga bien o mal: un `state` vale para una vuelta.
-  const esperado = await tomarOAuthState();
+  const { state: esperado } = await tomarOAuthState();
 
   // Quien pulsa "cancelar" en la pantalla de Google vuelve con `error=access_denied`. No
   // es un fallo: es una decisión, y se cuenta como tal.

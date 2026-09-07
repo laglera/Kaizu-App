@@ -333,7 +333,7 @@ export async function vincularGoogle(
       `${PREFIJO}/auth/google/vincular`,
       { token: await getAccessToken() },
     );
-    await guardarOAuthState(inicio.state);
+    await guardarOAuthState(inicio.state, "vincular");
     url = inicio.url;
   } catch (error) {
     return comoError(error);

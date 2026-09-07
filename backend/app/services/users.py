@@ -10,8 +10,9 @@ from sqlmodel import Session
 from app.core.errors import BadRequestError, UnauthorizedError
 from app.core.security import verify_password
 from app.models.user import User
-from app.schemas.user import UserMe, UserPublic, UserUpdate
+from app.schemas.user import AccountDeleteRequest, UserMe, UserPublic, UserUpdate
 from app.services import auth as auth_service
+from app.services import google as google_service
 from app.services import premium as premium_service
 from app.storage import client as storage
 
@@ -129,15 +130,51 @@ def cambiar_avatar(
     return user
 
 
-def borrar_cuenta(session: Session, user: User, password: str) -> None:
+def _exigir_prueba_de_identidad(session: Session, user: User, datos: AccountDeleteRequest) -> None:
+    """Volver a demostrar quién eres antes de algo irreversible.
+
+    No protege de un desconocido —para llegar aquí ya hace falta una sesión válida— sino
+    del portátil que se ha quedado abierto y de la pestaña que alguien encuentra puesta.
+
+    Las dos pruebas valen lo mismo porque son la misma: que quien está delante controla la
+    credencial con la que se entra a esta cuenta. Cuál toca lo decide la cuenta, no quien
+    pide el borrado: con contraseña se pide la contraseña, y solo si no hay ninguna se
+    acepta el vaivén de Google. Al revés —dejar elegir— quien tuviera las dos podría
+    saltarse la que no conoce.
+    """
+    if user.password_hash is not None:
+        if not datos.password or not verify_password(datos.password, user.password_hash):
+            raise UnauthorizedError("La contraseña no es correcta", code="password_incorrecta")
+        return
+
+    if user.google_sub is not None:
+        if not datos.google_code or not datos.google_state or not datos.google_state_esperado:
+            raise UnauthorizedError(
+                "Confirma con Google antes de borrar la cuenta", code="falta_confirmacion"
+            )
+        google_service.confirmar_identidad(
+            session, user, datos.google_code, datos.google_state, datos.google_state_esperado
+        )
+        return
+
+    # Ni contraseña ni Google no debería ocurrir: toda cuenta se crea con una de las dos.
+    # Si ocurre, es un dato corrupto y lo que no se puede hacer es borrar sin comprobar
+    # nada.
+    logger.error("Cuenta sin ninguna forma de acceso", extra={"user_id": user.id})
+    raise BadRequestError(
+        "Esta cuenta no tiene forma de confirmarse. Escríbenos y la borramos nosotros.",
+        code="sin_forma_de_confirmar",
+    )
+
+
+def borrar_cuenta(session: Session, user: User, datos: AccountDeleteRequest) -> None:
     """Borrado en cascada real: objetos del bucket **y** filas (ADR-007).
 
     El orden importa. Los objetos primero: si se borrase la fila y luego fallase el
     bucket, quedarían fotos personales sin ninguna referencia que diga a quién pertenecen
     ni cómo localizarlas.
     """
-    if user.password_hash is None or not verify_password(password, user.password_hash):
-        raise UnauthorizedError("La contraseña no es correcta", code="password_incorrecta")
+    _exigir_prueba_de_identidad(session, user, datos)
 
     user_id = user.id
     for prefijo in storage.user_prefixes(user_id):

@@ -5,10 +5,11 @@ Todo lo que decide algo —qué revela un error, cuándo se revocan sesiones, qu
 vive en `app.services.auth`, donde se puede probar sin HTTP.
 """
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
+from app.core.ratelimit import consumir, limite
 from app.schemas.auth import (
     EmailRequest,
     GoogleCallbackRequest,
@@ -39,19 +40,24 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 RESPUESTA_NEUTRA = "Si ese correo tiene una cuenta, recibirás un mensaje en unos minutos."
 
 
-@router.post("/signup", response_model=UserMe, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/signup",
+    response_model=UserMe,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limite("signup"))],
+)
 def signup(datos: SignupRequest, session: SessionDep) -> UserMe:
     user = auth_service.signup(session, datos)
     return users_service.a_privado(session, user)
 
 
-@router.post("/login", response_model=TokenPair)
+@router.post("/login", response_model=TokenPair, dependencies=[Depends(limite("login"))])
 def login(datos: LoginRequest, session: SessionDep) -> TokenPair:
     _, tokens = auth_service.login(session, datos)
     return tokens
 
 
-@router.post("/refresh", response_model=TokenPair)
+@router.post("/refresh", response_model=TokenPair, dependencies=[Depends(limite("refresh"))])
 def refresh(datos: RefreshRequest, session: SessionDep) -> TokenPair:
     return auth_service.refrescar(session, datos.refresh_token)
 
@@ -68,25 +74,47 @@ def logout_all(user: CurrentUser, session: SessionDep) -> MessageResponse:
     return MessageResponse(detail=f"{revocadas} sesiones cerradas")
 
 
-@router.post("/verify-email", response_model=UserMe)
+@router.post("/verify-email", response_model=UserMe, dependencies=[Depends(limite("verify_email"))])
 def verify_email(datos: VerifyEmailRequest, session: SessionDep) -> UserMe:
     user = auth_service.verificar_email(session, datos.token)
     return users_service.a_privado(session, user)
 
 
-@router.post("/resend-verification", response_model=MessageResponse)
+@router.post(
+    "/resend-verification",
+    response_model=MessageResponse,
+    dependencies=[Depends(limite("forgot_password"))],
+)
 def resend_verification(user: CurrentUser, session: SessionDep) -> MessageResponse:
+    # Comparte regla con `forgot-password` porque comparte el recurso que agota: son los
+    # dos endpoints que hacen salir un correo, y lo que se protege es el remitente.
     auth_service.enviar_verificacion(session, user)
     return MessageResponse(detail="Si tu correo está sin confirmar, te hemos enviado el enlace.")
 
 
-@router.post("/forgot-password", response_model=MessageResponse)
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    dependencies=[Depends(limite("forgot_password"))],
+)
 def forgot_password(datos: EmailRequest, session: SessionDep) -> MessageResponse:
+    # Doble cuenta: por IP arriba y por dirección aquí. La de arriba frena a quien manda
+    # mil correos a mil buzones; esta frena a quien manda mil al mismo. Contar por
+    # dirección es seguro justo en este endpoint porque agotarla no le quita el acceso a
+    # nadie —quien tiene contraseña sigue entrando— y lo que se raciona es cuántos
+    # mensajes puede provocar un extraño hacia un buzón que no es suyo.
+    #
+    # No revela nada: la respuesta y el límite son los mismos exista o no la cuenta.
+    consumir("forgot_password", f"email:{datos.email.strip().lower()}")
     auth_service.solicitar_reset_password(session, datos.email)
     return MessageResponse(detail=RESPUESTA_NEUTRA)
 
 
-@router.post("/reset-password", response_model=MessageResponse)
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    dependencies=[Depends(limite("reset_password"))],
+)
 def reset_password(datos: PasswordResetRequest, session: SessionDep) -> MessageResponse:
     auth_service.restablecer_password(session, datos.token, datos.password)
     return MessageResponse(detail="Contraseña actualizada. Vuelve a iniciar sesión.")
@@ -130,7 +158,11 @@ def google_inicio() -> GoogleInicioResponse:
     return GoogleInicioResponse(url=inicio.url, state=inicio.state)
 
 
-@router.post("/google/callback", response_model=GoogleCallbackResponse)
+@router.post(
+    "/google/callback",
+    response_model=GoogleCallbackResponse,
+    dependencies=[Depends(limite("google"))],
+)
 def google_callback(datos: GoogleCallbackRequest, session: SessionDep) -> GoogleCallbackResponse:
     """La vuelta de Google: o hay sesión, o falta terminar de registrarse.
 
@@ -154,7 +186,12 @@ def google_callback(datos: GoogleCallbackRequest, session: SessionDep) -> Google
     )
 
 
-@router.post("/google/completar", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/google/completar",
+    response_model=TokenPair,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limite("google"))],
+)
 def google_completar(datos: GoogleSignupRequest, session: SessionDep) -> TokenPair:
     _, tokens = google_service.completar_registro(session, datos)
     return tokens
@@ -167,12 +204,25 @@ def google_inicio_vincular(user: CurrentUser) -> GoogleInicioResponse:
     return GoogleInicioResponse(url=inicio.url, state=inicio.state)
 
 
-@router.post("/google/vincular", response_model=UserMe)
+@router.post("/google/vincular", response_model=UserMe, dependencies=[Depends(limite("google"))])
 def google_vincular(datos: GoogleCallbackRequest, user: CurrentUser, session: SessionDep) -> UserMe:
     vinculado = google_service.vincular(
         session, user, datos.code, datos.state, datos.state_esperado
     )
     return users_service.a_privado(session, vinculado)
+
+
+@router.get("/google/confirmar", response_model=GoogleInicioResponse)
+def google_inicio_confirmar(user: CurrentUser) -> GoogleInicioResponse:
+    """El vaivén que sustituye a "escribe tu contraseña" en las cuentas que no tienen.
+
+    Vuelve por la misma pantalla que vincular —`/perfil/google`, ya declarada en la
+    consola de Google— porque cada URI de redirección nueva hay que darla de alta a mano y
+    una que se olvide falla solo en producción. Lo que las distingue va firmado dentro del
+    `state`.
+    """
+    inicio = google_service.iniciar("confirmar", user)
+    return GoogleInicioResponse(url=inicio.url, state=inicio.state)
 
 
 @router.delete("/google", response_model=UserMe)

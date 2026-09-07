@@ -445,7 +445,71 @@ runbook está en [DEPLOY.md §6 quater](DEPLOY.md).
 
 **Sigue pendiente el despliegue a producción**, desde la Fase 2 y por el mismo motivo:
 exige una base de datos gestionada y un hosting de pago, y la decisión fue no contratar
-nada por ahora. Es lo que bloquea, ahora ya sin excepción, todo lo que queda.
+nada por ahora. Es lo que bloquea casi todo lo que queda — con una excepción, que es lo
+que hace la Fase 8: hay trabajo que **hay que tener hecho antes** de desplegar, no después.
+
+---
+
+### **FASE 8 — Endurecer para producción**
+**Objetivo**: cerrar lo que hace imprudente abrir esto al público, y que no depende de
+contratar nada.
+
+> **Por qué existe esta fase.** Al cerrar la Fase 7 todo lo pendiente que este documento
+> nombraba estaba bloqueado por lo mismo: hosting, Stripe, credenciales de Google, cuenta
+> de Play. Pero revisando el repositorio aparecieron tres cosas que no estaban en ninguna
+> lista y que no esperan a nadie. El backend no tenía **ningún** límite de peticiones: los
+> frenos escritos desde la Fase 3 cuentan contra una fila de la base de datos y suponen que
+> hay sesión detrás, y los endpoints que más importa proteger son justo los que no la
+> tienen. No había **ninguna cabecera de seguridad**, ni en la API ni en la web. Y la Fase 7
+> había dejado, sin que nadie lo notara, un derecho del RGPD detrás de un trámite: borrar
+> la cuenta exigía contraseña, y una cuenta abierta con Google no tiene ninguna.
+
+**Tareas**:
+1. Límite de peticiones en el borde: por IP en lo que se llama sin credenciales, por
+   dirección donde lo que se raciona es el correo, y por cuenta en lo que cuesta dinero.
+2. Cabeceras de seguridad en las dos mitades, con una política de contenido con nonce.
+3. El borrado de cuenta que la Fase 7 dejó sin salida para quien entra con Google.
+
+**Entregable**: la aplicación se puede abrir al público sin que la primera persona con un
+script se lleve por delante el buzón de alguien, el servidor de correo o la reputación del
+remitente; y quien entró con Google puede borrarse sin inventarse una credencial.
+
+**COMPLETADA (7 de septiembre de 2026).** Las decisiones, en
+[ADR-036](ARCHITECTURE.md#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo),
+[ADR-037](ARCHITECTURE.md#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)
+y [ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga):
+
+1. **El contador vive en memoria del proceso, no en Redis**, con la consecuencia dicha en
+   voz alta: con varias réplicas el límite efectivo se multiplica por el número de
+   procesos. Sirve igual para lo que se pone, y la interfaz está lista para cambiarlo.
+2. **Se cuenta por IP y no por cuenta.** Limitar el login por dirección de correo parece
+   más fino y es peor: le regala a cualquiera la forma de dejar fuera de su cuenta a otra
+   persona fallando su contraseña unas cuantas veces. La excepción es
+   `forgot-password`, donde lo que se raciona no es el acceso de nadie sino cuántos
+   mensajes provoca un extraño hacia un buzón ajeno.
+3. **`X-Forwarded-For` solo se lee contando saltos desde la derecha**, y por defecto no se
+   lee en absoluto: esa cabecera la escribe cualquiera, y creérsela sin proxy propio
+   delante es tanto como no tener límite.
+4. **La política de contenido se genera con nonce en el proxy**, el único punto por el que
+   pasan todas las navegaciones. Verificada contra el build de producción: el nonce de la
+   cabecera es el mismo que llevan los scripts, y no queda ninguno inline sin él.
+5. **Borrar la cuenta acepta la prueba que esa cuenta tenga** —contraseña, o pasar otra vez
+   por Google— y la decide la cuenta, no quien pide el borrado: si se pudiera elegir, quien
+   tuviera las dos se saltaría la que no conoce.
+
+**Lo que esta fase deja escrito y hay que ajustar el día del despliegue**: dos variables
+cuyo valor no se puede saber desde aquí, `TRUSTED_PROXY_HOPS` y `NEXT_PUBLIC_MEDIA_ORIGIN`.
+Ninguna de las dos da error si está mal — simplemente deja de proteger. Están en
+[DEPLOY.md §6 pre](DEPLOY.md) con cómo comprobarlas ya desplegado.
+
+**La deuda que queda, y no depende de contratar nada**: el frontend no tiene ninguna suite
+de tests, ni unitaria ni de navegador, frente a las cuarenta y pico del backend. La CSP y
+el vaivén de borrado de esta fase se han verificado a mano contra el build. Es la
+candidata natural a Fase 9.
+
+**Sigue pendiente el despliegue a producción**, desde la Fase 2 y por el mismo motivo de
+siempre. Lo que ya no es cierto es que abrirlo fuera imprudente por lo que faltaba dentro
+del repositorio.
 
 ---
 

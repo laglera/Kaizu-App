@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, UploadFile, status
 from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
 from app.core.errors import BadRequestError, NotFoundError
+from app.core.ratelimit import consumir
 from app.schemas.auth import MessageResponse
 from app.schemas.user import AccountDeleteRequest, UserMe, UserPublic, UserUpdate
 from app.services import auth as auth_service
@@ -30,6 +31,7 @@ async def subir_avatar(
 ) -> UserMe:
     # Se lee en memoria porque el límite del avatar son 2 MB. Los vídeos de evidencia de
     # Fase 2 no pueden hacer esto: irán con URL de subida firmada, directos al bucket.
+    consumir("subida", f"user:{user.id}")
     contenido = await file.read()
     if len(contenido) > settings.MAX_AVATAR_BYTES:
         raise BadRequestError(
@@ -60,5 +62,5 @@ def borrar_cuenta(
     datos: AccountDeleteRequest, user: CurrentUser, session: SessionDep
 ) -> MessageResponse:
     """Borrado definitivo: filas y objetos del bucket (ADR-007)."""
-    users_service.borrar_cuenta(session, user, datos.password)
+    users_service.borrar_cuenta(session, user, datos)
     return MessageResponse(detail="Cuenta borrada")

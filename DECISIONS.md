@@ -4,7 +4,7 @@
 > PROJECT.md se mantiene como la visión estable; este documento recoge las correcciones, los valores
 > concretos y las decisiones que aún están abiertas.
 >
-> **Última revisión**: 2026-09-05 · **Estado del repo**: Fase 7 cerrada — ver
+> **Última revisión**: 2026-09-07 · **Estado del repo**: Fase 8 cerrada — ver
 > [ARCHITECTURE.md](ARCHITECTURE.md) para las decisiones técnicas que salieron de ella,
 > [DEPLOY.md](DEPLOY.md) para el runbook de puesta en producción y
 > [MOVIL.md](MOVIL.md) para el de la app móvil.
@@ -247,6 +247,10 @@ de Fase 0. **Todo lo siguiente se decide en Fase 0.**
 - **Retención**: 90 días para evidencia multimedia; métricas agregadas indefinidas. Resuelve a la vez
   cumplimiento y coste.
 - **Borrado en cascada real**: cuenta borrada ⇒ objetos del bucket eliminados, no solo la fila en DB.
+  Se confirma con la credencial que esa cuenta tenga —la contraseña, o pasar otra vez por Google si
+  no hay ninguna. La Fase 7 dejó sin querer el derecho de supresión detrás de un trámite: quien
+  abría la cuenta con Google tenía que inventarse antes una contraseña para poder borrarse
+  ([ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)).
 - **Edad mínima**: la LOPDGDD sitúa el consentimiento del menor en 14 años en España; por debajo hace
   falta autorización parental. Recomendación con multimedia + capa social: **16+**, validado en registro.
   **También cuando se entra con Google** (Fase 7): Google no dice la edad ni acepta los términos por

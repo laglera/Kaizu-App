@@ -71,16 +71,41 @@ export async function getRefreshToken(): Promise<string | null> {
 
 // --- El vaivén con Google (Fase 7, ADR-035) ---
 
-export async function guardarOAuthState(state: string): Promise<void> {
-  (await cookies()).set(COOKIE_OAUTH_STATE, state, { ...opcionesCookie, maxAge: MINUTOS_15 });
+/**
+ * A qué se va a Google. Vincular y confirmar vuelven por la misma pantalla —una URI de
+ * redirección menos que declarar en la consola— así que al volver hay que saber cuál de
+ * las dos era, y el `state` viene firmado por el backend: aquí no se puede abrir.
+ *
+ * El propósito viaja en la misma cookie `httpOnly` que el `state`, no en la URL. En la URL
+ * lo podría cambiar quien pegase el enlace: convertir un "vincular" en un "borrar la
+ * cuenta" sería exactamente el ataque que el `state` está para impedir.
+ */
+export type PropositoOAuth = "entrar" | "vincular" | "confirmar";
+
+export type OAuthPendiente = { state: string; proposito: PropositoOAuth };
+
+export async function guardarOAuthState(
+  state: string,
+  proposito: PropositoOAuth = "entrar",
+): Promise<void> {
+  (await cookies()).set(COOKIE_OAUTH_STATE, `${proposito}:${state}`, {
+    ...opcionesCookie,
+    maxAge: MINUTOS_15,
+  });
 }
 
-export async function tomarOAuthState(): Promise<string> {
+export async function tomarOAuthState(): Promise<OAuthPendiente> {
   /** Se lee y se borra: un `state` sirve para una vuelta y solo una. */
   const store = await cookies();
   const valor = store.get(COOKIE_OAUTH_STATE)?.value ?? "";
   store.delete(COOKIE_OAUTH_STATE);
-  return valor;
+
+  const corte = valor.indexOf(":");
+  if (corte === -1) return { state: "", proposito: "entrar" };
+  return {
+    state: valor.slice(corte + 1),
+    proposito: valor.slice(0, corte) as PropositoOAuth,
+  };
 }
 
 export type RegistroGoogle = {

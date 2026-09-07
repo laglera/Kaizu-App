@@ -14,9 +14,16 @@ import { getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Perfil · Kaizu" };
 
-/** Lo que puede salir mal al volver de Google desde el perfil (Fase 7). */
+/**
+ * Lo que puede salir mal al volver de Google desde el perfil (Fase 7, y el borrado de
+ * cuenta de la Fase 8).
+ *
+ * Los mensajes se escriben para los dos vaivenes que aterrizan aquí: no dicen "al
+ * vincular" porque la misma pantalla recoge también la confirmación de un borrado, y
+ * quien acaba de intentar borrar su cuenta no entendería un aviso sobre vincular.
+ */
 const ERRORES_GOOGLE: Record<string, string> = {
-  cancelado: "No has terminado de vincular Google. Puedes intentarlo cuando quieras.",
+  cancelado: "No has terminado en Google. Puedes intentarlo cuando quieras.",
   incompleto: "La vuelta desde Google llegó incompleta. Vuelve a intentarlo.",
   state_no_coincide:
     "Esa autorización no salió de este navegador. Empieza otra vez desde aquí, por seguridad.",
@@ -24,6 +31,12 @@ const ERRORES_GOOGLE: Record<string, string> = {
   google_en_otra_cuenta: "Esa cuenta de Google ya está vinculada a otra cuenta de Kaizu.",
   email_google_sin_verificar: "Google no ha confirmado ese correo, así que no podemos usarlo.",
   sesion_caducada: "La sesión caducó mientras estabas en Google. Vuelve a intentarlo.",
+  state_de_otro_uso: "Esa autorización era para otra cosa. Empieza otra vez desde aquí.",
+  google_de_otra_cuenta:
+    "En Google has entrado con otra cuenta, no con la que tienes vinculada aquí. Vuelve a intentarlo con la correcta.",
+  sin_google_vinculado: "Esta cuenta no tiene Google vinculado.",
+  falta_confirmacion: "Falta confirmar con Google. Empieza otra vez desde aquí.",
+  password_incorrecta: "Esta cuenta tiene contraseña: escríbela para borrarla.",
 };
 
 export default async function PerfilPage({ searchParams }: PageProps<"/perfil">) {
@@ -136,7 +149,7 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
         </ButtonLink>
       </Card>
 
-      <DeleteAccountForm />
+      <DeleteAccountForm tienePassword={usuario.tiene_password} />
     </div>
   );
 }
