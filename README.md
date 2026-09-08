@@ -160,8 +160,10 @@ El frontend se sigue arrancando aparte con `make web`.
 
 | Comando | Qué hace |
 |---|---|
-| `make check` | Todo lo que exige CI: lint, tipos y tests |
-| `make test` / `make cov` | Tests del backend, con o sin cobertura |
+| `make check` | Todo lo que exige CI menos el navegador: lint, tipos y tests |
+| `make test` | Tests de backend y frontend (`test-back` / `test-front` para uno solo) |
+| `make e2e` | Tests de navegador del frontend (compila en modo producción; tarda más) |
+| `make cov` | Tests del backend con informe de cobertura |
 | `make format` | Formatea backend (Ruff) y frontend (Prettier) |
 | `make migration m="mensaje"` | Autogenera una migración |
 | `make reset-db` | Borra la base de datos, la recrea y la siembra |
@@ -229,6 +231,11 @@ El detalle de cada capa y el porqué de cada elección están en [ARCHITECTURE.m
   tests unitarios, incluidos los casos de cambio de zona horaria, día parcialmente cumplido y worker
   ejecutado dos veces. Si un cambio de cifras de balance no rompe ningún test, es que esa cifra no
   significaba nada.
+- El frontend se prueba en dos entornos y un navegador (`frontend/tests/`, [ADR-039](ARCHITECTURE.md#adr-039--la-suite-del-frontend-dos-entornos-en-vitest-y-un-navegador-de-verdad-para-lo-que-solo-se-ve-ahí)):
+  Node para lo que corre en el servidor, jsdom para los componentes y Playwright contra el build de
+  producción para lo que solo se ve en un navegador —que la política de contenido deja ejecutar los
+  scripts de Next y no lo inyectado—. Los tests de navegador levantan un backend de mentira: no hace
+  falta tener la API ni la base de datos en marcha.
 - Los valores de balance viven en `backend/app/core/game.py`, nunca incrustados en la lógica.
   Simulación reproducible: `python3 scripts/balance_sim.py`.
 - Toda decisión de arquitectura relevante se anota como ADR en [ARCHITECTURE.md](ARCHITECTURE.md).

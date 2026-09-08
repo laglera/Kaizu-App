@@ -97,8 +97,23 @@ downgrade: ## Revierte la última migración
 # --- Calidad ---
 
 .PHONY: test
-test: ## Ejecuta los tests del backend
+test: ## Ejecuta los tests de backend y frontend
 	cd backend && .venv/bin/pytest
+	cd frontend && npm test
+
+.PHONY: test-back
+test-back: ## Solo los tests del backend
+	cd backend && .venv/bin/pytest
+
+.PHONY: test-front
+test-front: ## Solo los tests del frontend (sin navegador)
+	cd frontend && npm test
+
+.PHONY: e2e
+e2e: ## Tests de navegador del frontend (Playwright levanta lo que necesita)
+	# La primera vez hace falta el navegador: `cd frontend && npx playwright install chromium`.
+	# Compila el frontend en modo producción, así que tarda más que el resto.
+	cd frontend && npm run test:e2e
 
 .PHONY: cov
 cov: ## Tests con informe de cobertura
@@ -135,7 +150,7 @@ typecheck: ## Comprueba tipos del frontend
 	cd frontend && npm run typecheck
 
 .PHONY: check
-check: lint typecheck test ## Todo lo que exige CI, en local
+check: lint typecheck test ## Todo lo que exige CI, en local (menos los de navegador: `make e2e`)
 
 # --- Backups (DECISIONS.md §7) ---
 
