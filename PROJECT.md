@@ -570,8 +570,14 @@ integraciones y premium no tienen tests propios. Se cubren cuando se toquen, no 
 una suite escrita a posteriori sobre código que nadie va a tocar es trabajo que envejece
 sin haberse usado nunca.
 
-**Sigue pendiente el despliegue a producción**, desde la Fase 2 y por el mismo motivo de
-siempre.
+**El despliegue a producción ya no está pendiente.** Kaizu está en
+[kaizuapp.vercel.app](https://kaizuapp.vercel.app) desde el 8 de septiembre de 2026: el
+frontend en Vercel, la API en Render (plan gratuito, Frankfurt) y Postgres en Neon
+(gratuito permanente, Frankfurt). Se puede crear una cuenta y entrar. Lo que **no** está
+funcionando y hay que resolver antes de que lo use alguien de verdad está en
+[DEPLOY.md §6 quinquies](DEPLOY.md): no hay worker, así que el cierre de día no corre y el
+juego no avanza; no hay bucket, así que no se puede subir evidencia; y no hay correo, así
+que no se puede recuperar una contraseña.
 
 ---
 

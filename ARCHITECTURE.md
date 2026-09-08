@@ -1504,9 +1504,12 @@ pendientes tras la Fase 8:
   y los dos caminos del borrado. Las pantallas de comunidad, integraciones y premium siguen
   sin tests propios; se cubren cuando se toquen, no de golpe.
 
-- **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
-  `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
-  ejecutar.
+- **Proveedor de hosting** — **resuelto el 8 de septiembre de 2026**: frontend en Vercel,
+  API en Render (gratuito, Frankfurt) y Postgres en Neon (gratuito permanente, Frankfurt).
+  El Postgres es de Neon y no de Render porque el gratuito de Render se borra a los 90
+  días. Lo que sigue abierto es lo que el plan gratuito no da: el worker —y sin él no hay
+  cierre de día— y el paso a un plan que no duerma
+  ([DEPLOY.md §6 quinquies](DEPLOY.md)).
 - **R2 vs S3** — la decisión de región ya está tomada; el proveedor concreto se confirma al crear el
   bucket de producción.
 - **Proveedor de clasificación de contenido** — el punto de conexión está escrito
