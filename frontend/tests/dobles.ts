@@ -1,0 +1,106 @@
+/**
+ * Los dobles que comparten varias suites.
+ *
+ * Están aquí y no repetidos en cada fichero porque las piezas de Next que hay que
+ * sustituir —el almacén de cookies, el `redirect` que funciona lanzando— tienen un
+ * comportamiento con truco, y escribirlo mal en un solo sitio es un test que miente.
+ */
+
+import { expect, vi } from "vitest";
+
+export type CookieGuardada = { value: string; opciones: Record<string, unknown> };
+
+/**
+ * Un almacén de cookies con la misma API que el de `next/headers`.
+ *
+ * Se prefiere a espías sueltos porque estas funciones se prueban en pareja —se guarda y
+ * se lee, se toma y ya no está— y con `vi.fn()` habría que escribir a mano lo que un
+ * almacén de verdad hace solo.
+ */
+export function almacenDeCookies() {
+  const cookies = new Map<string, CookieGuardada>();
+  return {
+    cookies,
+    get: (nombre: string) =>
+      cookies.has(nombre) ? { name: nombre, value: cookies.get(nombre)!.value } : undefined,
+    set: (nombre: string, value: string, opciones: Record<string, unknown> = {}) => {
+      cookies.set(nombre, { value, opciones });
+    },
+    delete: (nombre: string) => cookies.delete(nombre),
+  };
+}
+
+/**
+ * El error que lanza el `redirect` de Next.
+ *
+ * Redirigir en Next no devuelve: lanza una excepción de control que el framework captura
+ * más arriba. Un doble que solo anote la llamada y siga dejaría correr el código que
+ * viene después del `redirect`, que en producción no se ejecuta nunca.
+ */
+export class Redireccion extends Error {
+  constructor(readonly destino: string) {
+    super(`redirect(${destino})`);
+    this.name = "Redireccion";
+  }
+}
+
+export const redirect = vi.fn((destino: string) => {
+  throw new Redireccion(destino);
+});
+
+/**
+ * Ejecuta la acción y afirma que terminó redirigiendo a `destino`.
+ *
+ * Que una acción redirija en vez de devolver un estado no es un detalle: es la
+ * diferencia entre que el formulario se quede pintado con un mensaje o que la persona
+ * acabe en otra pantalla.
+ */
+export async function esperarRedireccion(accion: Promise<unknown>, destino: string) {
+  const resultado = await accion.then(
+    (valor) => ({ valor }),
+    (error: unknown) => ({ error }),
+  );
+
+  if (!("error" in resultado)) {
+    expect.unreachable(`Se esperaba una redirección a ${destino} y devolvió un estado`);
+  }
+  if (!(resultado.error instanceof Redireccion)) throw resultado.error;
+  expect(resultado.error.destino).toEqual(destino);
+}
+
+/** Hace que `fetch` conteste eso, con un `Response` nuevo en cada llamada. */
+export function contesta(cuerpo: unknown, { status = 200 } = {}) {
+  const texto = cuerpo === undefined ? null : JSON.stringify(cuerpo);
+  vi.mocked(globalThis.fetch).mockImplementation(async () => new Response(texto, { status }));
+}
+
+/**
+ * Encola una respuesta distinta por llamada, en orden.
+ *
+ * Hace falta donde una sola acción llama al backend más de una vez —crear la cuenta son
+ * un alta y un login— y hay que poder hacer fallar la segunda y no la primera.
+ */
+export function contestaPorTurnos(...respuestas: Array<{ cuerpo?: unknown; status?: number }>) {
+  let turno = 0;
+  vi.mocked(globalThis.fetch).mockImplementation(async () => {
+    const { cuerpo, status = 200 } = respuestas[Math.min(turno++, respuestas.length - 1)];
+    return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), { status });
+  });
+}
+
+/** Los argumentos con los que se llamó a `fetch`, en orden. */
+export function llamadas() {
+  return vi.mocked(globalThis.fetch).mock.calls;
+}
+
+/** El cuerpo JSON que se mandó en la llamada número `indice`. */
+export function cuerpoEnviado(indice = 0): Record<string, unknown> {
+  return JSON.parse(String(llamadas()[indice][1]?.body));
+}
+
+/** Un `FormData` a partir de un objeto, que es como se escriben en los tests. */
+export function formulario(campos: Record<string, string>): FormData {
+  const datos = new FormData();
+  for (const [nombre, valor] of Object.entries(campos)) datos.append(nombre, valor);
+  return datos;
+}
