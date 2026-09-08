@@ -95,10 +95,32 @@ export async function apiFetch<T>(path: string, opciones: Opciones = {}): Promis
   if (respuesta.status === 204) return undefined as T;
 
   const texto = await respuesta.text();
-  const datos = texto ? JSON.parse(texto) : null;
+  let datos: unknown = null;
+  if (texto) {
+    try {
+      datos = JSON.parse(texto);
+    } catch {
+      // La API siempre contesta JSON, así que un cuerpo que no lo es no viene de ella:
+      // viene de algo que se ha puesto en medio. La página de error de un proxy, un 502
+      // del proveedor, un servicio dormido que devuelve HTML, o una URL que ni siquiera
+      // apunta a la API. Sin este `catch`, `JSON.parse` lanza un `SyntaxError` que no es
+      // `ApiError`, así que las Server Actions lo dejan escapar y la pantalla se queda
+      // sin ningún mensaje: peor que un error, porque no hay nada que leer.
+      console.error(
+        `[api] ${method} ${path}: respuesta que no es JSON (HTTP ${respuesta.status})`,
+        texto.slice(0, 300),
+      );
+      throw new ApiError(
+        `El servidor ha contestado algo inesperado (HTTP ${respuesta.status}). Inténtalo de nuevo en unos segundos.`,
+        respuesta.status,
+        "respuesta_no_json",
+      );
+    }
+  }
 
   if (!respuesta.ok) {
-    throw new ApiError(mensajeDeError(datos), respuesta.status, datos?.code ?? "error");
+    const codigo = (datos as { code?: string } | null)?.code ?? "error";
+    throw new ApiError(mensajeDeError(datos), respuesta.status, codigo);
   }
   return datos as T;
 }

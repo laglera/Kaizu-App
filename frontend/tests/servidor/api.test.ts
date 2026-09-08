@@ -221,3 +221,46 @@ describe("los errores que devuelve el backend", () => {
     }
   });
 });
+
+describe("una respuesta que no es JSON", () => {
+  it("se convierte en un error con mensaje, no en una pantalla muda", async () => {
+    // Es lo que devuelve algo que se ha puesto en medio: la página de error de un proxy,
+    // un 502 del proveedor, o una URL que ni siquiera apunta a la API. Sin este trato,
+    // `JSON.parse` lanza un `SyntaxError` que no es `ApiError`, las Server Actions lo
+    // dejan escapar y el formulario se queda sin nada que enseñar.
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(globalThis.fetch).mockImplementation(
+      async () => new Response("<html>Not Found</html>", { status: 404 }),
+    );
+
+    const error = await elErrorDe(apiFetch("/x"));
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toEqual("respuesta_no_json");
+    expect(error.status).toEqual(404);
+    expect(error.message).toContain("HTTP 404");
+    expect(log).toHaveBeenCalled();
+  });
+
+  it("tampoco se traga una respuesta rota con código de éxito", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(globalThis.fetch).mockImplementation(
+      async () => new Response("no soy json", { status: 200 }),
+    );
+
+    const error = await elErrorDe(apiFetch("/x"));
+
+    expect(error.code).toEqual("respuesta_no_json");
+  });
+
+  it("no registra el cuerpo entero: una página de error puede ser enorme", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(globalThis.fetch).mockImplementation(
+      async () => new Response("x".repeat(5000), { status: 502 }),
+    );
+
+    await elErrorDe(apiFetch("/x"));
+
+    expect(String(log.mock.calls[0][1]).length).toBeLessThanOrEqual(300);
+  });
+});
