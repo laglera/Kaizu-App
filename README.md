@@ -226,6 +226,7 @@ GPS— y comprobar la duración del vídeo.
 Está razonado en [ADR-015](ARCHITECTURE.md#adr-015--la-evidencia-se-sube-a-través-de-la-api-no-directa-al-bucket).
 
 El detalle de cada capa y el porqué de cada elección están en [ARCHITECTURE.md](ARCHITECTURE.md).
+Lo que queda por hacer, ordenado por lo que cuesta no hacerlo, en [PENDIENTES.md](PENDIENTES.md).
 
 ## Cómo se trabaja aquí
 
