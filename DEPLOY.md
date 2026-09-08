@@ -310,6 +310,41 @@ evidencia y una boleta compartida, que son las tres que cargan medios.
 
 ---
 
+## 6 ter. El despliegue gratuito, y en qué se diferencia del de pago
+
+El primer despliegue real se hace sin pagar nada. Funciona y no caduca, pero no es lo
+mismo que el de `render.yaml`, y conviene tener escrito en qué se diferencia antes de que
+alguien confíe en ello.
+
+**La base de datos es de Neon, no de Render.** El Postgres gratuito de Render se borra a
+los 90 días; el de Neon es gratuito de forma permanente. Se crea el proyecto en Frankfurt
+—la jurisdicción no es negociable (DECISIONS.md §6.1)— y su cadena de conexión se
+introduce como `DATABASE_URL` en la API, igual que cualquier otro secreto.
+
+**La API se duerme.** El plan gratuito de Render apaga el servicio tras 15 minutos sin
+peticiones, y la siguiente tarda cerca de un minuto en contestar mientras arranca. Para
+quien entra por primera vez, eso es una pantalla de acceso que parece rota. Es la razón
+principal para pasar al plan de pago en cuanto haya alguien usándolo.
+
+**No hay worker, y esto es lo grave.** Render no ofrece background workers gratis, así que
+`app.worker.scheduler` no corre en ninguna parte y **el cierre de día no ocurre**: nadie
+pierde vida por fallar, nadie la gana por cumplir, y las rachas no avanzan. La aplicación
+se puede abrir y usar, pero el juego no está funcionando. Antes de que la use alguien de
+verdad hay que recuperarlo, y hay dos formas sin coste:
+
+- Un cron de GitHub Actions que llame a un endpoint del backend protegido por una clave.
+  Gratis y suficiente para una tarea diaria.
+- Pasar la API al plan de pago y añadir el worker de `render.yaml`, que es la forma que ya
+  está escrita y probada.
+
+**Lo que no está desplegado tampoco.** Sin bucket S3/R2 no se puede subir evidencia —la
+mitad del producto— y sin SMTP no salen los correos de verificación ni los de recuperar
+contraseña. `REQUIRE_VERIFIED_EMAIL` está en `false` por defecto, así que se puede crear
+cuenta y entrar sin ninguna de las dos cosas; lo que no se puede es completar un hábito
+con foto ni recuperar una contraseña olvidada.
+
+---
+
 ## 8. Qué vigilar la primera semana
 
 | Señal | Dónde | Qué significa si falla |

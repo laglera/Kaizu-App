@@ -5,6 +5,21 @@
 # `region: frankfurt` no es una preferencia: la base de datos y el bucket tienen que estar
 # en la UE (DECISIONS.md §6.1), y moverlos después con vídeos de usuarios activos dentro
 # es una migración, no un ajuste.
+#
+# ---------------------------------------------------------------------------------
+# ESTE FICHERO DESCRIBE EL DESPLIEGUE DE PAGO, que es el que se quiere tener. El primer
+# despliegue real se hace en el plan gratuito y difiere en tres cosas, anotadas donde
+# tocan y explicadas en DEPLOY.md §6 ter:
+#
+#   1. La base de datos **no** es la de Render, que caduca a los 90 días: es un Postgres
+#      externo (Neon, plan gratuito permanente, región Frankfurt) y llega por
+#      `DATABASE_URL` como cualquier otro secreto.
+#   2. `plan: free` en la API, que se duerme tras 15 minutos sin visitas. La primera
+#      petición después despierta el servicio y tarda cerca de un minuto.
+#   3. **No hay worker.** Render no ofrece background workers gratis, así que el cierre
+#      de día no corre solo. Es la pieza que hay que recuperar antes de que use esto
+#      alguien de verdad: sin ella nadie pierde ni gana vida, y el juego no existe.
+# ---------------------------------------------------------------------------------
 
 services:
   - type: web
@@ -24,6 +39,8 @@ services:
         value: production
       - key: DEBUG
         value: "false"
+      # En el plan de pago sale de la base de datos de Render; en el gratuito se
+      # introduce a mano con la cadena de conexión de Neon (DEPLOY.md §6 ter).
       - key: DATABASE_URL
         fromDatabase:
           name: kaizu-db
