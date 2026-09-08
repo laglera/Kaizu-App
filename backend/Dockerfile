@@ -11,9 +11,10 @@ WORKDIR /app
 COPY pyproject.toml README.md ./
 RUN pip install --upgrade pip && pip install .
 
-COPY alembic.ini ./
+COPY alembic.ini arrancar.sh ./
 COPY alembic ./alembic
 COPY app ./app
+RUN chmod +x arrancar.sh
 
 # Usuario sin privilegios
 RUN useradd --create-home --uid 1000 kaizu && chown -R kaizu:kaizu /app

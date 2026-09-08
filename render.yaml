@@ -30,10 +30,11 @@ services:
     region: frankfurt
     plan: starter
     healthCheckPath: /health
-    dockerCommand: >-
-      sh -c "alembic upgrade head &&
-             python -m app.db.seed &&
-             uvicorn app.main:app --host 0.0.0.0 --port $PORT"
+    # Un script y no una línea con `&&`: Render no ejecuta esto en un shell, sino que
+    # parte por espacios y lanza el primer trozo, así que el `&&` acaba siendo un
+    # argumento de alembic. El script hace las tres cosas y funciona igual en cualquier
+    # hosting (backend/arrancar.sh).
+    dockerCommand: ./arrancar.sh
     envVars:
       - key: ENV
         value: production
