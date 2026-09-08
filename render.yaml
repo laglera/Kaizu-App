@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------------
 # ESTE FICHERO DESCRIBE EL DESPLIEGUE DE PAGO, que es el que se quiere tener. El primer
 # despliegue real se hace en el plan gratuito y difiere en tres cosas, anotadas donde
-# tocan y explicadas en DEPLOY.md §6 ter:
+# tocan y explicadas en DEPLOY.md §6 quinquies:
 #
 #   1. La base de datos **no** es la de Render, que caduca a los 90 días: es un Postgres
 #      externo (Neon, plan gratuito permanente, región Frankfurt) y llega por
@@ -40,7 +40,7 @@ services:
       - key: DEBUG
         value: "false"
       # En el plan de pago sale de la base de datos de Render; en el gratuito se
-      # introduce a mano con la cadena de conexión de Neon (DEPLOY.md §6 ter).
+      # introduce a mano con la cadena de conexión de Neon (DEPLOY.md §6 quinquies).
       - key: DATABASE_URL
         fromDatabase:
           name: kaizu-db

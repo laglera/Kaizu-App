@@ -310,7 +310,7 @@ evidencia y una boleta compartida, que son las tres que cargan medios.
 
 ---
 
-## 6 ter. El despliegue gratuito, y en qué se diferencia del de pago
+## 6 quinquies. El despliegue gratuito, y en qué se diferencia del de pago
 
 El primer despliegue real se hace sin pagar nada. Funciona y no caduca, pero no es lo
 mismo que el de `render.yaml`, y conviene tener escrito en qué se diferencia antes de que
