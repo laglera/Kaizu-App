@@ -8,6 +8,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiCaida } from "../dobles";
+
 import { ApiError, ApiUnreachableError, apiFetch } from "@/lib/api";
 
 /**
@@ -109,15 +111,65 @@ describe("apiFetch", () => {
   });
 
   it("convierte la API caída en un error propio y no en un fallo de red suelto", async () => {
-    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError("fetch failed"));
+    apiCaida();
 
     const error = await elErrorDe(apiFetch("/x"));
 
     expect(error).toBeInstanceOf(ApiUnreachableError);
     expect(error.status).toEqual(0);
     expect(error.code).toEqual("sin_conexion");
-    // El mensaje nombra la URL: el fallo típico en local es tener el backend apagado.
+  });
+
+  it("dice a la persona qué ha pasado, no qué excepción lanzó `fetch`", async () => {
+    apiCaida();
+
+    const error = await elErrorDe(apiFetch("/x"));
+
+    // Este mensaje acaba pintado en el formulario: `TypeError: fetch failed` no le dice
+    // nada a nadie, y enseñarlo es lo que convierte una API reiniciándose en una
+    // pantalla que parece rota.
+    expect(error.message).toContain("No hemos podido conectar con el servidor");
+    expect(error.message).not.toContain("TypeError");
+    expect(error.message).not.toContain("fetch failed");
+  });
+
+  it("en desarrollo apunta a la causa más probable, que es el backend apagado", async () => {
+    apiCaida();
+
+    const error = await elErrorDe(apiFetch("/x"));
+
     expect(error.message).toContain("http://localhost:8000");
+    expect(error.message).toContain("make api");
+  });
+
+  it("en producción no filtra dónde vive la API", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.kaizu.app");
+    vi.resetModules();
+    const { apiFetch: enProduccion } = await import("@/lib/api");
+    apiCaida();
+
+    const error = await elErrorDe(enProduccion("/x"));
+
+    // La URL es un detalle interno: enseñarla se lo cuenta a cualquiera que provoque el
+    // fallo, y quien lo lee ahí no puede hacer nada con ella.
+    expect(error.message).not.toContain("api.kaizu.app");
+    expect(error.message).not.toContain("make api");
+    expect(error.message).toContain("No hemos podido conectar con el servidor");
+    vi.unstubAllEnvs();
+  });
+
+  it("registra el detalle técnico en el servidor, que es donde sirve", async () => {
+    const log = apiCaida(new TypeError("fetch failed"));
+
+    await elErrorDe(apiFetch("/api/v1/auth/login", { method: "POST", body: {} }));
+
+    // Si el mensaje de pantalla es genérico, este registro es lo único que queda del
+    // fallo: sin él, una API caída en producción no dejaría rastro en ninguna parte.
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining("POST /api/v1/auth/login"),
+      expect.any(TypeError),
+    );
   });
 });
 

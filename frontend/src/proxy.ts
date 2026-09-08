@@ -20,10 +20,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { politica } from "@/lib/csp";
+import { API_URL } from "@/lib/entorno";
 import { COOKIE_ACCESS, COOKIE_REFRESH, opcionesCookie } from "@/lib/session";
 import type { TokenPair } from "@/lib/types";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 const RUTAS_PUBLICAS = [
   "/entrar",

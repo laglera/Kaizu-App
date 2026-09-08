@@ -78,13 +78,16 @@ make seed      # siembra el catálogo de hábitos predefinidos
 make dev-user  # cuenta de desarrollo lista para entrar
 ```
 
-Después, en tres terminales:
+Después:
 
 ```bash
-make api       # http://localhost:8000  (docs en /docs)
-make web       # http://localhost:3000
-make worker    # tareas programadas
+make dev       # API + frontend juntos (Ctrl-C para los dos)
+make worker    # tareas programadas, en otra terminal
 ```
+
+`make dev` es lo que evita el olvido de siempre: arrancar la web sin la API y encontrarse un
+formulario de acceso que no deja entrar. Si prefieres una terminal por proceso, `make api` y
+`make web` siguen ahí.
 
 En http://localhost:3000 puedes crear una cuenta, elegir hábitos, completarlos con evidencia y ver
 cómo se mueven la vida, el XP y la racha. Para saltarte el registro, el botón **«Entrar como dev»**
@@ -160,6 +163,7 @@ El frontend se sigue arrancando aparte con `make web`.
 
 | Comando | Qué hace |
 |---|---|
+| `make dev` | API y frontend juntos, con Postgres y MinIO detrás |
 | `make check` | Todo lo que exige CI menos el navegador: lint, tipos y tests |
 | `make test` | Tests de backend y frontend (`test-back` / `test-front` para uno solo) |
 | `make e2e` | Tests de navegador del frontend (compila en modo producción; tarda más) |

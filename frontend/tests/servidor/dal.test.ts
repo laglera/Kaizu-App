@@ -10,7 +10,14 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { almacenDeCookies, contesta, esperarRedireccion, llamadas, redirect } from "../dobles";
+import {
+  almacenDeCookies,
+  apiCaida,
+  contesta,
+  esperarRedireccion,
+  llamadas,
+  redirect,
+} from "../dobles";
 
 let store: ReturnType<typeof almacenDeCookies>;
 
@@ -109,7 +116,7 @@ describe("el tema del layout raíz", () => {
   it("cae en el tema libre si la API no contesta", async () => {
     await conSesion();
     const { getTema } = await dal();
-    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError("fetch failed"));
+    apiCaida();
 
     await expect(getTema()).resolves.toEqual("kaizu");
   });

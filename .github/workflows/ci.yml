@@ -81,6 +81,12 @@ jobs:
       run:
         working-directory: frontend
 
+    # Un build de producción sin esto no sirve para nada: la dirección de la API se
+    # incrusta en el bundle al compilar, y `entorno.ts` se niega a inventarse una. El
+    # valor de aquí no llega a usarse contra nada; lo que se comprueba es que compila.
+    env:
+      NEXT_PUBLIC_API_URL: https://api.example.test
+
     steps:
       - uses: actions/checkout@v4
 

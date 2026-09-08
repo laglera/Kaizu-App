@@ -28,6 +28,11 @@ export default defineConfig({
     },
   },
   test: {
+    // La misma variable que hay en cualquier entorno real, también aquí: desde que
+    // `entorno.ts` se niega a resolver una API sin dirección, no declararla haría fallar
+    // a las suites por lo que no están probando. Los tests que sí prueban su ausencia la
+    // vacían ellos mismos.
+    env: { NEXT_PUBLIC_API_URL: "http://localhost:8000" },
     projects: [
       {
         extends: true,

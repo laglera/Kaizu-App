@@ -88,6 +88,20 @@ export function contestaPorTurnos(...respuestas: Array<{ cuerpo?: unknown; statu
   });
 }
 
+/**
+ * Hace que la API esté caída, como cuando el backend no está arrancado.
+ *
+ * Silencia de paso el `console.error` con el que `apiFetch` registra el detalle
+ * técnico: en estos tests el fallo es a propósito, y sin esto la salida se llena de
+ * pilas de llamadas que parecen problemas y no lo son. Devuelve el espía para poder
+ * comprobar que ese registro se hace, que es lo único que queda del fallo cuando el
+ * mensaje que ve la persona es genérico.
+ */
+export function apiCaida(causa: unknown = new TypeError("fetch failed")) {
+  vi.mocked(globalThis.fetch).mockRejectedValue(causa);
+  return vi.spyOn(console, "error").mockImplementation(() => {});
+}
+
 /** Los argumentos con los que se llamó a `fetch`, en orden. */
 export function llamadas() {
   return vi.mocked(globalThis.fetch).mock.calls;

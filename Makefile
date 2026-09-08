@@ -53,8 +53,20 @@ worker: ## Arranca el worker de tareas programadas
 	cd backend && .venv/bin/python -m app.worker.scheduler
 
 .PHONY: web
-web: ## Arranca el frontend en modo desarrollo
+web: ## Arranca solo el frontend (necesita `make api` en otra terminal)
 	cd frontend && npm run dev
+
+.PHONY: dev
+dev: ## Arranca API y frontend juntos, con Postgres y MinIO detrás (Ctrl-C para todo)
+	# Existe porque el olvido de siempre es arrancar la web sin la API, y lo que se ve
+	# entonces no es un error claro sino un formulario de acceso que no deja entrar.
+	# `up` es idempotente: si los contenedores ya están, no hace nada.
+	@$(MAKE) up
+	@echo "→ API en http://localhost:$(API_PORT) · web en http://localhost:3000"
+	@trap 'kill 0' EXIT INT TERM; \
+		$(MAKE) api & \
+		$(MAKE) web & \
+		wait
 
 # --- Base de datos ---
 

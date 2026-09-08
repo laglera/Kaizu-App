@@ -17,8 +17,12 @@
  * inyectado no puede adivinarlo, y sin él no se ejecuta.
  */
 
-/** Dónde vive la API. La CSP tiene que dejar salir las peticiones hacia ella. */
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { API_URL } from "./entorno";
+
+// Dónde vive la API: la CSP tiene que dejar salir las peticiones hacia ella, y hacia el
+// mismo sitio al que el cliente las manda. Por eso el valor se lee de `entorno.ts` y no
+// de la variable directamente: dos lecturas son dos oportunidades de discrepar, y cuando
+// discrepan el navegador bloquea las peticiones sin que nada más falle.
 
 /**
  * De dónde llegan las fotos y los vídeos de evidencia.

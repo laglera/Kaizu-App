@@ -1441,6 +1441,45 @@ equivocado.
 
 ---
 
+## ADR-040 · La dirección de la API se resuelve en un sitio, y sin ella el build de producción se para
+
+**Contexto.** Un formulario de acceso enseñando *"No se pudo contactar con la API en
+http://localhost:8000: TypeError: fetch failed"* con la API levantada y escuchando. El
+`.env` del proyecto la tenía en otro puerto; el frontend no leyó la variable y cayó en un
+valor por defecto escrito a mano. Dos fallos distintos con el mismo síntoma, y ninguno de
+los dos daba señal hasta que alguien intentaba entrar.
+
+**Decisión.** `lib/entorno.ts` resuelve la dirección una vez; el cliente, la CSP y el proxy
+la leen de ahí. En desarrollo sigue habiendo un valor por defecto, con aviso por consola.
+En producción no lo hay: si falta la variable, el build falla.
+
+**Tres copias del mismo valor por defecto eran tres formas de divergir.** Y la peor no es
+la obvia. El cliente decide a qué servidor se llama y la CSP decide a cuál *se puede*
+llamar ([ADR-037](#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)):
+si esas dos copias dejan de coincidir, la aplicación arranca, se pinta entera y el
+navegador bloquea todas las peticiones sin más rastro que una línea en su consola. Leerlo
+de un solo sitio lo hace imposible por construcción y no por que nadie se despiste.
+
+**En producción no hay valor por defecto razonable.** `localhost` allí es la garantía de
+que nada funciona, y como la variable se incrusta al compilar, el fallo aparecería en el
+navegador de la primera persona que entrase y no en el despliegue. Es el mismo criterio
+que ya se aplica a las variables del §6 pre de [DEPLOY.md](DEPLOY.md), con una diferencia
+a favor: esta sí se puede detectar desde el repositorio, así que se detecta.
+
+**El error que ve la persona y el que ve quien lo puede arreglar son distintos.** El
+mensaje de pantalla no lleva `TypeError: fetch failed` —no le dice nada a quien lo lee— ni
+la URL de la API, que en producción es un detalle interno que se le estaría contando a
+cualquiera capaz de provocar el fallo. El detalle técnico va al log del servidor, que es
+donde sirve. En desarrollo sí va en pantalla, con la causa más probable dicha en voz alta,
+porque ahí quien lo lee es quien puede arreglarlo.
+
+**`make dev` como parte del arreglo, no como comodidad.** El fallo original era arrancar la
+web sin la API, y eso era fácil porque cada una vivía en su terminal. Un target que levanta
+las dos junto a Postgres y MinIO quita la ocasión de olvidarlo; `make api` y `make web`
+siguen existiendo para quien quiera los procesos separados.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas

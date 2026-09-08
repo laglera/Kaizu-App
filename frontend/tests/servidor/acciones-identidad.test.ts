@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   almacenDeCookies,
+  apiCaida,
   contesta,
   contestaPorTurnos,
   cuerpoEnviado,
@@ -90,13 +91,16 @@ describe("entrar", () => {
 
   it("no se traga el error de red como si fuera un fallo de credenciales", async () => {
     const { entrar } = await import("@/lib/actions/auth");
-    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError("fetch failed"));
+    apiCaida();
 
     const estado = await entrar({}, formulario({ identificador: "ana", password: "x" }));
 
     // `ApiUnreachableError` es un `ApiError`, así que llega al formulario con su mensaje
-    // en vez de convertirse en la pantalla de error genérica.
-    expect(estado.error).toContain("No se pudo contactar con la API");
+    // en vez de convertirse en la pantalla de error genérica. Y ese mensaje está escrito
+    // para quien lo lee: decirle "TypeError: fetch failed" a quien intenta entrar es
+    // enseñarle un fallo que no puede interpretar ni arreglar.
+    expect(estado.error).toContain("No hemos podido conectar con el servidor");
+    expect(estado.error).not.toContain("fetch failed");
   });
 });
 
@@ -222,7 +226,7 @@ describe("salir", () => {
     const { salir } = await import("@/lib/actions/auth");
     const { guardarSesion } = await import("@/lib/session");
     await guardarSesion(TOKENS);
-    vi.mocked(globalThis.fetch).mockRejectedValue(new TypeError("fetch failed"));
+    apiCaida();
 
     await esperarRedireccion(salir(), "/entrar");
 

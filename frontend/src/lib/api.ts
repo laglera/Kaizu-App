@@ -11,9 +11,9 @@
 
 import "server-only";
 
+import { API_URL } from "./entorno";
 import type { GameRules, Habit } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const PREFIJO = "/api/v1";
 
 /** Error con el `code` estable que devuelve el backend, no solo el texto. */
@@ -32,11 +32,32 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * La API no contesta: está apagada, reiniciándose o no hay red hasta ella.
+ *
+ * Este error acaba pintado en la pantalla, porque las Server Actions devuelven el
+ * mensaje del error al formulario. Por eso el texto está escrito para quien lo va a
+ * leer y no para quien lo programó: `TypeError: fetch failed` no le dice nada a nadie,
+ * y la URL de la API es un detalle interno que en producción no se enseña —dice dónde
+ * vive el servidor a cualquiera que provoque el fallo—.
+ *
+ * El detalle técnico no se pierde: `apiFetch` lo registra en el log del servidor antes
+ * de lanzar, que es donde sirve de algo. Y en desarrollo sí va en el mensaje, con la
+ * causa más probable, porque ahí quien lo lee es quien puede arreglarlo.
+ */
 export class ApiUnreachableError extends ApiError {
-  constructor(causa: unknown) {
-    super(`No se pudo contactar con la API en ${API_URL}: ${String(causa)}`, 0, "sin_conexion");
+  constructor(readonly causa: unknown) {
+    super(mensajeSinConexion(), 0, "sin_conexion");
     this.name = "ApiUnreachableError";
   }
+}
+
+function mensajeSinConexion(): string {
+  const generico = "No hemos podido conectar con el servidor. Inténtalo de nuevo en unos segundos.";
+  if (process.env.NODE_ENV === "production") return generico;
+  // En local el fallo casi siempre es el mismo —el frontend arrancado y la API no— y
+  // decirlo aquí ahorra el rato de buscar en qué terminal falta algo.
+  return `${generico} (La API no responde en ${API_URL}: ¿has arrancado \`make api\`?)`;
 }
 
 type Opciones = {
@@ -65,6 +86,9 @@ export async function apiFetch<T>(path: string, opciones: Opciones = {}): Promis
       cache: "no-store",
     });
   } catch (causa) {
+    // El detalle va al log del servidor y no a la pantalla: aquí es donde sirve, y es
+    // lo único que queda del fallo cuando el mensaje que ve la persona es genérico.
+    console.error(`[api] ${method} ${path}: no se pudo contactar con ${API_URL}`, causa);
     throw new ApiUnreachableError(causa);
   }
 
