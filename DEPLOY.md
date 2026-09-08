@@ -302,6 +302,12 @@ abierta y navega por cinco pantallas**. Una CSP mal puesta no da error de servid
 hace es dejar de cargar algo y anotarlo ahí. Mira sobre todo el dashboard, la subida de
 evidencia y una boleta compartida, que son las tres que cargan medios.
 
+> Desde la Fase 9 la política se comprueba sola en cada PR, en un navegador y contra el
+> build de producción ([ADR-039](ARCHITECTURE.md#adr-039--la-suite-del-frontend-dos-entornos-en-vitest-y-un-navegador-de-verdad-para-lo-que-solo-se-ve-ahí)).
+> Los pasos 6 y 7 de esta lista **no sobran por eso**: lo que CI no puede saber es qué hace
+> el proxy o la CDN que se pongan delante, ni con qué valor quedan aquí
+> `NEXT_PUBLIC_MEDIA_ORIGIN` y `TRUSTED_PROXY_HOPS`. Eso solo se ve en producción.
+
 ---
 
 ## 8. Qué vigilar la primera semana

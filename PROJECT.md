@@ -505,11 +505,73 @@ Ninguna de las dos da error si está mal — simplemente deja de proteger. Está
 **La deuda que queda, y no depende de contratar nada**: el frontend no tiene ninguna suite
 de tests, ni unitaria ni de navegador, frente a las cuarenta y pico del backend. La CSP y
 el vaivén de borrado de esta fase se han verificado a mano contra el build. Es la
-candidata natural a Fase 9.
+candidata natural a Fase 9. *(Hecho: la Fase 9 es exactamente eso.)*
 
 **Sigue pendiente el despliegue a producción**, desde la Fase 2 y por el mismo motivo de
 siempre. Lo que ya no es cierto es que abrirlo fuera imprudente por lo que faltaba dentro
 del repositorio.
+
+---
+
+### **FASE 9 — La suite de tests que le faltaba al frontend**
+**Objetivo**: dejar de comprobar a mano lo que falla en silencio.
+
+> **Por qué existe esta fase.** La cerró la Fase 8 nombrándola: el frontend no tenía
+> ninguna suite de tests, ni unitaria ni de navegador, frente a las cuarenta y pico del
+> backend. Y no era una deuda abstracta. Las dos piezas más delicadas escritas hasta
+> entonces —la política de contenido con nonce y el vaivén de borrado de cuenta— quedaron
+> verificadas **a mano contra el build**, y las dos fallan sin hacer ruido: una CSP rota
+> deja la aplicación en blanco solo en producción, y una relajada funciona exactamente
+> igual que una que protege. Cualquier refactor futuro las rompería sin que nadie se
+> enterara hasta tener usuarios delante.
+
+**Tareas**:
+1. Montar la suite: Vitest con dos entornos —Node para lo que corre en el servidor, jsdom
+   para los componentes— y Playwright para lo que solo se ve en un navegador de verdad.
+2. Cubrir lo que falla en silencio: la política de contenido, el proxy, la sesión en
+   cookies, el cliente de la API, el acceso a datos y las acciones de identidad y perfil.
+3. Automatizar en un navegador lo que la Fase 8 dejó verificado a mano: que la CSP deja
+   ejecutar los scripts de Next y no lo inyectado, y los dos caminos del borrado de cuenta.
+4. Enchufarlo a CI y al `Makefile`, para que deje de ser algo que hay que acordarse de
+   correr.
+
+**Entregable**: `npm test` y `npm run test:e2e` en verde, ejecutándose en cada PR, y la
+comprobación manual del despliegue reducida a lo que de verdad depende del entorno.
+
+**COMPLETADA (8 de septiembre de 2026).** 188 tests: 159 en Vitest y 29 en navegador. La
+decisión, en [ADR-039](ARCHITECTURE.md#adr-039--la-suite-del-frontend-dos-entornos-en-vitest-y-un-navegador-de-verdad-para-lo-que-solo-se-ve-ahí):
+
+1. **Dos entornos y no uno.** El proxy, el cliente de la API y la sesión corren en Node en
+   producción; probarlos dentro de jsdom es probarlos contra otras implementaciones de las
+   mismas interfaces, y lo que se afirma entonces es que el test pasa, no que el código
+   funciona.
+2. **Los tests de navegador corren contra el build de producción**, nunca contra `next
+   dev`: en desarrollo la política lleva `unsafe-eval` y `strict-dynamic` no aprieta, así
+   que una CSP rota pasaría el test sin enterarse.
+3. **Un backend de mentira en un puerto**, no interceptación desde el navegador. Es
+   consecuencia de guardar la sesión en cookies `httpOnly`: el frontend habla con la API
+   desde el servidor, y lo que Playwright puede interceptar es solo lo que sale del
+   navegador.
+4. **Ese doble no imita las reglas de negocio.** Qué contraseña vale o cuánta vida se
+   pierde son preguntas del backend y ya tienen sus suites allí. Duplicarlas sería
+   mantener dos versiones de lo mismo, y la de mentira siempre acaba discrepando.
+5. **No se prueba que un componente pinte el `div` que pinta.** Se prueba lo que no se ve
+   en una captura y un refactor de estilos rompe sin ruido: que la etiqueta esté atada al
+   campo, que un error se anuncie con `alert` y un aviso con `status`, que las barras del
+   HUD digan su valor y no solo un ancho en porcentaje.
+
+**Lo que esta fase encontró de paso**: nada roto. Los 188 tests pasaron sobre el código tal
+y como estaba, lo que era el resultado más probable y no el único posible. Lo que sí
+cambió es que ahora la CSP, el vaivén de borrado y la renovación de sesión están sujetos
+por algo que no depende de que alguien se acuerde de mirar.
+
+**La deuda que queda, y es menor que la anterior**: las pantallas de comunidad,
+integraciones y premium no tienen tests propios. Se cubren cuando se toquen, no de golpe:
+una suite escrita a posteriori sobre código que nadie va a tocar es trabajo que envejece
+sin haberse usado nunca.
+
+**Sigue pendiente el despliegue a producción**, desde la Fase 2 y por el mismo motivo de
+siempre.
 
 ---
 

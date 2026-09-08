@@ -1323,10 +1323,16 @@ siguiente proyecto que use ese puerto. Sin `preload`: entrar en la lista de los 
 es fácil y salir tarda meses, y no se pide para un dominio hasta saber que ningún
 subdominio va a necesitar HTTP.
 
-**Lo que no está.** No hay comprobación automática de esto en el frontend, que no tiene
-suite de tests. Las cabeceras de la API sí tienen la suya (`tests/test_cabeceras.py`); la
-CSP se verifica a mano contra el build, y el runbook de [DEPLOY.md](DEPLOY.md) lo recoge
-como paso del despliegue.
+**Comprobado automáticamente desde la Fase 9.** Lo que aquí se verificó a mano tiene ahora
+suite propia en las dos mitades: `tests/test_cabeceras.py` en la API, y en el frontend
+`tests/servidor/csp.test.ts` —directiva a directiva— más
+`tests/e2e/politica-de-contenido.spec.ts`, que corre contra el build de producción y
+comprueba en un navegador de verdad lo que ningún test unitario puede: que los scripts de
+Next se ejecutan con su nonce, que un manejador inyectado no, y que `connect-src` corta la
+salida hacia cualquier servidor que no sea la API
+([ADR-039](#adr-039--la-suite-del-frontend-dos-entornos-en-vitest-y-un-navegador-de-verdad-para-lo-que-solo-se-ve-ahí)).
+El runbook de [DEPLOY.md](DEPLOY.md) sigue recogiendo la comprobación del despliegue real,
+que es la que depende de las variables que aquí no se conocen.
 
 ---
 
@@ -1373,6 +1379,68 @@ borrar sin comprobar nada.
 
 ---
 
+## ADR-039 · La suite del frontend: dos entornos en Vitest y un navegador de verdad para lo que solo se ve ahí
+
+**Contexto.** Al cerrar la Fase 8 el backend tenía cuarenta y pico suites y el frontend
+ninguna. No era un descuido de una fase: se arrastraba desde la Fase 0. Y no era un
+problema abstracto, porque las dos piezas más delicadas que se habían escrito hasta
+entonces —la política de contenido con nonce y el vaivén de borrado de cuenta— quedaron
+verificadas **a mano**, y las dos fallan en silencio: una CSP rota deja la aplicación en
+blanco solo en el build de producción, y una relajada sigue funcionando exactamente igual.
+
+**Decisión.** Vitest con dos proyectos —Node para lo que solo corre en el servidor, jsdom
+para los componentes— y Playwright con un solo navegador para lo que ningún simulador
+puede decir.
+
+**Dos entornos y no uno, aunque cueste una línea de configuración más.** El proxy, el
+cliente de la API y la sesión en cookies corren en Node en producción, con el `fetch`, los
+`Headers` y el `Response` de Node. Probarlos dentro de jsdom es probarlos contra otras
+implementaciones de las mismas interfaces, y lo que se acaba afirmando es que el test pasa,
+no que el código funciona. El corte no es "servidor y cliente" en abstracto: es qué runtime
+tiene delante cada fichero.
+
+**Los tests de navegador corren contra `next start`, nunca contra `next dev`.** En
+desarrollo la política lleva `unsafe-eval` y `strict-dynamic` no apreta; una CSP rota en
+producción pasaría el test sin enterarse. Cuesta un build de dos minutos en CI y es la
+única versión de la comprobación que significa algo.
+
+**Un backend de mentira en un puerto, no interceptación desde el navegador.** Es la
+consecuencia de [ADR-002](#adr-002--sesión-jwt-en-cookies-httponly-no-en-localstorage): el
+frontend habla con la API desde el servidor —Server Components y Server Actions— y lo que
+Playwright puede interceptar es solo lo que sale del navegador. Así que se levanta un
+servidor de verdad, en JavaScript plano y sesenta líneas, y se arranca Next apuntándole.
+
+**Ese doble no imita las reglas de negocio, y es deliberado.** Contesta lo mínimo para que
+cada pantalla se pinte. Qué contraseña vale, cuándo caduca un token y cuánta vida se pierde
+son preguntas del backend y ya tienen sus suites allí; duplicarlas aquí sería mantener dos
+versiones de lo mismo, y la de mentira siempre acaba discrepando de la de verdad sin que
+nadie se entere. Lo único que el doble distingue son dos cuentas —una con contraseña y otra
+que solo tiene Google—, porque esa diferencia es justo lo que el frontend tiene que tratar
+distinto ([ADR-038](#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)).
+
+**Un solo navegador.** Lo que se prueba es la aplicación y su política, no las diferencias
+entre motores. Firefox y WebKit triplicarían el paso de CI para volver a comprobar lo mismo;
+el día que aparezca un fallo específico de un motor, ese día se añade.
+
+**Qué se prueba y qué no.** Se prueba lo que falla en silencio: la CSP directiva a
+directiva y contra un navegador que la hace cumplir; el proxy —a dónde deja llegar, cuándo
+renueva el token, qué peticiones ni siquiera ve—; qué significa cada código de error en el
+DAL, que es la diferencia entre una pantalla vacía y echar a alguien fuera; y los dos
+caminos del borrado de cuenta. No se prueba que un componente pinte el `div` que pinta: los
+tests de componente miran lo que no se ve en una captura —que la etiqueta esté atada al
+campo, que un error se anuncie con `alert` y un aviso con `status`, que las barras del HUD
+digan su valor y no solo un ancho en porcentaje— porque eso es lo que un refactor de
+estilos rompe sin que nadie lo note.
+
+**Lo que no se puede afirmar desde aquí, y se dice en el test.** `cache()` de React solo
+deduplica dentro del render de Next, así que un test fuera de ese contexto no puede
+comprobar que el layout raíz y el de la aplicación comparten la llamada al perfil. Lo que
+sí se comprueba es su condición: que las dos piden la misma URL con el mismo token. Es
+menos de lo que uno querría y más honesto que una aserción que pasa por el motivo
+equivocado.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
@@ -1391,10 +1459,11 @@ pendientes tras la Fase 8:
 - **`NEXT_PUBLIC_MEDIA_ORIGIN`** — mientras no esté, la política de contenido acepta
   cualquier origen `https:` para imágenes y vídeo. Se cierra en cuanto se sepa el dominio
   del bucket ([ADR-037](#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)).
-- **Suite de tests del frontend** — no existe ninguna, ni unitaria ni de navegador, frente
-  a las cuarenta y pico del backend. La CSP y el vaivén de borrado de la Fase 8 se han
-  verificado a mano contra el build. Es la deuda más grande que queda de las que no
-  dependen de contratar nada.
+- **Cobertura del frontend más allá del núcleo** — la Fase 9 cubrió lo que falla en
+  silencio ([ADR-039](#adr-039--la-suite-del-frontend-dos-entornos-en-vitest-y-un-navegador-de-verdad-para-lo-que-solo-se-ve-ahí)):
+  la política de contenido, el proxy, la sesión, el DAL, las acciones de identidad y perfil
+  y los dos caminos del borrado. Las pantallas de comunidad, integraciones y premium siguen
+  sin tests propios; se cubren cuando se toquen, no de golpe.
 
 - **Proveedor de hosting concreto** — la configuración está escrita (`render.yaml`,
   `frontend/vercel.json`) y el runbook completo en [DEPLOY.md](DEPLOY.md); falta contratar y
