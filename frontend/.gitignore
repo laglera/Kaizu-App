@@ -32,6 +32,12 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# …salvo la plantilla, que sí va al repositorio. Sin ella, el `cp` de `make setup` falla
+# en un clon limpio y quien empieza se queda sin NEXT_PUBLIC_API_URL: el frontend acaba
+# llamando al puerto por defecto y el formulario de acceso dice que no hay servidor. El
+# .gitignore de la raíz lleva esta misma excepción desde el principio; este venía de la
+# plantilla de create-next-app y no la tenía.
+!.env.example
 
 # vercel
 .vercel
