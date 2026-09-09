@@ -1,7 +1,12 @@
 # PENDIENTES.md — lo que queda por hacer
 
-> Estado a 8 de septiembre de 2026, con Kaizu ya desplegado en
+> Estado a 9 de septiembre de 2026, con Kaizu ya desplegado en
 > [kaizuapp.vercel.app](https://kaizuapp.vercel.app).
+>
+> **Lo que queda ya no es código**, con las excepciones anotadas en el bloque 5: es
+> contratar, decidir y pegar credenciales. Lo que sí era código —el cierre de día sin
+> worker, la imagen del enlace compartido— está hecho y esperando a que alguien encienda
+> el interruptor.
 >
 > **Este fichero es un índice, no una fuente.** El porqué de cada decisión sigue en
 > [ARCHITECTURE.md](ARCHITECTURE.md), el runbook en [DEPLOY.md](DEPLOY.md) y las fases en
