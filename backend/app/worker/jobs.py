@@ -387,7 +387,7 @@ def sync_integrations(now_utc: datetime | None = None) -> int:
 # --- Plausibilidad de la evidencia (Fase 4) ---
 
 
-def check_plausibility() -> int:
+def check_plausibility(now_utc: datetime | None = None) -> int:
     """Pasa por el verificador la evidencia con foto del día que aún no tiene dictamen.
 
     Como `resolve_jury`, no mira zonas horarias: el filtro por día local lo hace el
@@ -396,6 +396,10 @@ def check_plausibility() -> int:
     que además puede estar caído (ADR-026)—.
 
     Sin backend configurado no hace nada, sin coste y sin error.
+
+    Acepta `now_utc` y no lo usa, como `sync_integrations`: la firma común es lo que
+    permite que el planificador y el disparador externo (ADR-041) los llamen a todos
+    igual, sin una excepción que recordar.
     """
     with Session(engine) as session:
         try:
@@ -409,13 +413,17 @@ def check_plausibility() -> int:
 # --- Latido ---
 
 
-def heartbeat() -> None:
+def heartbeat(now_utc: datetime | None = None) -> None:
     """Señal de vida del worker: demuestra worker -> DB -> registro idempotente.
 
     Se mantiene desde la Fase 0 porque es lo que distingue "el worker está caído" de "hoy
     no había nada que cerrar", y esas dos cosas se ven igual desde fuera.
+
+    Acepta el instante como argumento —igual que el resto de jobs— porque el disparador
+    externo (ADR-041) marca así las horas que recupera: la fila de una hora pasada dice
+    que esa hora quedó cubierta, no que el latido ocurriera entonces.
     """
-    now = datetime.now(UTC)
+    now = now_utc or datetime.now(UTC)
     run_key = now.strftime("%Y-%m-%dT%H")
     with Session(engine) as session:
         run = record_run(

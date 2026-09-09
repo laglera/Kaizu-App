@@ -21,6 +21,7 @@ from app.routers import (
     buddy,
     clanes,
     compartir,
+    cron,
     facturacion,
     habits,
     health,
@@ -119,6 +120,7 @@ app.include_router(premium.router, prefix=settings.API_V1_PREFIX)
 app.include_router(facturacion.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
+app.include_router(cron.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", tags=["meta"])

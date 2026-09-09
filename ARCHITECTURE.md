@@ -1480,6 +1480,55 @@ siguen existiendo para quien quiera los procesos separados.
 
 ---
 
+## ADR-041 · Sin proceso en segundo plano, el worker se dispara desde fuera, y el tick recupera las horas perdidas
+
+**Contexto.** El primer despliegue real se hizo en el plan gratuito de Render, que no
+ofrece background workers. `app.worker.scheduler` necesita un proceso vivo, así que no
+corría en ninguna parte y **el cierre de día no ocurría**: nadie perdía vida por fallar,
+nadie la ganaba por cumplir y las rachas no avanzaban. La aplicación se abría, se navegaba
+y parecía sana. Es el peor fallo posible de este sistema, porque no produce ningún error:
+simplemente no pasa nada.
+
+**Decisión.** `POST /api/v1/cron/tick`, protegido por una clave de 32 caracteres mínimo,
+ejecuta lo que el planificador haría en una hora. Un cron de GitHub Actions lo llama cada
+hora (`.github/workflows/cron.yml`). **No sustituye al worker**: donde hay proceso propio,
+ese sigue siendo el camino y el endpoint queda inerte —sin `CRON_SECRET_KEY` responde 404—.
+
+**Lo que hace que esto no sea un worker de mentira es la recuperación de huecos.** Los jobs
+de barrido deciden a quién tocan mirando qué zonas horarias cruzan *ahora* su hora local
+(DECISIONS.md §3), y un cron externo no es puntual: el de GitHub Actions se retrasa con
+frecuencia y a veces se salta una ejecución entera. Llamarlos con el reloj de ahora dejaría
+sin cerrar el día de quien cruzó su corte durante el hueco, y —esto es lo grave— sin nada
+que lo señalase. Por eso cada tick lee hasta dónde llegó el anterior, en la fila de
+`heartbeat` que ya existía desde la Fase 0, y repite el barrido hora a hora hasta ponerse al
+día. La idempotencia de `record_run` es lo que permite hacerlo sin miedo a duplicar daño.
+
+**Con tope, porque una petición HTTP no es un backfill.** Volver de una caída de tres días
+no puede ser un barrido de setenta horas dentro de una petición: se cubren las últimas
+`CRON_MAX_CATCHUP_HOURS` (seis por defecto) y lo que quede más atrás lo arrastra el propio
+`close_day`, que ya recorre los días pendientes de cada usuario la siguiente vez que cruza
+su corte.
+
+**Síncrono aunque tarde.** Responder 202 y seguir por detrás dejaría al cron sin forma de
+saber si el cierre llegó a ocurrir, que es exactamente el fallo que esta pieza existe para
+evitar. La respuesta lleva el detalle de qué hizo cada job y no un `{"ok": true}`, por lo
+mismo: un 200 sin ningún día cerrado teniendo usuarios activos es un worker roto que por
+fuera parece sano, y ese detalle es lo único que permite notarlo desde el registro de
+Actions. El workflow falla —y GitHub avisa por correo— cuando la respuesta no es 200, lo
+que cubre además la alerta que pide [DEPLOY.md §8](DEPLOY.md).
+
+**La clave se pide larga y se compara en tiempo constante.** Detrás de esta ruta está el
+cierre de día: quien la tenga puede provocar daño, curación y avance de rachas a destiempo
+para todo el mundo a la vez. Con menos de 32 caracteres la ruta no se habilita y el arranque
+lo deja dicho en el log — una clave de conveniencia aquí es peor que no tener la función.
+
+**Lo que este ADR no arregla.** GitHub apaga los cron de los repositorios sin actividad
+durante 60 días, y la API gratuita se sigue durmiendo entre ticks. Las dos cosas son
+razones para pasar al worker de `render.yaml` en cuanto haya alguien usando esto; esta
+pieza es lo que sostiene el juego mientras tanto, no el destino.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
@@ -1507,8 +1556,9 @@ pendientes tras la Fase 8:
 - **Proveedor de hosting** — **resuelto el 8 de septiembre de 2026**: frontend en Vercel,
   API en Render (gratuito, Frankfurt) y Postgres en Neon (gratuito permanente, Frankfurt).
   El Postgres es de Neon y no de Render porque el gratuito de Render se borra a los 90
-  días. Lo que sigue abierto es lo que el plan gratuito no da: el worker —y sin él no hay
-  cierre de día— y el paso a un plan que no duerma
+  días. El worker que el plan gratuito no da lo cubre el disparador externo
+  ([ADR-041](#adr-041--sin-proceso-en-segundo-plano-el-worker-se-dispara-desde-fuera-y-el-tick-recupera-las-horas-perdidas));
+  lo que sigue abierto es el paso a un plan que no duerma
   ([DEPLOY.md §6 quinquies](DEPLOY.md)).
 - **R2 vs S3** — la decisión de región ya está tomada; el proveedor concreto se confirma al crear el
   bucket de producción.
