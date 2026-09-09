@@ -55,7 +55,11 @@ contratar nada ni decidir nada.
 
 Por defecto es 0 y **no da error si está mal: simplemente deja de proteger**. Con el valor
 incorrecto, el límite de peticiones cuenta a todo el mundo junto o se cree lo que diga el
-cliente. Cómo elegirlo y cómo comprobarlo ya desplegado, en [DEPLOY.md §6 pre](DEPLOY.md).
+cliente.
+
+En Render el valor es `1`, y `render.yaml` ya lo declara. El despliegue actual se hizo a
+mano desde el panel, así que **ahí hay que ponerlo a mano también**. Cómo comprobarlo ya
+desplegado, en [DEPLOY.md §6 pre](DEPLOY.md).
 
 ### 2.3 · La API se duerme
 
@@ -108,7 +112,7 @@ a medias: sin configurar, la aplicación funciona igual y la función no se ofre
 | Importar de Strava | Registrar la aplicación en Strava | [ADR-024](ARCHITECTURE.md) |
 | Verificación de plausibilidad | Decidir si se enciende: tiene coste por uso | [ADR-026](ARCHITECTURE.md) |
 | Clasificación de contenido | Elegir entre Rekognition, Cloudflare Images y Hive | [ADR-017](ARCHITECTURE.md) |
-| Notificaciones push | Nada: funciona con claves VAPID generadas, sin cuenta que abrir | — |
+| Notificaciones push | Generar el par de claves y pegarlo: no hay cuenta que abrir ni coste | [DEPLOY.md §6 septies](DEPLOY.md) |
 
 ---
 
