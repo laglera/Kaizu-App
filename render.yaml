@@ -88,6 +88,24 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Cuántos proxies propios hay entre internet y la API. En Render hay uno, así que 1.
+      # Con 0 todas las peticiones llegan con la IP del proxy y el primero que falle diez
+      # logins deja fuera a todo el mundo a la vez; con más del real, el límite deja de
+      # existir porque se cree lo que diga el cliente (DEPLOY.md §6 pre). Si además se pone
+      # un Cloudflare propio delante, pasa a 2.
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      # Notificaciones push (Fase 3). Web Push con VAPID: no hay servicio contratado
+      # detrás ni cuenta que abrir, solo un par de claves que se genera con
+      # `make push-keys`. **Las dos van juntas y no se generan aquí**: son un par, y dos
+      # valores aleatorios independientes no se corresponden entre sí. Rotarlas invalida
+      # todas las suscripciones vivas (DEPLOY.md §6 septies).
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
 
   - type: worker
     name: kaizu-worker
@@ -123,6 +141,15 @@ services:
       - key: ANALYTICS_ENABLED
         value: "true"
       - key: POSTHOG_API_KEY
+        sync: false
+      # El worker manda el recordatorio de hábitos pendientes: sin estas tres, ese aviso
+      # concreto no sale aunque la API sí envíe los suyos. Las mismas que la API, no otro
+      # par: una suscripción está firmada con la clave con la que se creó.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
         sync: false
 
 databases:

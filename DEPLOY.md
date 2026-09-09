@@ -415,6 +415,51 @@ romperían nada —todo es idempotente— pero es una puerta abierta que no hace
 
 ---
 
+## 6 septies. Las notificaciones push (Fase 3)
+
+**Es la única función opcional de Kaizu que no depende de nadie**: Web Push con VAPID es el
+estándar del navegador, sin servicio contratado detrás, sin cuenta que abrir y sin coste.
+Lo único que hace falta es generar un par de claves. Sin ellas el push queda inerte y la
+aplicación funciona igual, como Sentry sin DSN — que es la razón de que sea fácil olvidarlo.
+
+1. **Genera el par**, una vez por entorno:
+
+   ```bash
+   make push-keys          # o: python -m app.push_keys
+   ```
+
+   Imprime las dos líneas listas para pegar. No las escribe en ningún fichero a propósito:
+   la privada es un secreto y decidir dónde vive un secreto no es trabajo de un script.
+
+2. **Declara las tres variables en la API y en el worker**, que son los dos que envían
+   avisos —el worker manda el recordatorio de hábitos pendientes—:
+
+   ```
+   VAPID_PUBLIC_KEY=...
+   VAPID_PRIVATE_KEY=...
+   VAPID_SUBJECT=mailto:tu@correo-real
+   ```
+
+   `VAPID_SUBJECT` tiene que ser un buzón que alguien lea: es por donde el servicio de push
+   del navegador avisa si hay un problema con los envíos.
+
+3. **Comprueba que está encendido.** El frontend no lleva la clave: la pide a la API, así
+   que esto es lo único que hay que mirar.
+
+   ```bash
+   curl -s https://<api>/api/v1/push/clave-publica
+   ```
+
+**Las claves no se rotan a la ligera.** Cambiarlas invalida todas las suscripciones vivas:
+cada navegador tendría que volver a pedir permiso, y quien no vuelva a entrar deja de
+recibir avisos para siempre. Se generan una vez y se guardan como cualquier otro secreto.
+
+En iPhone hay un requisito más, y no es de servidor: los avisos solo llegan si la persona
+ha añadido la aplicación a la pantalla de inicio. Eso ya se explica dentro de la app, en
+`/notificaciones`.
+
+---
+
 ## 8. Qué vigilar la primera semana
 
 | Señal | Dónde | Qué significa si falla |
