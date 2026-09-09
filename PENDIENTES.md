@@ -74,34 +74,13 @@ para un backend Redis. Hace falta el día que haya más de una réplica, no ante
 
 ## 3. Producto y diseño
 
-### 3.1 · Rediseñar la imagen de redes sociales
-
-`frontend/src/app/b/[slug]/opengraph-image.tsx` — la imagen que se ve en WhatsApp, Twitter
-o LinkedIn sin abrir el enlace. Funciona y se genera bien; lo que falla es la composición.
-Revisado el 8 de septiembre de 2026 sobre el render real:
-
-- **Sobra la mitad derecha.** Todo el contenido vive en la mitad izquierda y quedan unos
-  400 px vacíos. En un chat la imagen se ve a un tercio de su tamaño, así que ese hueco se
-  paga en legibilidad: el porcentaje podría ser bastante mayor.
-- **El dato que más vende está en pequeño.** La racha —"19 días"— probablemente diga más
-  que el porcentaje de cumplimiento, porque es lo que cuesta y lo que se presume, y va en
-  cuerpo 40 frente al 120 del porcentaje.
-- **La variante de enlace retirado es muda.** Dice "Esta boleta ya no se comparte" sobre un
-  fondo vacío, sin marca ni nada que invite a entrar. Y es la que verá gente que llegó por
-  el enlace de un amigo: el sitio con más tráfico frío de todo Kaizu.
-
-Restricción a tener en cuenta al rediseñar: `ImageResponse` no es un navegador. Acepta un
-subconjunto de CSS —flexbox sí, grid no—, todo elemento con más de un hijo necesita
-`display: flex` explícito, y los colores van en hexadecimal porque no hay hoja de estilos
-que resolver.
-
-### 3.2 · Criterio de moderación de evidencia
+### 3.1 · Criterio de moderación de evidencia
 
 Definirlo **antes** de escalar. Que el sistema se llene de evidencia falsa desde el
 principio arruina la integridad del juego, y eso importa para la retención aunque no haya
 dinero de por medio.
 
-### 3.3 · Dominio y marca
+### 3.2 · Dominio y marca
 
 El sistema visual sigue siendo deliberadamente neutro: cuando la marca se cierre, se
 cambian los tokens de `frontend/src/app/globals.css` y no los componentes. Antes de
@@ -109,7 +88,7 @@ registrar nada, lo anotado en [PROJECT.md §9](PROJECT.md): "Kaizu" es una ciuda
 real, hay una marca de moda en kaizu.co y una cadena de restaurantes, y los handles
 `@kaizu` están cogidos.
 
-### 3.4 · El precio de premium
+### 3.3 · El precio de premium
 
 No está decidido y no se escribe en el código a propósito: lo fija Stripe
 ([ADR-030](ARCHITECTURE.md)). La conversación que falta es cuánto vale un tier que no vende
