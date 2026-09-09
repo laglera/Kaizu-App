@@ -17,8 +17,11 @@
 #   2. `plan: free` en la API, que se duerme tras 15 minutos sin visitas. La primera
 #      petición después despierta el servicio y tarda cerca de un minuto.
 #   3. **No hay worker.** Render no ofrece background workers gratis, así que el cierre
-#      de día no corre solo. Es la pieza que hay que recuperar antes de que use esto
-#      alguien de verdad: sin ella nadie pierde ni gana vida, y el juego no existe.
+#      de día no corre solo. En el despliegue gratuito lo cubre el disparador externo
+#      (ADR-041): `CRON_SECRET_KEY` en la API y el cron de `.github/workflows/cron.yml`
+#      llamándolo cada hora. **Con el worker de este fichero, esa clave se deja vacía**:
+#      los dos a la vez no romperían nada —todo es idempotente— pero es una puerta
+#      abierta que no hace falta.
 # ---------------------------------------------------------------------------------
 
 services:

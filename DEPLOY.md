@@ -326,22 +326,92 @@ peticiones, y la siguiente tarda cerca de un minuto en contestar mientras arranc
 quien entra por primera vez, eso es una pantalla de acceso que parece rota. Es la razón
 principal para pasar al plan de pago en cuanto haya alguien usándolo.
 
-**No hay worker, y esto es lo grave.** Render no ofrece background workers gratis, así que
-`app.worker.scheduler` no corre en ninguna parte y **el cierre de día no ocurre**: nadie
-pierde vida por fallar, nadie la gana por cumplir, y las rachas no avanzan. La aplicación
-se puede abrir y usar, pero el juego no está funcionando. Antes de que la use alguien de
-verdad hay que recuperarlo, y hay dos formas sin coste:
+**No hay worker.** Render no ofrece background workers gratis, así que
+`app.worker.scheduler` no corre en ninguna parte. Sin nada que lo sustituya **el cierre de
+día no ocurre**: nadie pierde vida por fallar, nadie la gana por cumplir, y las rachas no
+avanzan. La aplicación se puede abrir y usar, pero el juego no está funcionando, y eso no
+produce ningún error: simplemente no pasa nada.
 
-- Un cron de GitHub Actions que llame a un endpoint del backend protegido por una clave.
-  Gratis y suficiente para una tarea diaria.
-- Pasar la API al plan de pago y añadir el worker de `render.yaml`, que es la forma que ya
-  está escrita y probada.
+Se recupera de una de estas dos formas:
+
+- **El disparador externo** ([ADR-041](ARCHITECTURE.md)), que es lo que se usa en el
+  despliegue gratuito. Se configura en el §6 sexies, justo debajo.
+- **Pasar la API al plan de pago** y añadir el worker de `render.yaml`, que es la forma que
+  ya estaba escrita y probada. Con el worker corriendo, `CRON_SECRET_KEY` se deja vacía.
 
 **Lo que no está desplegado tampoco.** Sin bucket S3/R2 no se puede subir evidencia —la
 mitad del producto— y sin SMTP no salen los correos de verificación ni los de recuperar
 contraseña. `REQUIRE_VERIFIED_EMAIL` está en `false` por defecto, así que se puede crear
 cuenta y entrar sin ninguna de las dos cosas; lo que no se puede es completar un hábito
 con foto ni recuperar una contraseña olvidada.
+
+---
+
+## 6 sexies. El cierre de día sin worker: el disparador externo
+
+Quince minutos, dos secretos y ningún servicio contratado. Es lo que hace que el juego
+funcione en un hosting sin proceso en segundo plano ([ADR-041](ARCHITECTURE.md)).
+
+**Salta esta sección si tienes el worker de `render.yaml` corriendo.** Los dos a la vez no
+romperían nada —todo es idempotente— pero es una puerta abierta que no hace falta.
+
+1. **Genera la clave.** Larga de verdad: detrás de esta ruta está el cierre de día, y quien
+   la tenga puede provocar daño, curación y avance de rachas a destiempo para todo el mundo
+   a la vez. Con menos de 32 caracteres la ruta no se habilita.
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. **Declárala en la API**, en las variables de entorno de Render:
+
+   ```
+   CRON_SECRET_KEY=<lo que ha salido>
+   ```
+
+   Redespliega y comprueba que la ruta existe. Sin la cabecera tiene que responder `401`;
+   con la clave mal, también. Un `404` significa que la variable no ha llegado o es corta:
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<api>/api/v1/cron/tick
+   ```
+
+3. **Declara los dos secretos en GitHub**, en Settings → Secrets and variables → Actions →
+   New repository secret:
+
+   | Secreto | Valor |
+   |---|---|
+   | `CRON_API_URL` | `https://<api>` — sin barra final |
+   | `CRON_SECRET_KEY` | La misma que acabas de poner en la API |
+
+   Sin los dos, el workflow no falla cada hora: no hace nada y lo dice.
+
+4. **Lánzalo a mano una vez** desde la pestaña Actions → "Tick del worker" → "Run
+   workflow", y mira la salida. Tiene que imprimir las horas cubiertas y cuántos días se
+   han cerrado. A partir de ahí corre solo, en el minuto 5 de cada hora.
+
+5. **Comprueba en la base de datos** que el latido está entrando:
+
+   ```bash
+   psql "$DATABASE_URL" -c \
+     "select run_key, finished_at from scheduler_run where job_name='heartbeat' \
+      order by run_key desc limit 5;"
+   ```
+
+**Lo que hay que saber de este montaje, porque se paga en silencio:**
+
+- **Los cron de GitHub Actions no son puntuales.** Se retrasan con frecuencia y a veces se
+  saltan una ejecución. El endpoint lo tiene en cuenta: cada tick mira hasta dónde llegó el
+  anterior y repite el barrido hora a hora hasta ponerse al día, con un tope de
+  `CRON_MAX_CATCHUP_HOURS`. Si en el registro aparece el aviso de que se han recuperado
+  varias horas, es que el tick anterior no corrió.
+- **GitHub apaga los cron de los repositorios sin actividad durante 60 días.** Lo avisa por
+  correo. En un repositorio parado, esto deja de correr solo.
+- **El workflow falla cuando la API no responde 200**, y GitHub manda un correo. Eso cubre
+  la alerta que pide §8 —"si no ha habido ningún `close_day` en 26 horas, avisa"— sin
+  montar nada más.
+- **La API se sigue durmiendo entre ticks.** Esto sostiene el juego; no arregla el arranque
+  en frío de quien entra por primera vez. Para eso hace falta el plan de pago.
 
 ---
 
@@ -358,6 +428,10 @@ con foto ni recuperar una contraseña olvidada.
 Alerta mínima recomendada: **si no ha habido ningún `close_day` en 26 horas, avisa.** Es
 el único fallo del sistema que no produce ningún error visible —simplemente no pasa nada—
 y el que más caro sale descubrir tarde.
+
+Con el disparador externo (§6 sexies) esa alerta ya existe sin montar nada: el workflow
+falla cuando la API no responde 200 y GitHub manda un correo. Con el worker de
+`render.yaml` hay que montarla, porque un worker caído no avisa a nadie.
 
 ---
 

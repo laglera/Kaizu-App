@@ -144,6 +144,28 @@ class Settings(BaseSettings):
     # Las 10:00: la propuesta pide una decisión, y de madrugada llegaría ya vieja.
     SUGGESTION_HOUR_LOCAL: int = Field(default=10, ge=0, le=23)
 
+    # --- Disparador externo del worker (ADR-041) ---
+    # Con esta clave puesta, la API expone `POST /api/v1/cron/tick`: un tick del worker
+    # ejecutado desde fuera, para hostings sin proceso en segundo plano. Vacía, la ruta no
+    # existe y todo lo demás funciona igual, como Sentry sin DSN.
+    #
+    # Se genera con `openssl rand -hex 32` y **no vale una corta**: detrás de esta ruta
+    # está el cierre de día, que es la mecánica entera del juego. Por eso se exigen 32
+    # caracteres para que la ruta se active; con menos, arranca igual pero sin ella.
+    CRON_SECRET_KEY: str = ""
+    CRON_SECRET_MIN_LENGTH: int = 32
+    # Cuántas horas hacia atrás puede recuperar un tick que llega tarde. El disparador
+    # externo no es puntual —un cron de GitHub Actions se retrasa con frecuencia y a veces
+    # se salta una ejecución—, así que cada tick mira hasta dónde llegó el anterior y cubre
+    # el hueco. El tope existe para que volver después de una caída larga no sea un barrido
+    # de cientos de horas en una sola petición HTTP.
+    CRON_MAX_CATCHUP_HOURS: int = Field(default=6, ge=1, le=48)
+
+    @computed_field
+    @property
+    def cron_habilitado(self) -> bool:
+        return len(self.CRON_SECRET_KEY) >= self.CRON_SECRET_MIN_LENGTH
+
     # --- Compañero (DECISIONS.md §5) ---
     # --- Notificaciones push (Fase 3) ---
     # Web Push con VAPID: el estándar del navegador, sin servicio contratado detrás. Sin

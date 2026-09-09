@@ -1,0 +1,102 @@
+name: Tick del worker
+
+# Sustituto del worker para los despliegues sin proceso en segundo plano (ADR-041). Llama
+# cada hora a `POST /api/v1/cron/tick`, que es lo que hace que el cierre de día ocurra:
+# sin esto —o sin un worker de verdad— nadie pierde vida por fallar, nadie la gana por
+# cumplir y las rachas no avanzan.
+#
+# Se configura con dos secretos del repositorio (Settings -> Secrets and variables ->
+# Actions), y sin ellos no hace nada en lugar de fallar cada hora:
+#
+#   CRON_API_URL      https://<tu-api>            (sin barra final)
+#   CRON_SECRET_KEY   la misma que tenga la API   (`openssl rand -hex 32`)
+#
+# **Dos avisos sobre los cron de GitHub Actions**, porque los dos se pagan en silencio:
+#
+# 1. No son puntuales. Se retrasan con frecuencia y a veces se saltan una ejecución. El
+#    endpoint lo tiene en cuenta —cada tick recupera las horas que el anterior no cubrió—,
+#    y por eso el retraso es una molestia y no una pérdida.
+# 2. **GitHub los apaga en los repositorios sin actividad durante 60 días** y lo avisa por
+#    correo. En un repositorio parado esto deja de correr solo, así que si el despliegue
+#    depende de este workflow, conviene mirar de vez en cuando que sigue vivo.
+
+on:
+  schedule:
+    # En el minuto 5, igual que `SCHEDULER_TICK_MINUTE` del worker: no hay razón para que
+    # las dos formas de disparar lo mismo barran a horas distintas.
+    - cron: "5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  # Dos ticks a la vez no harían daño —todo es idempotente— pero sí trabajo duplicado
+  # contra una API que en el plan gratuito tiene un solo proceso.
+  group: tick-del-worker
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    name: Cerrar el día de quien le toque
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Comprobar que está configurado
+        id: config
+        env:
+          API_URL: ${{ secrets.CRON_API_URL }}
+          CRON_KEY: ${{ secrets.CRON_SECRET_KEY }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$CRON_KEY" ]; then
+            echo "::notice::Faltan CRON_API_URL o CRON_SECRET_KEY: no hay nada que disparar."
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Disparar el tick
+        if: steps.config.outputs.listo == 'true'
+        env:
+          API_URL: ${{ secrets.CRON_API_URL }}
+          CRON_KEY: ${{ secrets.CRON_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+
+          # Dos intentos con margen ancho: en el plan gratuito de Render el servicio se
+          # duerme a los 15 minutos y la primera petición tarda cerca de un minuto en
+          # contestar mientras arranca. Un timeout corto convertiría eso en un fallo.
+          for intento in 1 2; do
+            codigo=$(curl -sS -o respuesta.json -w '%{http_code}' \
+              --max-time 300 \
+              -X POST "$API_URL/api/v1/cron/tick" \
+              -H "X-Cron-Key: $CRON_KEY" \
+              -H "Content-Length: 0") && break || codigo="000"
+            echo "::warning::Intento $intento sin respuesta."
+            if [ "$intento" = "1" ]; then sleep 30; fi
+          done
+
+          # El cuerpo se imprime siempre: es el resumen de qué hizo el tick, y es lo único
+          # que queda escrito de que el cierre de día ocurrió.
+          cat respuesta.json || true
+          echo
+
+          if [ "$codigo" != "200" ]; then
+            echo "::error::El tick respondió $codigo. El cierre de día NO ha corrido."
+            exit 1
+          fi
+
+          # Un tick que responde 200 sin haber hecho nada es normal —la mayoría de horas
+          # no hay nada que cerrar— pero un 200 con `jobs` vacío significa que no corrió
+          # ningún job, que es otra cosa.
+          python3 - <<'PY'
+          import json, sys
+          datos = json.load(open("respuesta.json"))
+          jobs = datos.get("jobs") or {}
+          horas = datos.get("horas") or []
+          print(f"Horas cubiertas: {', '.join(horas)}")
+          print(f"Días cerrados: {jobs.get('close_day', 0)} | {datos.get('segundos')} s")
+          if not jobs:
+              print("::error::El tick no ejecutó ningún job.")
+              sys.exit(1)
+          if len(horas) > 1:
+              print(f"::warning::Se han recuperado {len(horas)} horas: el tick anterior no corrió.")
+          PY

@@ -15,26 +15,10 @@
 
 ## 1. Lo que está roto ahora mismo en producción
 
-La aplicación se abre, se crea una cuenta y se navega. Estas tres cosas no funcionan, y
-las tres se notan solo cuando alguien intenta usarla de verdad.
+La aplicación se abre, se crea una cuenta y se navega. Estas dos cosas no funcionan, y las
+dos se notan solo cuando alguien intenta usarla de verdad.
 
-### 1.1 · El cierre de día no corre — **el juego está parado**
-
-Render no ofrece background workers en el plan gratuito, así que
-`app.worker.scheduler` no se ejecuta en ninguna parte. Consecuencia: **nadie pierde vida
-por fallar, nadie la gana por cumplir, y las rachas no avanzan**. Es la mecánica central
-del producto, y ahora mismo está quieta.
-
-Dos salidas, en [DEPLOY.md §6 quinquies](DEPLOY.md):
-
-- Un cron de GitHub Actions contra un endpoint protegido por clave. Gratis, y suficiente
-  para una tarea diaria. Hay que escribir el endpoint: hoy no existe.
-- Pasar la API al plan de pago y añadir el worker de `render.yaml`, que ya está escrito.
-
-> Es lo primero de esta lista. Todo lo demás es una app incompleta; esto es una app que
-> parece funcionar y no lo hace, que es peor.
-
-### 1.2 · No se puede subir evidencia — falta el bucket
+### 1.1 · No se puede subir evidencia — falta el bucket
 
 Sin `STORAGE_*` configurado no hay dónde guardar fotos ni vídeos, y registrar un hábito
 con prueba es la mitad del producto. Hace falta contratar S3 o R2 **en región UE**
@@ -45,7 +29,7 @@ Cuando haya bucket, declarar también `NEXT_PUBLIC_MEDIA_ORIGIN` en Vercel: mien
 vacía, la política de contenido acepta cualquier origen `https:` para imágenes
 ([ADR-037](ARCHITECTURE.md)).
 
-### 1.3 · No se recupera una contraseña olvidada — falta el correo
+### 1.2 · No se recupera una contraseña olvidada — falta el correo
 
 `EMAIL_BACKEND=console` en producción significa que los correos se escriben en el log del
 servidor y no salen a ninguna parte. No hay verificación de correo —por eso
@@ -56,20 +40,31 @@ tampoco recuperación de contraseña. Quien olvide la suya se queda fuera sin re
 
 ## 2. Lo que hay que ajustar en el despliegue actual
 
-### 2.1 · `TRUSTED_PROXY_HOPS`
+### 2.1 · Encender el disparador del cierre de día
+
+El código está escrito y probado ([ADR-041](ARCHITECTURE.md)): el endpoint
+`POST /api/v1/cron/tick` y el cron horario de `.github/workflows/cron.yml`. Lo que falta
+son **dos secretos y quince minutos**, y hasta que se pongan el juego sigue parado —nadie
+pierde vida por fallar, nadie la gana por cumplir, las rachas no avanzan—. El runbook, paso
+a paso, en [DEPLOY.md §6 sexies](DEPLOY.md).
+
+Es lo primero de esta lista, y la única entrada de todo el fichero que se resuelve sin
+contratar nada ni decidir nada.
+
+### 2.2 · `TRUSTED_PROXY_HOPS`
 
 Por defecto es 0 y **no da error si está mal: simplemente deja de proteger**. Con el valor
 incorrecto, el límite de peticiones cuenta a todo el mundo junto o se cree lo que diga el
 cliente. Cómo elegirlo y cómo comprobarlo ya desplegado, en [DEPLOY.md §6 pre](DEPLOY.md).
 
-### 2.2 · La API se duerme
+### 2.3 · La API se duerme
 
 Plan gratuito de Render: 15 minutos sin visitas y el servicio se apaga; la siguiente
 petición tarda cerca de un minuto. Para quien entra por primera vez, eso es una pantalla
 de acceso que parece rota. Es la razón principal para pasar al plan de pago en cuanto haya
 alguien usando esto.
 
-### 2.3 · Contador de peticiones compartido entre réplicas
+### 2.4 · Contador de peticiones compartido entre réplicas
 
 Hoy vive en memoria de cada proceso, así que con varias réplicas el límite efectivo se
 multiplica por el número de procesos ([ADR-036](ARCHITECTURE.md)). La interfaz está lista
