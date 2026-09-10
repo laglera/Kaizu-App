@@ -13,6 +13,7 @@ import factory
 from sqlmodel import Session
 
 from app.core.security import hash_password, hash_token
+from app.core.time import local_today
 from app.models.buddy import Buddy
 from app.models.clan import Clan, ClanMember
 from app.models.enums import (
@@ -158,11 +159,15 @@ def crear_log(
     xp_otorgado: int = 10,
 ) -> HabitLog:
     """Un registro ya hecho. Se inserta directo y no por el servicio: los tests del cierre
-    de día necesitan poder colocar logs en días pasados, cosa que el servicio prohíbe."""
+    de día necesitan poder colocar logs en días pasados, cosa que el servicio prohíbe.
+
+    Por defecto, el día local del usuario y no el de la máquina: es con el que comparan
+    los servicios, y los dos no coinciden en el CI —que corre en UTC— entre las 00:00 y
+    las 02:00 de Madrid."""
     log = HabitLog(
         habit_id=habit.id,
         user_id=user.id,
-        fecha_local=fecha_local or date.today(),
+        fecha_local=fecha_local or local_today(user.timezone),
         tipo_evidencia=habit.tipo_evidencia,
         evidencia_texto="hecho" if habit.tipo_evidencia == EvidenceType.TEXTO else None,
         evidencia_key="evidence/x/y.jpg" if habit.tipo_evidencia == EvidenceType.FOTO else None,

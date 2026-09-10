@@ -38,7 +38,7 @@ def dictamen_fixture(monkeypatch):
 
 def con_foto(session, user, *, fecha=None):  # noqa: ANN001
     habito = crear_habito(session, user, tipo_evidencia=EvidenceType.FOTO, activo=True)
-    return crear_log(session, user, habito, fecha_local=fecha or date.today())
+    return crear_log(session, user, habito, fecha_local=fecha)
 
 
 def consentir(session, user):  # noqa: ANN001
