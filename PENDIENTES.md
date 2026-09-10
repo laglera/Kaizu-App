@@ -20,19 +20,8 @@
 
 ## 1. Lo que está roto ahora mismo en producción
 
-Con la API en pie, la aplicación se abre, se crea una cuenta y se navega. Lo que sigue no
-funciona, y salvo lo primero se nota solo cuando alguien intenta usarla de verdad.
-
-### 1.0 · La API no contesta (10 de septiembre)
-
-`kaizu-api.onrender.com` acepta la conexión y no responde nada, ni en cinco minutos: no es
-el arranque en frío, que tarda uno. El código de la API arranca bien en modo producción,
-así que la causa está en Render o en la base de datos: hay que mirar los **Logs** del
-servicio en el panel de Render. El diagnóstico, en [DEPLOY.md §6 quinquies](DEPLOY.md).
-
-Lo que sí era código está arreglado: `/entrar` esperaba a la API sin límite y Vercel
-cortaba con un `504 FUNCTION_INVOCATION_TIMEOUT`. Ahora la pantalla de acceso sale en cinco
-segundos con o sin API, pero entrar no funcionará hasta que la API vuelva.
+La aplicación se abre, se crea una cuenta y se navega. Estas dos cosas no funcionan, y las
+dos se notan solo cuando alguien intenta usarla de verdad.
 
 ### 1.1 · No se puede subir evidencia — falta el bucket
 

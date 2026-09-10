@@ -331,7 +331,8 @@ arrancar no la suelta nunca. El frontend no espera sin límite a nadie: las pant
 acceso se pintan en cinco segundos con o sin API, y cualquier otra llamada se da por
 perdida al minuto, con el mensaje de "no hemos podido conectar" en lugar del
 `504 FUNCTION_INVOCATION_TIMEOUT` de Vercel. Ese 504 fue lo que se vio el 10 de
-septiembre: `/entrar` esperaba a la API sin límite y la API no contestaba.
+septiembre: `/entrar` esperaba a la API sin límite, y la API no contestaba porque la
+contraseña de Neon en `DATABASE_URL` había dejado de valer.
 
 Cómo distinguir la API dormida de la caída:
 
