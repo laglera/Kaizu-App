@@ -323,8 +323,28 @@ introduce como `DATABASE_URL` en la API, igual que cualquier otro secreto.
 
 **La API se duerme.** El plan gratuito de Render apaga el servicio tras 15 minutos sin
 peticiones, y la siguiente tarda cerca de un minuto en contestar mientras arranca. Para
-quien entra por primera vez, eso es una pantalla de acceso que parece rota. Es la razón
-principal para pasar al plan de pago en cuanto haya alguien usándolo.
+quien entra por primera vez, eso es un primer intento de entrar que tarda un minuto. Es la
+razón principal para pasar al plan de pago en cuanto haya alguien usándolo.
+
+Mientras arranca, Render **acepta la conexión y no contesta**, y si el servicio no llega a
+arrancar no la suelta nunca. El frontend no espera sin límite a nadie: las pantallas de
+acceso se pintan en cinco segundos con o sin API, y cualquier otra llamada se da por
+perdida al minuto, con el mensaje de "no hemos podido conectar" en lugar del
+`504 FUNCTION_INVOCATION_TIMEOUT` de Vercel. Ese 504 fue lo que se vio el 10 de
+septiembre: `/entrar` esperaba a la API sin límite y la API no contestaba.
+
+Cómo distinguir la API dormida de la caída:
+
+```bash
+curl -m 120 -w '\n%{http_code} en %{time_total}s\n' https://kaizu-api.onrender.com/health
+# Dormida: 200 en 30-60 s, y la siguiente en menos de un segundo.
+# Caída:   se agota el tiempo con 0 bytes recibidos. Mirar los Logs del servicio en el
+#          panel de Render: si `arrancar.sh` falla (casi siempre `alembic upgrade head`
+#          contra una DATABASE_URL que ya no vale), el contenedor muere y vuelve a empezar.
+```
+
+En el log de Vercel las dos se distinguen también: `no ha contestado en N s` es la API
+atascada, `no se pudo contactar` es la URL mal puesta o el servicio apagado.
 
 **No hay worker.** Render no ofrece background workers gratis, así que
 `app.worker.scheduler` no corre en ninguna parte. Sin nada que lo sustituya **el cierre de

@@ -45,3 +45,27 @@ function urlDeLaApi(): string {
 }
 
 export const API_URL = urlDeLaApi();
+
+/**
+ * Cuánto se espera a la API antes de darla por perdida.
+ *
+ * Sin límite, una API que acepta la conexión y no contesta —el plan gratuito de Render
+ * despertando, o un servicio que no llega a arrancar— deja la página esperando hasta que
+ * el hosting mata la función, y lo que ve la persona es el `504 FUNCTION_INVOCATION_TIMEOUT`
+ * de Vercel en vez de la pantalla de acceso. Fue exactamente así como se cayó `/entrar`.
+ *
+ * El minuto cubre el arranque en frío de Render (DEPLOY.md §6 quinquies), que es la espera
+ * que sí merece la pena: pasado eso, la API está despierta y la siguiente petición sale.
+ * Y queda por debajo del límite de la función de Vercel, que es lo que importa: pase lo
+ * que pase con la API, la respuesta la da Kaizu y no el hosting.
+ */
+export const ESPERA_API_MS = 60_000;
+
+/**
+ * La espera para lo que la página puede pintar sin ello: los métodos de acceso, la
+ * política de contraseñas, las reglas del juego. Todas sus llamadas tienen un valor de
+ * respaldo, y esperar un minuto por un dato que tiene respaldo es esperar un minuto para
+ * nada. La petición que se corta no se pierde: ya ha llegado a Render y lo despierta, así
+ * que cuando la persona envíe el formulario la API estará en pie.
+ */
+export const ESPERA_OPCIONAL_MS = 5_000;

@@ -11,7 +11,7 @@
 
 import "server-only";
 
-import { API_URL } from "./entorno";
+import { API_URL, ESPERA_API_MS, ESPERA_OPCIONAL_MS } from "./entorno";
 import type { GameRules, Habit } from "./types";
 
 const PREFIJO = "/api/v1";
@@ -66,10 +66,12 @@ type Opciones = {
   token?: string | null;
   /** Cuerpo ya construido (subida de ficheros): se envía tal cual, sin cabecera JSON. */
   formData?: FormData;
+  /** Milisegundos antes de dar la API por perdida (ver `ESPERA_API_MS`). */
+  espera?: number;
 };
 
 export async function apiFetch<T>(path: string, opciones: Opciones = {}): Promise<T> {
-  const { method = "GET", body, token, formData } = opciones;
+  const { method = "GET", body, token, formData, espera = ESPERA_API_MS } = opciones;
 
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -84,11 +86,24 @@ export async function apiFetch<T>(path: string, opciones: Opciones = {}): Promis
       // Nada de esta API se cachea: son datos de una sola persona que cambian al
       // instante en que ella actúa. Un dato viejo aquí es peor que ninguno.
       cache: "no-store",
+      // Una API que no contesta se trata igual que una que no está: sin esto, la página
+      // espera hasta que Vercel mata la función y enseña su propio 504.
+      signal: AbortSignal.timeout(espera),
     });
   } catch (causa) {
     // El detalle va al log del servidor y no a la pantalla: aquí es donde sirve, y es
     // lo único que queda del fallo cuando el mensaje que ve la persona es genérico.
-    console.error(`[api] ${method} ${path}: no se pudo contactar con ${API_URL}`, causa);
+    //
+    // "No contesta" y "no está" se registran distinto porque se arreglan distinto: lo
+    // primero es un servicio dormido o atascado en el arranque, lo segundo una URL mal
+    // puesta o un servicio apagado.
+    const agotada = causa instanceof DOMException && causa.name === "TimeoutError";
+    console.error(
+      agotada
+        ? `[api] ${method} ${path}: ${API_URL} no ha contestado en ${espera / 1000} s`
+        : `[api] ${method} ${path}: no se pudo contactar con ${API_URL}`,
+      causa,
+    );
     throw new ApiUnreachableError(causa);
   }
 
@@ -145,12 +160,21 @@ function mensajeDeError(datos: unknown): string {
   return "Ha ocurrido un error inesperado";
 }
 
-/** Endpoints públicos, sin sesión. */
+/**
+ * Endpoints públicos, sin sesión.
+ *
+ * Todos con la espera corta: quien los llama durante el render tiene un valor de respaldo
+ * por si fallan, y la pantalla de acceso no puede quedarse en blanco un minuto porque la
+ * API esté despertando (ver `ESPERA_OPCIONAL_MS`).
+ */
+const opcional = { espera: ESPERA_OPCIONAL_MS };
+
 export const publicApi = {
-  gameRules: () => apiFetch<GameRules>(`${PREFIJO}/meta/game-rules`),
+  gameRules: () => apiFetch<GameRules>(`${PREFIJO}/meta/game-rules`, opcional),
   passwordPolicy: () =>
     apiFetch<{ min_length: number; max_bytes: number; min_signup_age: number }>(
       `${PREFIJO}/auth/password-policy`,
+      opcional,
     ),
   /**
    * Con qué se puede entrar en este servidor (Fase 7). Lo decide el backend y no una
@@ -158,7 +182,8 @@ export const publicApi = {
    * escribir si el método existe son dos sitios que pueden discrepar — un botón que
    * lleva a un 409 es peor que no tener botón.
    */
-  metodos: () => apiFetch<{ password: boolean; google: boolean }>(`${PREFIJO}/auth/metodos`),
+  metodos: () =>
+    apiFetch<{ password: boolean; google: boolean }>(`${PREFIJO}/auth/metodos`, opcional),
 };
 
 export { API_URL, PREFIJO };

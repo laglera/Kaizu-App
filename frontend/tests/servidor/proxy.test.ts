@@ -11,6 +11,9 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { apiMuda } from "../dobles";
+
+import { ESPERA_API_MS, ESPERA_OPCIONAL_MS } from "@/lib/entorno";
 import { proxy } from "@/proxy";
 
 const COOKIE_ACCESS = "kaizu_access";
@@ -157,6 +160,48 @@ describe("la renovación del token", () => {
     // Se va a /entrar, que es lo correcto sin token; lo que no puede pasar es que la
     // caída de la API reviente la navegación con una excepción sin capturar.
     expect(destino(respuesta)).toEqual("/entrar");
+    // Ni que se lleve el refresh por delante: puede seguir vivo, y en cuanto la API
+    // vuelva la siguiente navegación lo renueva sin pedir la contraseña.
+    expect(respuesta.cookies.get(COOKIE_REFRESH)).toBeUndefined();
+  });
+
+  it("tampoco lo borra si quien falla es el servidor y no el refresh", async () => {
+    // Un 502 es Render con el servicio a medio arrancar, no un veredicto sobre el token.
+    vi.mocked(globalThis.fetch).mockResolvedValue(new Response(null, { status: 502 }));
+
+    const respuesta = await proxy(navegacion("/dashboard", { [COOKIE_REFRESH]: "r" }));
+
+    expect(respuesta.cookies.get(COOKIE_REFRESH)).toBeUndefined();
+  });
+
+  it("no deja la navegación colgada si la API acepta la conexión y no contesta", async () => {
+    // Sin límite, esto termina en el 504 de Vercel. Con él, en la pantalla de acceso y
+    // con el refresh intacto para cuando la API despierte.
+    apiMuda();
+
+    const respuesta = await proxy(navegacion("/dashboard", { [COOKIE_REFRESH]: "r" }));
+
+    expect(destino(respuesta)).toEqual("/entrar");
+    expect(respuesta.cookies.get(COOKIE_REFRESH)).toBeUndefined();
+  });
+
+  it("espera a que la API despierte donde la página la va a necesitar igualmente", async () => {
+    const espera = apiMuda();
+
+    await proxy(navegacion("/dashboard", { [COOKIE_REFRESH]: "r" }));
+
+    expect(espera).toHaveBeenCalledWith(ESPERA_API_MS);
+  });
+
+  it("no hace esperar a la pantalla de acceso por un atajo", async () => {
+    // En /entrar la renovación solo sirve para saltarse el formulario; si la API no está,
+    // el formulario tiene que salir ya y no dentro de un minuto.
+    const espera = apiMuda();
+
+    const respuesta = await proxy(navegacion("/entrar", { [COOKIE_REFRESH]: "r" }));
+
+    expect(espera).toHaveBeenCalledWith(ESPERA_OPCIONAL_MS);
+    expect(destino(respuesta)).toBeNull();
   });
 
   it("no intenta renovar en las rutas abiertas, que no necesitan sesión", async () => {
