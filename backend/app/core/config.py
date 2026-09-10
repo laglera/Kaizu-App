@@ -17,6 +17,12 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        # Un valor mal puesto para el arranque con un error que, por defecto, lo repite
+        # entero, y ese error acaba en el log del hosting. Casi todo lo que se configura
+        # aquí es secreto: así se filtró una contraseña de la base de datos el 10 de
+        # septiembre, pegada sola donde iba la URL. El error sigue diciendo qué variable
+        # falla y por qué, que es lo que hace falta para arreglarla.
+        hide_input_in_errors=True,
     )
 
     # --- Entorno ---
