@@ -11,8 +11,9 @@ decide *con* lo que Strava conteste, que es donde están las reglas propias:
 - los tokens nunca se guardan en claro.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -65,6 +66,10 @@ def strava_falso_fixture(monkeypatch):
     crypto._fernet.cache_clear()
 
 
+# La de `crear_usuario` en `tests/factories.py`.
+ZONA_DEL_USUARIO = ZoneInfo("Europe/Madrid")
+
+
 def actividad(
     *,
     externa_id: str = "a1",
@@ -73,11 +78,15 @@ def actividad(
     km: Decimal | None = Decimal(6),
     hace_dias: int = 0,
 ) -> ActividadExterna:
+    # A mediodía del día *local* del usuario, que es con el que compara el servicio. El
+    # mediodía del día UTC cae en "ayer" entre las 00:00 y las 02:00 de Madrid, y la suite
+    # fallaba o pasaba según la hora a la que se lanzara.
+    dia = datetime.now(ZONA_DEL_USUARIO).date() - timedelta(days=hace_dias)
     return ActividadExterna(
         externa_id=externa_id,
         nombre="Carrera de la mañana",
         deporte=deporte,
-        comienzo=datetime.now(UTC).replace(hour=12) - timedelta(days=hace_dias),
+        comienzo=datetime.combine(dia, time(12), tzinfo=ZONA_DEL_USUARIO).astimezone(UTC),
         duracion_segundos=minutos * 60,
         distancia_metros=km * 1000 if km is not None else None,
     )
