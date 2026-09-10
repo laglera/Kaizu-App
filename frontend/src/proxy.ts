@@ -20,7 +20,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { politica } from "@/lib/csp";
-import { API_URL } from "@/lib/entorno";
+import { API_URL, ESPERA_API_MS, ESPERA_OPCIONAL_MS } from "@/lib/entorno";
 import { COOKIE_ACCESS, COOKIE_REFRESH, opcionesCookie } from "@/lib/session";
 import type { TokenPair } from "@/lib/types";
 
@@ -55,9 +55,15 @@ export async function proxy(request: NextRequest) {
   let access = request.cookies.get(COOKIE_ACCESS)?.value ?? null;
   const refresh = request.cookies.get(COOKIE_REFRESH)?.value ?? null;
   let tokensNuevos: TokenPair | null = null;
+  let refreshRechazado = false;
 
   if (!access && refresh) {
-    tokensNuevos = await renovar(refresh);
+    // En una ruta privada la página va a necesitar la API de todos modos, así que merece
+    // la pena esperar a que despierte. En una pública la renovación es solo el atajo que
+    // se salta la pantalla de acceso, y esa pantalla no puede quedarse esperando un minuto.
+    const renovacion = await renovar(refresh, esPublica ? ESPERA_OPCIONAL_MS : ESPERA_API_MS);
+    if (renovacion === "rechazado") refreshRechazado = true;
+    else tokensNuevos = renovacion;
     access = tokensNuevos?.access_token ?? null;
   }
 
@@ -79,8 +85,10 @@ export async function proxy(request: NextRequest) {
       ...opcionesCookie,
       maxAge: 60 * 60 * 24 * 30,
     });
-  } else if (!access && refresh) {
-    // El refresh tampoco vale: se limpia para no reintentarlo en cada navegación.
+  } else if (refreshRechazado) {
+    // El refresh tampoco vale: se limpia para no reintentarlo en cada navegación. Solo
+    // cuando el backend lo ha dicho: si no ha contestado, el refresh puede estar vivo, y
+    // borrarlo cerraría la sesión de todo el mundo cada vez que la API se duerme.
     respuesta.cookies.delete(COOKIE_REFRESH);
   }
 
@@ -140,15 +148,27 @@ function decidirDestino(
   return NextResponse.next(contexto);
 }
 
-async function renovar(refresh: string): Promise<TokenPair | null> {
+/**
+ * Pide un par de tokens nuevos.
+ *
+ * Devuelve el par, `"rechazado"` si el backend dice que ese refresh ya no vale, o `null`
+ * si no se ha sabido: la API no contesta a tiempo o responde con un error suyo. Las dos
+ * últimas se distinguen porque solo la primera justifica borrar la cookie.
+ */
+async function renovar(refresh: string, espera: number): Promise<TokenPair | "rechazado" | null> {
   try {
     const respuesta = await fetch(`${API_URL}/api/v1/auth/refresh`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refresh }),
       cache: "no-store",
+      // Sin límite, una API atascada en el arranque deja colgadas todas las navegaciones
+      // de quien tenga la sesión caducada, hasta que Vercel mata la función con un 504.
+      signal: AbortSignal.timeout(espera),
     });
-    if (!respuesta.ok) return null;
+    // Un 5xx es el backend —o Render delante de él— con un problema propio, no un
+    // veredicto sobre el refresh.
+    if (!respuesta.ok) return respuesta.status < 500 ? "rechazado" : null;
     return (await respuesta.json()) as TokenPair;
   } catch {
     // La API caída no puede traducirse en cerrar la sesión de todo el mundo.

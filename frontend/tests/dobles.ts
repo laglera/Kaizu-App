@@ -102,6 +102,29 @@ export function apiCaida(causa: unknown = new TypeError("fetch failed")) {
   return vi.spyOn(console, "error").mockImplementation(() => {});
 }
 
+/**
+ * Una API que acepta la conexión y no contesta nunca.
+ *
+ * Es distinta de `apiCaida` y es la que tumbó `/entrar` en producción: Render retiene la
+ * petición mientras el servicio arranca, y si no llega a arrancar no la suelta. El único
+ * modo de salir es el `signal` del `fetch`, así que el doble lo respeta y nada más.
+ *
+ * Las esperas reales son de segundos; aquí se acortan a `ms` para que el test no las
+ * sufra, y se devuelve el espía para comprobar cuánto se pidió esperar.
+ */
+export function apiMuda(ms = 5) {
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  const espera = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(ms));
+  vi.mocked(globalThis.fetch).mockImplementation(
+    (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal!.reason));
+      }),
+  );
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  return espera;
+}
+
 /** Los argumentos con los que se llamó a `fetch`, en orden. */
 export function llamadas() {
   return vi.mocked(globalThis.fetch).mock.calls;

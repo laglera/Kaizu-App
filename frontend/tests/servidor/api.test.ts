@@ -8,9 +8,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiCaida } from "../dobles";
+import { apiCaida, apiMuda } from "../dobles";
 
-import { ApiError, ApiUnreachableError, apiFetch } from "@/lib/api";
+import { ApiError, ApiUnreachableError, apiFetch, publicApi } from "@/lib/api";
+import { ESPERA_API_MS, ESPERA_OPCIONAL_MS } from "@/lib/entorno";
 
 /**
  * Hace que `fetch` conteste eso. Construye un `Response` nuevo en cada llamada y no
@@ -157,6 +158,56 @@ describe("apiFetch", () => {
     expect(error.message).not.toContain("make api");
     expect(error.message).toContain("No hemos podido conectar con el servidor");
     vi.unstubAllEnvs();
+  });
+
+  it("no se queda esperando a una API que acepta la conexión y no contesta", async () => {
+    // Sin límite, la página espera hasta que Vercel mata la función y la persona ve el 504
+    // del hosting en vez de la pantalla de acceso: así se cayó `/entrar` en producción.
+    apiMuda();
+
+    const error = await elErrorDe(apiFetch("/x"));
+
+    expect(error).toBeInstanceOf(ApiUnreachableError);
+    expect(error.message).toContain("No hemos podido conectar con el servidor");
+  });
+
+  it("espera por defecto lo que tarda Render en despertar, y no más", async () => {
+    const espera = apiMuda();
+
+    await elErrorDe(apiFetch("/x"));
+
+    expect(espera).toHaveBeenCalledWith(ESPERA_API_MS);
+    expect(ESPERA_API_MS).toBeGreaterThanOrEqual(50_000);
+    // Por debajo del límite de la función de Vercel, con margen para lo que venga detrás:
+    // la respuesta tiene que darla Kaizu y no el hosting.
+    expect(ESPERA_API_MS).toBeLessThanOrEqual(90_000);
+  });
+
+  it("dice en el log que la API no contestó, que no es lo mismo que no estar", async () => {
+    apiMuda();
+
+    await elErrorDe(apiFetch("/api/v1/auth/metodos"));
+
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining("no ha contestado"),
+      expect.anything(),
+    );
+  });
+
+  it("no espera un minuto por lo que la página puede pintar sin ello", async () => {
+    // Las tres tienen un valor de respaldo donde se usan: la pantalla de acceso se pinta
+    // igual, y la petición cortada ya ha despertado la API para cuando se envíe el formulario.
+    const espera = apiMuda();
+
+    for (const llamada of [publicApi.metodos, publicApi.passwordPolicy, publicApi.gameRules]) {
+      await elErrorDe(llamada());
+    }
+
+    expect(espera.mock.calls).toEqual([
+      [ESPERA_OPCIONAL_MS],
+      [ESPERA_OPCIONAL_MS],
+      [ESPERA_OPCIONAL_MS],
+    ]);
   });
 
   it("registra el detalle técnico en el servidor, que es donde sirve", async () => {
