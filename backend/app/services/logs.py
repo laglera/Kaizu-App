@@ -242,6 +242,7 @@ def borrar(session: Session, user: User, log: HabitLog) -> None:
             "Solo puedes deshacer el registro de hoy: los días anteriores ya están cerrados.",
             code="dia_cerrado",
         )
+    _exigir_dia_abierto(user, hoy)
     if log.estado is not LogStatus.APROBADO:
         raise ConflictError(
             "Esta evidencia está en revisión y no se puede borrar", code="log_en_revision"
@@ -260,6 +261,20 @@ def borrar(session: Session, user: User, log: HabitLog) -> None:
 # --- Comprobaciones ---
 
 
+def _exigir_dia_abierto(user: User, hoy: date) -> None:
+    """El día que el cierre ya ha contado no se toca, aunque el reloj diga que es hoy.
+
+    Pasa al cambiar la zona horaria hacia el oeste: cerrado el día en Madrid a las 04:00,
+    en Los Ángeles aún es la tarde de ese mismo día. Registrar entonces daría XP por un
+    día que ya restó vida por fallado, y deshacer quitaría un registro que ya sumó.
+    """
+    if user.fecha_ultimo_cierre is not None and hoy <= user.fecha_ultimo_cierre:
+        raise ConflictError(
+            "Ese día ya se ha cerrado y no se puede cambiar. Lo que cuenta ahora es el siguiente.",
+            code="dia_cerrado",
+        )
+
+
 def _exigir_registrable(session: Session, user: User, habit: Habit, hoy: date) -> None:
     if settings.REQUIRE_VERIFIED_EMAIL and not user.email_verificado:
         raise ForbiddenError(
@@ -267,6 +282,7 @@ def _exigir_registrable(session: Session, user: User, habit: Habit, hoy: date) -
         )
     if habit.archivado:
         raise ConflictError("Ese hábito está archivado", code="habito_archivado")
+    _exigir_dia_abierto(user, hoy)
     if not habit.cuenta_el_dia(hoy):
         # Un mensaje distinto según el motivo: "aún no cuenta" es una espera de un día y
         # "hoy no toca" es la configuración del usuario. Confundirlos parece un fallo.
