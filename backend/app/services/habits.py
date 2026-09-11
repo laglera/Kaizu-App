@@ -252,10 +252,25 @@ def _exigir_hueco_sin_evidencia(session: Session, user: User, habit: Habit) -> N
 # --- Edición ---
 
 
-def actualizar(session: Session, habit: Habit, datos: HabitUpdate) -> Habit:
+def actualizar(session: Session, user: User, habit: Habit, datos: HabitUpdate) -> Habit:
     campos = datos.model_dump(exclude_unset=True)
     if habit.archivado:
         raise ConflictError("Un hábito archivado no se puede editar", code="habito_archivado")
+
+    # El límite de un hábito sin evidencia se comprobaba al crear y al activar, pero no
+    # aquí: editando los activos uno a uno, la lista entera se quedaba sin demostrar nada.
+    # Se mira antes de tocar el hábito, porque con el cambio ya aplicado la sesión lo
+    # vuelca al contar y el propio hábito ocuparía el hueco que se está comprobando.
+    if (
+        habit.activo
+        and campos.get("tipo_evidencia") is EvidenceType.CHECKBOX
+        and habit.tipo_evidencia is not EvidenceType.CHECKBOX
+        and contar_activos_sin_evidencia(session, user) >= game.MAX_ACTIVE_SIN_EVIDENCIA
+    ):
+        raise ConflictError(
+            "Solo puedes tener un hábito activo sin evidencia. Los demás se demuestran.",
+            code="limite_sin_evidencia",
+        )
 
     if "dias_programados" in campos:
         dias = campos.pop("dias_programados")

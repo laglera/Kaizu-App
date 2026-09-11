@@ -83,7 +83,7 @@ def actualizar(
     habit_id: int, datos: HabitUpdate, session: SessionDep, user: CurrentUser
 ) -> HabitOut:
     habit = habits_service.get_del_usuario(session, user, habit_id)
-    return _salida(habits_service.actualizar(session, habit, datos))
+    return _salida(habits_service.actualizar(session, user, habit, datos))
 
 
 @router.post("/habits/{habit_id}/activar", response_model=HabitOut)
