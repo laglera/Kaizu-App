@@ -68,6 +68,37 @@ describe("entrar", () => {
     );
   });
 
+  it.each([
+    "https://otra.web/entrar",
+    "//otra.web/entrar",
+    "/\\otra.web/entrar",
+    "/\t/otra.web/entrar",
+    "javascript:alert(1)",
+  ])("no saca de Kaizu aunque `volver_a` apunte fuera: %s", async (destino) => {
+    // Un enlace con el dominio de Kaizu que, tras la contraseña buena, deja a la persona
+    // en una copia de la pantalla de acceso: es lo que se evita aquí.
+    const { entrar } = await import("@/lib/actions/auth");
+    contesta(TOKENS);
+
+    await esperarRedireccion(
+      entrar({}, formulario({ identificador: "ana", password: "x", volver_a: destino })),
+      "/dashboard",
+    );
+  });
+
+  it("conserva la consulta del destino interno", async () => {
+    const { entrar } = await import("@/lib/actions/auth");
+    contesta(TOKENS);
+
+    await esperarRedireccion(
+      entrar(
+        {},
+        formulario({ identificador: "ana", password: "x", volver_a: "/analitica?dias=90" }),
+      ),
+      "/analitica?dias=90",
+    );
+  });
+
   it("no gasta un viaje al backend con un campo vacío", async () => {
     const { entrar } = await import("@/lib/actions/auth");
 
