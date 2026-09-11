@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { getAnalitica, getBoleta, getUsuario } from "@/lib/dal";
+import { fechaDia } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Boleta imprimible · Kaizu" };
 
@@ -132,5 +133,5 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
 }
 
 function formatear(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  return fechaDia(iso);
 }

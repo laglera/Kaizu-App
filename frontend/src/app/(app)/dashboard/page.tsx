@@ -7,7 +7,7 @@ import { Hud } from "@/components/Hud";
 import { Alert, Card } from "@/components/ui";
 import { publicApi } from "@/lib/api";
 import { getDia, getHabitos, getProgreso, getResumenHabitos, getUsuario } from "@/lib/dal";
-import { cuandoEmpieza } from "@/lib/fechas";
+import { cuandoEmpieza, fechaDia } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Hoy · Kaizu" };
 
@@ -33,7 +33,7 @@ export default async function DashboardPage() {
       <header>
         <h1>Hola, {usuario.display_name ?? usuario.username}</h1>
         <p className="text-texto-suave mt-1 max-w-prose text-sm">
-          {new Date(hoy.fecha).toLocaleDateString("es-ES", {
+          {fechaDia(hoy.fecha, {
             weekday: "long",
             day: "numeric",
             month: "long",

@@ -18,9 +18,23 @@ function diaSiguiente(fecha: string): string {
 }
 
 function fechaLarga(fecha: string): string {
-  return new Date(`${fecha}T00:00:00Z`).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "long",
+  return fechaDia(fecha);
+}
+
+/**
+ * Un día de calendario de la API en texto: «12 de septiembre» por defecto.
+ *
+ * Solo para días (`2026-09-12`), nunca para instantes (`…T10:00:00Z`), que sí se leen en
+ * la hora de quien mira. `new Date("2026-09-12")` es la medianoche UTC de ese día, y
+ * formateado en la zona del navegador, en México o en Nueva York, es el día 11: la tarjeta
+ * del hábito decía «Cuenta desde: 11 de septiembre» de uno que empieza el 12.
+ */
+export function fechaDia(
+  fecha: string,
+  opciones: Intl.DateTimeFormatOptions = { day: "numeric", month: "long" },
+): string {
+  return new Date(`${fecha.slice(0, 10)}T00:00:00Z`).toLocaleDateString("es-ES", {
+    ...opciones,
     timeZone: "UTC",
   });
 }
