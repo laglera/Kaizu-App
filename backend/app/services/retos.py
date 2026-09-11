@@ -243,10 +243,15 @@ def cerrar_vencidos(session: Session, hoy: date | None = None) -> int:
     inventado convertiría el reto en una lotería.
     """
     hoy = hoy or utcnow().date()
+    # `hoy` es UTC y `fin` es un día local de cada participante. A las 00:00 UTC del día
+    # siguiente a `fin`, en Ciudad de México quedan diez horas de ese último día, y lo
+    # que registrase en ellas no entraba en un resultado ya decidido. Con un día de margen
+    # el último día ha terminado en cualquier huso, UTC−12 incluido: el resultado llega
+    # unas horas más tarde, pero llega completo.
     vencidos = session.exec(
         select(Challenge).where(
             Challenge.estado == ChallengeStatus.ACTIVO,
-            col(Challenge.fin) < hoy,
+            col(Challenge.fin) < hoy - timedelta(days=1),
         )
     ).all()
 
