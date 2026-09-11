@@ -163,6 +163,27 @@ const RUTAS = {
     xp_del_nivel: 40,
     xp_para_siguiente: 200,
   },
+  // La lista completa, que «Hoy» pide para saber si un día vacío es de hábitos que
+  // empiezan mañana. Los dos de siempre, activos desde antes del día del test.
+  "GET /habits": HABITOS.map(({ habit_id, log: _log, ...resto }) => ({
+    ...resto,
+    id: habit_id,
+    template_id: null,
+    descripcion: null,
+    frecuencia: "diario",
+    dias_programados: [0, 1, 2, 3, 4, 5, 6],
+    meta_metrica: null,
+    verificacion_fuente: null,
+    verificacion_deporte: null,
+    verificacion_metrica: null,
+    verificacion_minimo: null,
+    activo: true,
+    activo_desde: "2026-09-01",
+    inactivo_desde: null,
+    archivado: false,
+    cooldown_hasta: null,
+    creado_en: "2026-09-01T10:00:00Z",
+  })),
   "GET /habits/resumen": {
     activos: 2,
     minimo: 3,
