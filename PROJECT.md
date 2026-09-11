@@ -193,7 +193,9 @@ conocer antes de tocarlas:
 3. **Ligas semanales** por XP de la semana, cinco divisiones, sin premio en metálico. Sube
    el 30% y baja el 20%, y con menos de tres personas no se mueve nadie.
 4. **Retos** de 3 a 30 días, uno a la vez, cada cual con su propio hábito. El plazo arranca
-   al aceptar y abandonar cuenta como perder.
+   el día siguiente a aceptar
+   ([ADR-042](ARCHITECTURE.md#adr-042--el-reto-empieza-el-día-siguiente-a-aceptarlo)) y
+   abandonar cuenta como perder.
 5. **Catorce insignias** que no dan nada: se conceden mirando el estado y nunca se retiran.
 6. **Boleta compartible** con imagen para redes, como copia congelada y solo con agregados
    ([ADR-021](ARCHITECTURE.md#adr-021--la-boleta-compartida-es-una-copia-no-una-consulta)).

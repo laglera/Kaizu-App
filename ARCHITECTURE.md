@@ -1527,6 +1527,30 @@ durante 60 días, y la API gratuita se sigue durmiendo entre ticks. Las dos cosa
 razones para pasar al worker de `render.yaml` en cuanto haya alguien usando esto; esta
 pieza es lo que sostiene el juego mientras tanto, no el destino.
 
+
+---
+
+## ADR-042 · El reto empieza el día siguiente a aceptarlo
+
+**Contexto.** PROJECT.md decía que el plazo de un reto arranca al aceptar, y el código lo
+hacía literal: `inicio` era el día en curso de quien acepta. Probándolo como usuario salen
+tres formas de que el primer día no sea igual para los dos:
+
+- El retador puede tener registrado su hábito de esta mañana, de antes de que existiera el
+  reto. Cuenta, y empieza con un día hecho sin haber competido.
+- Quien acepta a las once de la noche tiene un primer día de una hora.
+- Un hábito elegido hoy cuenta desde mañana (DECISIONS.md §2.4). Si alguno de los dos compite
+  con uno recién activado, el primer día es imposible para él: el máximo real de un reto de
+  siete días era seis, y el marcador decía «0 / 7».
+
+**Decisión.** `inicio` es el día siguiente, en el calendario de quien acepta. Es la misma
+regla que ya rige el resto del juego: los cambios en la lista de hábitos entran en vigor al
+día siguiente y el descanso se pide con un día de antelación, por el mismo motivo — que nada
+de lo que se decide hoy pueda cambiar el resultado de hoy.
+
+**Lo que cuesta.** Un día de espera entre aceptar y empezar, que la pantalla explica al
+aceptar. A cambio, los dos arrancan el mismo día, desde cero y con el día entero por delante.
+
 ---
 
 ## Decisiones que siguen abiertas

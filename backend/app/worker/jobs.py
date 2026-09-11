@@ -280,8 +280,9 @@ def close_season(now_utc: datetime | None = None) -> int:
 def close_challenges(now_utc: datetime | None = None) -> int:
     """Cierra los retos cuyo plazo terminó y decide quién ganó.
 
-    Como el jurado y la temporada, no mira zonas horarias: el rango del reto son fechas
-    fijas desde que se aceptó, no días locales de nadie.
+    No barre zonas horarias como el cierre de día: pasa en UTC, y `cerrar_vencidos` deja
+    un día de margen para que el último día del reto haya terminado en todos los husos
+    —las fechas del reto son días locales de cada participante—.
     """
     hoy = (now_utc or datetime.now(UTC)).date()
     with Session(engine) as session:
