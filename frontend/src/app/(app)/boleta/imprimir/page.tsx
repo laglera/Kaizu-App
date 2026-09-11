@@ -6,6 +6,10 @@ import { getAnalitica, getBoleta, getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Boleta imprimible · Kaizu" };
 
+/** Cuánto entra en la tabla de semanas: 90 días con premium, los 30 libres sin él (ADR-029). */
+const DIAS_PREMIUM = 90;
+const DIAS_LIBRES = 30;
+
 /**
  * La boleta en formato papel, que es también el PDF.
  *
@@ -19,11 +23,10 @@ export const metadata: Metadata = { title: "Boleta imprimible · Kaizu" };
  * ya no vuelve.
  */
 export default async function BoletaImprimiblePage() {
-  const [usuario, boleta, analitica] = await Promise.all([
-    getUsuario(),
-    getBoleta(),
-    getAnalitica(90),
-  ]);
+  const [usuario, boleta] = await Promise.all([getUsuario(), getBoleta()]);
+  // La página es anterior a premium y pedía siempre 90 días. Desde la Fase 5 eso es un
+  // 403 para quien no paga, y la boleta entera acababa en la pantalla de error.
+  const analitica = await getAnalitica(usuario.premium ? DIAS_PREMIUM : DIAS_LIBRES);
 
   return (
     <div className="flex flex-col gap-6">
@@ -80,7 +83,7 @@ export default async function BoletaImprimiblePage() {
       </section>
 
       <section className="break-inside-avoid">
-        <h2>Los últimos 90 días, semana a semana</h2>
+        <h2>Los últimos {analitica.dias} días, semana a semana</h2>
         <table className="mt-3 w-full text-sm">
           <thead className="text-texto-suave text-left text-xs">
             <tr className="border-borde border-b">
