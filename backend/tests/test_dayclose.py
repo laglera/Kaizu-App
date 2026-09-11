@@ -258,9 +258,11 @@ class TestDiasAtrasados:
     def test_no_cierra_dias_anteriores_al_registro(self, session):
         """Sin este corte, quien se registra hoy amanecería mañana con daño por hábitos
         que no tenía."""
+        from app.core.time import local_game_date, local_today
+
         user = crear_usuario(session)
-        pendientes = dayclose_service.dias_pendientes(user, date.today())
-        assert all(d >= user.creado_en.date() for d in pendientes)
+        pendientes = dayclose_service.dias_pendientes(user, local_today(user.timezone))
+        assert all(d >= local_game_date(user.creado_en, user.timezone) for d in pendientes)
 
     def test_la_ventana_de_recuperacion_esta_acotada(self, session, user):
         user.fecha_ultimo_cierre = AYER - timedelta(days=400)
@@ -305,7 +307,37 @@ class TestZonasHorarias:
         from datetime import datetime
 
         antes_del_corte = datetime.fromisoformat("2026-05-11T23:05:00+00:00")  # 01:05 en Madrid
-        assert dayclose_service.dia_a_cerrar("Europe/Madrid", antes_del_corte) == date(2026, 5, 11)
+        # El último día terminado es el 10: el 11 sigue abierto hasta las 04:00. Este test
+        # afirmaba el 11, que es justo lo que su docstring dice que no debe pasar.
+        assert dayclose_service.dia_a_cerrar("Europe/Madrid", antes_del_corte) == date(2026, 5, 10)
+
+    def test_lo_registrado_a_la_una_y_media_cuenta_para_anoche(self, session, user):
+        """La otra mitad del corte: no basta con cerrar a las 04:00, el registro de las
+        01:30 tiene que caer en el día que se va a cerrar. Si no, el corte retrasa el daño
+        pero no da ninguna gracia."""
+        from freezegun import freeze_time
+
+        from app.models.enums import EvidenceType
+        from app.services import logs as logs_service
+
+        habito = crear_habito(
+            session,
+            user,
+            activo=True,
+            activo_desde=date(2026, 1, 1),
+            tipo_evidencia=EvidenceType.TEXTO,
+        )
+        # Madrid en mayo es UTC+2: las 01:30 del martes 12 son las 23:30 UTC del lunes.
+        with freeze_time("2026-05-11 23:30:00"):
+            log = logs_service.registrar(
+                session, user, habito, texto="Veinte páginas antes de dormir"
+            )
+
+        cierre = dayclose_service.cerrar_dia(session, user, AYER)
+
+        assert log.fecha_local == AYER
+        assert cierre.habitos_cumplidos == 1
+        assert cierre.delta_hp == game.HEAL_FULL_SUCCESS_DAY
 
 
 class TestAvisoDelCierre:

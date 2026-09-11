@@ -18,6 +18,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.core import crypto
+from app.core.time import local_today
 from app.integrations import strava
 from app.integrations.base import ActividadExterna, Credenciales, CredencialesRechazadasError
 from app.models.enums import (
@@ -78,10 +79,10 @@ def actividad(
     km: Decimal | None = Decimal(6),
     hace_dias: int = 0,
 ) -> ActividadExterna:
-    # A mediodía del día *local* del usuario, que es con el que compara el servicio. El
-    # mediodía del día UTC cae en "ayer" entre las 00:00 y las 02:00 de Madrid, y la suite
-    # fallaba o pasaba según la hora a la que se lanzara.
-    dia = datetime.now(ZONA_DEL_USUARIO).date() - timedelta(days=hace_dias)
+    # A mediodía del día *de juego* del usuario, que es con el que compara el servicio.
+    # Ni el día UTC ni el de calendario sirven: entre las 00:00 y las 04:00 de Madrid el
+    # día que sigue abierto es el anterior, y la suite fallaba o pasaba según la hora.
+    dia = local_today(ZONA_DEL_USUARIO.key) - timedelta(days=hace_dias)
     return ActividadExterna(
         externa_id=externa_id,
         nombre="Carrera de la mañana",
@@ -105,7 +106,7 @@ def habito_verificado(session, user, **kwargs):  # noqa: ANN001
         user,
         nombre="Salir a correr",
         activo=True,
-        activo_desde=datetime.now(UTC).date() - timedelta(days=10),
+        activo_desde=local_today(ZONA_DEL_USUARIO.key) - timedelta(days=10),
         metrica_nombre="Tiempo",
         metrica_unidad="minutos",
     )
@@ -232,7 +233,7 @@ class TestSincronizacion:
 
     def test_el_habito_sin_verificacion_no_se_toca(self, session, user, strava_falso):
         conectar(session, user)
-        crear_habito(session, user, activo=True, activo_desde=datetime.now(UTC).date())
+        crear_habito(session, user, activo=True, activo_desde=local_today(ZONA_DEL_USUARIO.key))
         strava_falso["actividades"] = [actividad()]
 
         assert integraciones_service.sincronizar(session, user) == []

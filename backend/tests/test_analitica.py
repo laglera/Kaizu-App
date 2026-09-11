@@ -9,8 +9,9 @@ decisiones que hacen que la pantalla no mienta:
   como incompleta en vez de aparecer como una caída.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
+from app.core.time import local_today
 from app.services import analitica as analitica_service
 from tests.factories import crear_habito, crear_log, hacer_premium
 
@@ -42,7 +43,7 @@ def cerrar_dia(session, user, dia, programados=2, cumplidos=2, xp_bonus=0, en_de
 class TestComparacion:
     def test_sin_periodo_anterior_no_hay_con_que_comparar(self, session, user):
         """Un 0% de partida convertiría el primer mes de todo el mundo en una caída."""
-        cerrar_dia(session, user, date.today() - timedelta(days=1))
+        cerrar_dia(session, user, local_today(user.timezone) - timedelta(days=1))
 
         datos = analitica_service.analitica(session, user, dias=30)
 
@@ -50,7 +51,7 @@ class TestComparacion:
         assert datos.delta_cumplimiento is None
 
     def test_con_periodo_anterior_se_compara(self, session, user):
-        hoy = date.today()
+        hoy = local_today(user.timezone)
         for n in range(1, 8):  # esta semana: todo cumplido
             cerrar_dia(session, user, hoy - timedelta(days=n), programados=2, cumplidos=2)
         for n in range(31, 38):  # el periodo anterior: la mitad
@@ -66,7 +67,13 @@ class TestComparacion:
 class TestDiasSinDatos:
     def test_los_dias_sin_cierre_no_cuentan_como_fallados(self, session, user):
         """Quien se registró hace tres días no puede ver una tendencia catastrófica."""
-        cerrar_dia(session, user, date.today() - timedelta(days=1), programados=3, cumplidos=3)
+        cerrar_dia(
+            session,
+            user,
+            local_today(user.timezone) - timedelta(days=1),
+            programados=3,
+            cumplidos=3,
+        )
 
         datos = analitica_service.analitica(session, user, dias=90)
 
@@ -74,7 +81,7 @@ class TestDiasSinDatos:
         assert datos.cumplimiento == 100
 
     def test_los_dias_de_descanso_no_penalizan(self, session, user):
-        hoy = date.today()
+        hoy = local_today(user.timezone)
         cerrar_dia(session, user, hoy - timedelta(days=1), programados=2, cumplidos=2)
         cerrar_dia(
             session, user, hoy - timedelta(days=2), programados=2, cumplidos=0, en_descanso=True
@@ -90,7 +97,7 @@ class TestSemanas:
     def test_se_agrupa_de_lunes_a_domingo(self, session, user):
         """Semanas de calendario: "la semana del 3 de marzo" se recuerda; "los días 15 al
         21 de la ventana" no."""
-        hoy = date.today()
+        hoy = local_today(user.timezone)
         for n in range(1, 22):
             cerrar_dia(session, user, hoy - timedelta(days=n))
 
@@ -99,7 +106,7 @@ class TestSemanas:
         assert all(semana.inicio.weekday() == 0 for semana in datos.semanas)
 
     def test_la_semana_en_curso_se_marca_incompleta(self, session, user):
-        hoy = date.today()
+        hoy = local_today(user.timezone)
         cerrar_dia(session, user, hoy - timedelta(days=1))
 
         datos = analitica_service.analitica(session, user, dias=30)
@@ -110,7 +117,7 @@ class TestSemanas:
 class TestDiaDeLaSemana:
     def test_encuentra_el_dia_que_se_cae(self, session, user):
         """El desglose por día existe para esto: enseñar el agujero para poder taparlo."""
-        hoy = date.today()
+        hoy = local_today(user.timezone)
         for n in range(1, 29):
             dia = hoy - timedelta(days=n)
             cumplidos = 0 if dia.weekday() == 6 else 2
@@ -125,7 +132,7 @@ class TestDiaDeLaSemana:
 
 class TestPorHabito:
     def test_un_habito_nuevo_no_tiene_con_que_compararse(self, session, user):
-        hoy = date.today()
+        hoy = local_today(user.timezone)
         habito = crear_habito(session, user, activo=True, activo_desde=hoy - timedelta(days=5))
         crear_log(session, user, habito, fecha_local=hoy - timedelta(days=1))
         cerrar_dia(session, user, hoy - timedelta(days=1), programados=1, cumplidos=1)
@@ -153,7 +160,7 @@ class TestEndpoint:
 
     def test_el_csv_semanal_se_descarga_con_bom(self, auth_client, session, user):
         """Sin BOM, Excel en Windows enseña "hábitos" como "hÃ¡bitos"."""
-        cerrar_dia(session, user, date.today() - timedelta(days=1))
+        cerrar_dia(session, user, local_today(user.timezone) - timedelta(days=1))
 
         respuesta = auth_client.get("/api/v1/export/semanas.csv")
 
