@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HabitoDelCompanero, InvitarCompanero, TerminarPareja } from "@/components/Companero";
+import { cuandoEmpieza } from "@/components/HoySinHabitos";
 import { Card, EmptyState } from "@/components/ui";
 import { getBuddy, getDiaDelCompanero } from "@/lib/dal";
 
@@ -83,10 +84,22 @@ export default async function CompaneroPage() {
       </Card>
 
       {dia.habitos.length === 0 ? (
-        <EmptyState
-          titulo="Hoy no le toca ningún hábito"
-          descripcion="Sus hábitos activos no están programados para hoy."
-        />
+        dia.habitos_activos === 0 ? (
+          <EmptyState
+            titulo="Todavía no ha elegido sus hábitos"
+            descripcion="En cuanto los elija, verás aquí su día."
+          />
+        ) : dia.empiezan_el ? (
+          <EmptyState
+            titulo={`Sus hábitos empiezan ${cuandoEmpieza(dia.fecha, dia.empiezan_el)}`}
+            descripcion="Un hábito cuenta desde el día siguiente a elegirlo. Hoy no se juega nada."
+          />
+        ) : (
+          <EmptyState
+            titulo="Hoy no le toca ningún hábito"
+            descripcion="Sus hábitos activos no están programados para hoy."
+          />
+        )
       ) : (
         <ul className="flex flex-col gap-3">
           {dia.habitos.map((habito) => (

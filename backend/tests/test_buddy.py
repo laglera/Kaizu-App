@@ -116,6 +116,31 @@ class TestVisibilidad:
         assert [h.id for h in habitos] == [habit.id]
         assert habit.id in logs
 
+    def test_dice_cuándo_empiezan_los_hábitos_de_quien_acaba_de_elegirlos(
+        self, session, user, otro
+    ):
+        """El día que empieza, su compañero no puede leer «hoy no le toca»."""
+        emparejar(session, user, otro)
+        hoy = local_today(otro.timezone)
+        manana = hoy + timedelta(days=1)
+        crear_habito(session, otro, activo=True, activo_desde=manana)
+        crear_habito(session, otro, activo=True, activo_desde=manana)
+
+        assert buddy_service.por_empezar(session, otro, hoy) == (2, manana)
+
+    def test_sin_hábitos_elegidos_no_hay_nada_por_empezar(self, session, user, otro):
+        emparejar(session, user, otro)
+        crear_habito(session, otro, activo=False)
+
+        assert buddy_service.por_empezar(session, otro, local_today(otro.timezone)) == (0, None)
+
+    def test_los_que_ya_cuentan_no_están_por_empezar(self, session, user, otro):
+        emparejar(session, user, otro)
+        hoy = local_today(otro.timezone)
+        crear_habito(session, otro, activo=True, activo_desde=hoy)
+
+        assert buddy_service.por_empezar(session, otro, hoy) == (1, None)
+
     def test_sin_pareja_no_hay_dia_que_ver(self, session, user):
         with pytest.raises(NotFoundError) as error:
             buddy_service.dia_del_companero(session, user)

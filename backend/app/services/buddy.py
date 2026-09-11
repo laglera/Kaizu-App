@@ -221,6 +221,20 @@ def quitar_aplauso(session: Session, user: User, log: HabitLog) -> int:
     return reacciones.quitar_aplauso(session, user, log)
 
 
+def por_empezar(session: Session, companero: User, dia: date) -> tuple[int, date | None]:
+    """Cuántos hábitos activos tiene y cuándo empieza a contar el primero que aún no cuenta.
+
+    Es lo que explica un día sin hábitos que ver: no es lo mismo no haber elegido ninguno
+    que haberlos elegido hoy —un hábito cuenta desde el día siguiente— o tener el día
+    libre. Sin distinguirlo, la pantalla dice «no le toca» de quien acaba de empezar.
+    """
+    from app.services import habits as habits_service
+
+    activos = [h for h in habits_service.listar(session, companero) if h.activo]
+    inicios = [h.activo_desde for h in activos if h.activo_desde and h.activo_desde > dia]
+    return len(activos), min(inicios, default=None)
+
+
 def dia_del_companero(session: Session, user: User, dia: date | None = None):
     """Los hábitos de hoy del compañero con su estado. La pantalla entera en una llamada."""
     from app.services import logs as logs_service

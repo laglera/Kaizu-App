@@ -300,6 +300,9 @@ export type DiaDelCompanero = {
   hp_actual: string;
   hp_max: number;
   habitos: HabitoDelDia[];
+  /** Para explicar un día vacío: sin hábitos elegidos, elegidos hoy o con el día libre. */
+  habitos_activos: number;
+  empiezan_el: string | null;
 };
 
 // --- Fase 3: clanes ---

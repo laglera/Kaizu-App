@@ -90,7 +90,10 @@ def terminar(session: SessionDep, user: CurrentUser) -> MessageResponse:
 def dia_del_companero(session: SessionDep, user: CurrentUser) -> DiaDelCompaneroOut:
     """El día del compañero: qué le tocaba, qué ha cumplido y su evidencia."""
     companero, dia, habitos, logs = buddy_service.dia_del_companero(session, user)
+    activos, empiezan_el = buddy_service.por_empezar(session, companero, dia)
     return DiaDelCompaneroOut(
+        habitos_activos=activos,
+        empiezan_el=empiezan_el,
         companero=users_service.a_publico(companero),
         fecha=dia,
         hp_actual=str(companero.hp_actual),
