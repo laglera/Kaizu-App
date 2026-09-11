@@ -182,6 +182,26 @@ describe("crear cuenta", () => {
     expect(store.cookies.get("kaizu_access")!.value).toEqual("access-abc");
   });
 
+  it("vuelve a la invitación que trajo a esta persona hasta aquí", async () => {
+    const { crearCuenta } = await import("@/lib/actions/auth");
+    contestaPorTurnos({ cuerpo: { id: 1 } }, { cuerpo: TOKENS });
+
+    await esperarRedireccion(
+      crearCuenta({}, formulario({ ...ALTA, volver_a: "/companero/invitacion/abc" })),
+      "/companero/invitacion/abc",
+    );
+  });
+
+  it("no sale de Kaizu tras el alta aunque `volver_a` apunte fuera", async () => {
+    const { crearCuenta } = await import("@/lib/actions/auth");
+    contestaPorTurnos({ cuerpo: { id: 1 } }, { cuerpo: TOKENS });
+
+    await esperarRedireccion(
+      crearCuenta({}, formulario({ ...ALTA, volver_a: "https://otra.web" })),
+      "/habitos/elegir",
+    );
+  });
+
   it("baja el usuario a minúsculas antes de mandarlo", async () => {
     const { crearCuenta } = await import("@/lib/actions/auth");
     contestaPorTurnos({ cuerpo: { id: 1 } }, { cuerpo: TOKENS });

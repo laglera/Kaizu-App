@@ -212,8 +212,10 @@ export async function crearCuenta(
   }
 
   // Directo a elegir hábitos: una cuenta sin hábitos no es nada, y mandar al usuario a
-  // un dashboard vacío es pedirle que adivine cuál es el siguiente paso.
-  redirect("/habitos/elegir");
+  // un dashboard vacío es pedirle que adivine cuál es el siguiente paso. Salvo que
+  // viniera de una invitación: es la razón por la que se ha registrado, y «Hoy» le
+  // pedirá los hábitos en cuanto la acepte.
+  redirect(destinoInterno(texto(datos, "volver_a"), "/habitos/elegir"));
 }
 
 export async function salir(): Promise<void> {

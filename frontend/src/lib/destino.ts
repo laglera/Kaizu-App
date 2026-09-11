@@ -24,3 +24,14 @@ export function destinoInterno(valor: string | null | undefined, porDefecto = "/
     return porDefecto;
   }
 }
+
+/**
+ * Un enlace entre las dos pantallas de acceso que no pierde el destino por el camino.
+ *
+ * Quien abre una invitación sin cuenta pasa por /entrar, pulsa «Crear una» y se registra:
+ * si el destino se queda en la primera pantalla, la invitación se pierde justo con la
+ * persona que más la necesitaba, la que aún no conocía Kaizu.
+ */
+export function conDestino(ruta: string, volverA: string | undefined) {
+  return volverA ? `${ruta}?volver_a=${encodeURIComponent(volverA)}` : ruta;
+}
