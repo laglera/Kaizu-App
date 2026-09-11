@@ -16,6 +16,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiError, PREFIJO, apiFetch } from "@/lib/api";
+import { destinoInterno } from "@/lib/destino";
 import {
   borrarRegistroGoogle,
   borrarSesion,
@@ -78,7 +79,7 @@ export async function entrar(
 
   // Fuera del try: `redirect` funciona lanzando una excepción de control que el
   // framework captura, y un `catch` genérico se la comería.
-  redirect(texto(datos, "volver_a") || "/dashboard");
+  redirect(destinoInterno(texto(datos, "volver_a")));
 }
 
 /**
@@ -105,7 +106,7 @@ export async function entrarComoDev(
     return { error: `${fallo.error} — ¿has ejecutado \`make dev-user\`?` };
   }
 
-  redirect(texto(datos, "volver_a") || "/dashboard");
+  redirect(destinoInterno(texto(datos, "volver_a")));
 }
 
 /**
