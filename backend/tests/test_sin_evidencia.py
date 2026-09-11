@@ -110,6 +110,53 @@ class TestLimite:
 
         assert otro.status_code == 201
 
+    def test_editar_un_activo_no_se_salta_el_límite(self, auth_client):
+        """Crear y activar lo comprobaban; editar no, y la lista entera podía quedarse
+        sin demostrar nada pasando los hábitos a «sin evidencia» uno a uno."""
+        auth_client.post(f"{API}/habits", json=SIN_EVIDENCIA)
+        con_foto = auth_client.post(
+            f"{API}/habits",
+            json={
+                "nombre": "Salir a correr",
+                "criterio_exito": "30 minutos corriendo",
+                "tipo_evidencia": "foto",
+            },
+        ).json()
+
+        editado = auth_client.patch(
+            f"{API}/habits/{con_foto['id']}", json={"tipo_evidencia": "checkbox"}
+        )
+
+        assert editado.status_code == 409
+        assert editado.json()["code"] == "limite_sin_evidencia"
+        assert auth_client.get(f"{API}/habits/resumen").json()["sin_evidencia"] == 1
+
+    def test_editar_el_que_ya_es_sin_evidencia_sigue_permitido(self, auth_client):
+        creado = auth_client.post(f"{API}/habits", json=SIN_EVIDENCIA).json()
+
+        editado = auth_client.patch(
+            f"{API}/habits/{creado['id']}",
+            json={"nombre": "Sin picar entre horas", "tipo_evidencia": "checkbox"},
+        )
+
+        assert editado.status_code == 200
+
+    def test_el_primero_sin_evidencia_se_puede_hacer_editando(self, auth_client):
+        con_foto = auth_client.post(
+            f"{API}/habits",
+            json={
+                "nombre": "Salir a correr",
+                "criterio_exito": "30 minutos corriendo",
+                "tipo_evidencia": "foto",
+            },
+        ).json()
+
+        editado = auth_client.patch(
+            f"{API}/habits/{con_foto['id']}", json={"tipo_evidencia": "checkbox"}
+        )
+
+        assert editado.status_code == 200
+
     def test_los_demas_habitos_no_se_ven_afectados(self, auth_client):
         auth_client.post(f"{API}/habits", json=SIN_EVIDENCIA)
 
