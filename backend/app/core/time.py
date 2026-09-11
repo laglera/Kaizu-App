@@ -8,6 +8,8 @@ fallos de un día de diferencia, así que la conversión vive solo aquí.
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
+from app.core.config import settings
+
 
 def is_valid_timezone(name: str) -> bool:
     return name in available_timezones()
@@ -27,8 +29,27 @@ def local_date(instant: datetime, timezone: str) -> date:
     return instant.astimezone(get_zone(timezone)).date()
 
 
+def local_game_date(instant: datetime, timezone: str) -> date:
+    """El día de juego de un instante: el día local, pero terminando a la hora de corte.
+
+    El día no acaba a medianoche sino cuando se cierra, a las 04:00 locales (DECISIONS.md
+    §3): quien registra su lectura a la 01:30 la vive como «anoche», y penalizarlo es la
+    clase de injusticia que produce reseñas de una estrella. Con el día cambiando a las
+    00:00, ese registro caía en el día siguiente y el de la noche se cerraba como fallado
+    dos horas y media después: el corte a las 04:00 retrasaba el cierre, pero no daba
+    ninguna gracia.
+
+    La resta se hace en hora de pared local, así que un cambio de hora no mueve el corte.
+    """
+    if instant.tzinfo is None:
+        instant = instant.replace(tzinfo=UTC)
+    local = instant.astimezone(get_zone(timezone))
+    return (local - timedelta(hours=settings.DAY_CLOSE_HOUR_LOCAL)).date()
+
+
 def local_today(timezone: str, now: datetime | None = None) -> date:
-    return local_date(now or datetime.now(UTC), timezone)
+    """El día de juego en curso: el que se registra, se enseña en «Hoy» y se cerrará."""
+    return local_game_date(now or datetime.now(UTC), timezone)
 
 
 def local_tomorrow(timezone: str, now: datetime | None = None) -> date:

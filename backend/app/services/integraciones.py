@@ -30,7 +30,7 @@ from sqlmodel import Session, col, select
 from app.core import crypto, scoring, security
 from app.core.config import settings
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
-from app.core.time import local_date, local_today
+from app.core.time import local_game_date, local_today
 from app.db.types import utcnow
 from app.integrations import strava
 from app.integrations.base import (
@@ -311,7 +311,7 @@ def _guardar_actividad(
         nombre=actividad.nombre,
         deporte=actividad.deporte,
         comienzo=actividad.comienzo,
-        fecha_local=local_date(actividad.comienzo, user.timezone),
+        fecha_local=local_game_date(actividad.comienzo, user.timezone),
         duracion_segundos=actividad.duracion_segundos,
         distancia_metros=actividad.distancia_metros,
     )

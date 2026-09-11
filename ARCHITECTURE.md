@@ -1551,6 +1551,30 @@ de lo que se decide hoy pueda cambiar el resultado de hoy.
 **Lo que cuesta.** Un día de espera entre aceptar y empezar, que la pantalla explica al
 aceptar. A cambio, los dos arrancan el mismo día, desde cero y con el día entero por delante.
 
+
+---
+
+## ADR-043 · El día de juego termina a la hora de corte, no a medianoche
+
+**Contexto.** DECISIONS.md §3 pone el corte a las 04:00 locales para que quien registra su
+lectura a la 01:30 no sea penalizado: lo vive como «anoche». El cierre se hacía a las 04:00,
+pero `local_today` cambiaba de día a las 00:00, y todo lo que decide «qué día es» —registrar,
+deshacer, «Hoy», el día de la pareja y del clan, la fecha de una actividad de Strava— lo usa.
+El registro de la 01:30 caía en el día siguiente y el de la noche se cerraba como fallado dos
+horas y media después. El corte retrasaba el daño, pero no daba ninguna gracia; comprobado
+con un test a las 01:30 de Madrid: 0 de 1 y −20 de vida por un hábito hecho.
+
+**Decisión.** El día de juego de un instante es su día local restando `DAY_CLOSE_HOUR_LOCAL`
+horas de reloj de pared (`local_game_date`), y `local_today` es el día de juego de ahora. El
+invariante sale por construcción: el día termina exactamente cuando se cierra, sea cual sea
+la hora de corte configurada. `local_date` sigue siendo el día de calendario, para lo que de
+verdad es de calendario.
+
+**Lo que se nota.** Entre las 00:00 y las 04:00, «Hoy» enseña todavía el día anterior, que es
+lo que dice el perfil («el corte es a las 4 de la madrugada»). Los tests que calculaban «hoy»
+con `date.today()` o con la fecha UTC fallaban en esa franja; usan ahora el día de juego, y la
+suite se ha pasado con el reloj congelado a varias horas de madrugada.
+
 ---
 
 ## Decisiones que siguen abiertas

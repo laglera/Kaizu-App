@@ -30,7 +30,7 @@ from sqlmodel import Session, col, select
 from app.analytics.client import capture
 from app.analytics.events import Event
 from app.core import game, scoring
-from app.core.time import local_date, local_today
+from app.core.time import local_game_date, local_today
 from app.db.types import utcnow
 from app.models.day_close import DayClose
 from app.models.enums import AccountStatus
@@ -57,7 +57,7 @@ def dias_pendientes(user: User, hasta: date) -> list[date]:
         primer_dia = user.fecha_ultimo_cierre + timedelta(days=1)
     else:
         # `creado_en` es UTC; el día que cuenta es el local de esa persona.
-        primer_dia = local_date(user.creado_en, user.timezone)
+        primer_dia = local_game_date(user.creado_en, user.timezone)
     if primer_dia > hasta:
         return []
 
