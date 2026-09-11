@@ -262,6 +262,47 @@ describe("los errores que devuelve el backend", () => {
     expect(error.message).toEqual("La contraseña es demasiado corta. No parece un correo");
   });
 
+  it("traducen los mensajes que redacta Pydantic, que llegan en inglés", async () => {
+    // Lo que contesta el backend a un nombre que solo tenía espacios: el formulario lo
+    // recorta, el campo llega vacío y Pydantic lo dice en su idioma, dos veces.
+    contesta(
+      {
+        detail: [
+          {
+            type: "string_too_short",
+            loc: ["body", "nombre"],
+            msg: "String should have at least 3 characters",
+            ctx: { min_length: 3 },
+          },
+          {
+            type: "string_too_short",
+            loc: ["body", "nombre"],
+            msg: "String should have at least 3 characters",
+            ctx: { min_length: 3 },
+          },
+          {
+            type: "string_too_long",
+            loc: ["body", "nota"],
+            msg: "String should have at most 280 characters",
+            ctx: { max_length: 280 },
+          },
+          { type: "missing", loc: ["body", "criterio_exito"], msg: "Field required" },
+          { type: "decimal_parsing", loc: ["body", "x"], msg: "Input should be a valid decimal" },
+        ],
+      },
+      { status: 422 },
+    );
+
+    const error = await elErrorDe(apiFetch("/x"));
+
+    expect(error.message).toEqual(
+      "El nombre necesita al menos 3 caracteres. " +
+        "La nota admite como mucho 280 caracteres. " +
+        "Falta el criterio de cuándo cuenta. " +
+        "Hay un dato que no es válido",
+    );
+  });
+
   it("caen en un mensaje genérico cuando el cuerpo no dice nada útil", async () => {
     for (const cuerpo of [null, {}, { detail: [] }, { detail: [{ sin_msg: 1 }] }, "texto suelto"]) {
       contesta(cuerpo, { status: 500 });
