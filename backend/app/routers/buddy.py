@@ -19,6 +19,7 @@ from app.schemas.social import (
     ReaccionOut,
 )
 from app.services import buddy as buddy_service
+from app.services import habits as habits_service
 from app.services import logs as logs_service
 from app.services import users as users_service
 
@@ -90,7 +91,7 @@ def terminar(session: SessionDep, user: CurrentUser) -> MessageResponse:
 def dia_del_companero(session: SessionDep, user: CurrentUser) -> DiaDelCompaneroOut:
     """El día del compañero: qué le tocaba, qué ha cumplido y su evidencia."""
     companero, dia, habitos, logs = buddy_service.dia_del_companero(session, user)
-    activos, empiezan_el = buddy_service.por_empezar(session, companero, dia)
+    activos, empiezan_el = habits_service.por_empezar(session, companero, dia)
     return DiaDelCompaneroOut(
         habitos_activos=activos,
         empiezan_el=empiezan_el,

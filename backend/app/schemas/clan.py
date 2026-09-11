@@ -86,6 +86,9 @@ class DiaDeMiembroOut(BaseModel):
     hp_actual: str
     hp_max: int
     habitos: list[HabitDelDia]
+    # Para explicar un día vacío: sin hábitos elegidos, elegidos hoy o con el día libre.
+    habitos_activos: int = 0
+    empiezan_el: date | None = None
 
 
 class DiaDelClanOut(BaseModel):

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HabitoDelCompanero, InvitarCompanero, TerminarPareja } from "@/components/Companero";
-import { cuandoEmpieza } from "@/components/HoySinHabitos";
 import { Card, EmptyState } from "@/components/ui";
 import { getBuddy, getDiaDelCompanero } from "@/lib/dal";
+import { cuandoEmpieza } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Compañero · Kaizu" };
 

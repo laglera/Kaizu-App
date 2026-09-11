@@ -1,4 +1,5 @@
 import { ButtonLink, EmptyState } from "@/components/ui";
+import { cuandoEmpieza } from "@/lib/fechas";
 import type { Habit } from "@/lib/types";
 
 /**
@@ -59,23 +60,4 @@ export function primeroPorEmpezar(hoy: string, habitos: Habit[]): string | null 
     .map((h) => h.activo_desde as string)
     .sort();
   return fechas[0] ?? null;
-}
-
-/** «mañana» o «el 14 de septiembre», para completar «empieza a contar…». */
-export function cuandoEmpieza(hoy: string, fecha: string): string {
-  return fecha === diaSiguiente(hoy) ? "mañana" : `el ${fechaLarga(fecha)}`;
-}
-
-function diaSiguiente(fecha: string): string {
-  const dia = new Date(`${fecha}T00:00:00Z`);
-  dia.setUTCDate(dia.getUTCDate() + 1);
-  return dia.toISOString().slice(0, 10);
-}
-
-function fechaLarga(fecha: string): string {
-  return new Date(`${fecha}T00:00:00Z`).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
 }

@@ -8,7 +8,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { cuandoEmpieza, HoySinHabitos } from "@/components/HoySinHabitos";
+import { HoySinHabitos } from "@/components/HoySinHabitos";
+import { cuandoEmpieza } from "@/lib/fechas";
 import type { Habit } from "@/lib/types";
 
 function habito(parcial: Partial<Habit>): Habit {

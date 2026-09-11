@@ -13,6 +13,7 @@ from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.core.time import local_today
 from app.models.enums import BuddyStatus
 from app.services import buddy as buddy_service
+from app.services import habits as habits_service
 from tests.factories import crear_habito, crear_log, crear_usuario, emparejar
 
 
@@ -126,20 +127,20 @@ class TestVisibilidad:
         crear_habito(session, otro, activo=True, activo_desde=manana)
         crear_habito(session, otro, activo=True, activo_desde=manana)
 
-        assert buddy_service.por_empezar(session, otro, hoy) == (2, manana)
+        assert habits_service.por_empezar(session, otro, hoy) == (2, manana)
 
     def test_sin_hábitos_elegidos_no_hay_nada_por_empezar(self, session, user, otro):
         emparejar(session, user, otro)
         crear_habito(session, otro, activo=False)
 
-        assert buddy_service.por_empezar(session, otro, local_today(otro.timezone)) == (0, None)
+        assert habits_service.por_empezar(session, otro, local_today(otro.timezone)) == (0, None)
 
     def test_los_que_ya_cuentan_no_están_por_empezar(self, session, user, otro):
         emparejar(session, user, otro)
         hoy = local_today(otro.timezone)
         crear_habito(session, otro, activo=True, activo_desde=hoy)
 
-        assert buddy_service.por_empezar(session, otro, hoy) == (1, None)
+        assert habits_service.por_empezar(session, otro, hoy) == (1, None)
 
     def test_sin_pareja_no_hay_dia_que_ver(self, session, user):
         with pytest.raises(NotFoundError) as error:

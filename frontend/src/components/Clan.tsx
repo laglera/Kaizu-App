@@ -14,6 +14,7 @@ import {
   salirDelClan,
   type EstadoClanAccion,
 } from "@/lib/actions/clan";
+import { cuandoEmpieza } from "@/lib/fechas";
 import type { Clan, DiaDeMiembro, HabitoDelDia, MiembroClan } from "@/lib/types";
 
 /** Enlace de invitación: se muestra una vez y se copia. */
@@ -295,7 +296,7 @@ export function DiaDeMiembroDelClan({ miembro, soyYo }: { miembro: DiaDeMiembro;
       </div>
 
       {miembro.habitos.length === 0 ? (
-        <p className="text-texto-suave mt-4 text-sm">Hoy no le toca ningún hábito.</p>
+        <p className="text-texto-suave mt-4 text-sm">{diaVacio(miembro, soyYo)}</p>
       ) : (
         <ul className="mt-4 flex flex-col gap-3">
           {miembro.habitos.map((habito) => (
@@ -394,4 +395,20 @@ function EvidenciaDelClan({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
       className="border-borde rounded-caja mt-3 max-h-56 w-full border object-contain"
     />
   );
+}
+
+/**
+ * Por qué no hay nada que ver en el día de alguien. No es lo mismo no haber elegido
+ * hábitos que haberlos elegido hoy —cuentan desde mañana— o tener el día libre, y el
+ * primer día de quien acaba de entrar en el clan es justo cuando más se mira.
+ */
+function diaVacio(miembro: DiaDeMiembro, soyYo: boolean): string {
+  if (miembro.habitos_activos === 0) {
+    return soyYo ? "Todavía no has elegido tus hábitos." : "Todavía no ha elegido sus hábitos.";
+  }
+  if (miembro.empiezan_el) {
+    const cuando = cuandoEmpieza(miembro.fecha, miembro.empiezan_el);
+    return soyYo ? `Tus hábitos empiezan ${cuando}.` : `Sus hábitos empiezan ${cuando}.`;
+  }
+  return soyYo ? "Hoy no te toca ningún hábito." : "Hoy no le toca ningún hábito.";
 }

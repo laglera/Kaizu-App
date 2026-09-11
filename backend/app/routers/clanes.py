@@ -24,6 +24,7 @@ from app.schemas.clan import (
 from app.schemas.log import HabitDelDia, HabitLogOut
 from app.schemas.social import ReaccionOut
 from app.services import clanes as clanes_service
+from app.services import habits as habits_service
 from app.services import logs as logs_service
 from app.services import premium as premium_service
 from app.services import reacciones as reacciones_service
@@ -130,6 +131,9 @@ def dia_del_clan(session: SessionDep, user: CurrentUser) -> DiaDelClanOut:
     """El día de cada miembro: qué le tocaba, qué ha cumplido y su evidencia."""
     clan, filas = clanes_service.dia_del_clan(session, user)
     mecenas = premium_service.premium_ids(session, [miembro.id for miembro, *_ in filas])
+    por_empezar = {
+        miembro.id: habits_service.por_empezar(session, miembro, dia) for miembro, dia, *_ in filas
+    }
     return DiaDelClanOut(
         clan_id=clan.id,
         nombre=clan.nombre,
@@ -141,6 +145,8 @@ def dia_del_clan(session: SessionDep, user: CurrentUser) -> DiaDelClanOut:
                 racha_actual=miembro.racha_actual,
                 hp_actual=str(miembro.hp_actual),
                 hp_max=miembro.hp_max,
+                habitos_activos=por_empezar[miembro.id][0],
+                empiezan_el=por_empezar[miembro.id][1],
                 habitos=[
                     HabitDelDia(
                         habit_id=h.id,

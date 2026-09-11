@@ -241,6 +241,29 @@ class TestApi:
         assert respuesta.status_code == 404
         assert respuesta.json()["code"] == "sin_clan"
 
+    def test_el_dia_del_clan_dice_cuándo_empieza_quien_acaba_de_elegir(
+        self, session, auth_client, user
+    ):
+        """El primer día, el clan no puede leer «hoy no le toca» de quien acaba de entrar."""
+        from datetime import timedelta
+
+        from app.core.time import local_today
+
+        clan = crear_clan(session, user)
+        nuevo = crear_usuario(session)
+        meter_en_clan(session, clan, nuevo)
+        manana = local_today(nuevo.timezone) + timedelta(days=1)
+        crear_habito(session, nuevo, activo=True, activo_desde=manana)
+
+        miembros = auth_client.get("/api/v1/clanes/dia").json()["miembros"]
+
+        suyo = next(m for m in miembros if m["usuario"]["id"] == nuevo.id)
+        assert suyo["habitos"] == []
+        assert suyo["habitos_activos"] == 1
+        assert suyo["empiezan_el"] == manana.isoformat()
+        mio = next(m for m in miembros if m["usuario"]["id"] == user.id)
+        assert (mio["habitos_activos"], mio["empiezan_el"]) == (0, None)
+
     def test_aplaudir_evidencia_de_fuera_del_clan_es_un_404(self, session, auth_client, user):
         """404 y no 403: un 403 confirmaría que el registro existe."""
         extrano = crear_usuario(session)
