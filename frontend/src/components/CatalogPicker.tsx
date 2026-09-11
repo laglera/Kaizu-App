@@ -34,7 +34,11 @@ export function CatalogPicker({
     categoria === "todas" ? plantillas : plantillas.filter((p) => p.categoria === categoria);
 
   const elegidas = new Set([...yaElegidas, ...anadidas]);
-  const hueco = resumen.maximo - resumen.activos - anadidas.length;
+  // La acción hace `refresh()`, así que la página vuelve a llegar con el resumen ya al día:
+  // lo añadido aquí que ya viene en `yaElegidas` está contado en `resumen.activos`, y
+  // restarlo otra vez cerraba el catálogo con dos huecos libres.
+  const sinReflejar = anadidas.filter((id) => !yaElegidas.includes(id)).length;
+  const hueco = resumen.maximo - resumen.activos - sinReflejar;
 
   function anadir(plantilla: HabitTemplate) {
     setError(null);
