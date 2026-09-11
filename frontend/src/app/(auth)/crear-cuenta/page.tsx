@@ -5,7 +5,9 @@ import { publicApi } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Crear cuenta · Kaizu" };
 
-export default async function CrearCuentaPage() {
+export default async function CrearCuentaPage({ searchParams }: PageProps<"/crear-cuenta">) {
+  const params = await searchParams;
+  const volverA = typeof params.volver_a === "string" ? params.volver_a : undefined;
   // La política de contraseña y la edad mínima las decide el backend: el formulario las
   // pregunta en lugar de repetirlas, para que no acaben diciendo cosas distintas.
   const [politica, metodos] = await Promise.all([
@@ -20,6 +22,7 @@ export default async function CrearCuentaPage() {
       minLength={politica.min_length}
       edadMinima={politica.min_signup_age}
       google={metodos.google}
+      volverA={volverA}
     />
   );
 }

@@ -7,14 +7,18 @@ import { BotonGoogle } from "@/components/forms/BotonGoogle";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Alert, Card, Field, Input } from "@/components/ui";
 import { crearCuenta, type EstadoFormulario } from "@/lib/actions/auth";
+import { conDestino } from "@/lib/destino";
 
 export function SignupForm({
   minLength,
   edadMinima,
   google = false,
+  volverA,
 }: {
   minLength: number;
   edadMinima: number;
+  /** A dónde ir después del alta: la invitación que trajo aquí a esta persona. */
+  volverA?: string;
   /** Pinta el alta con Google. Falso si este servidor no tiene credenciales. */
   google?: boolean;
 }) {
@@ -47,6 +51,7 @@ export function SignupForm({
 
       <form action={enviar} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
+        <input type="hidden" name="volver_a" value={volverA ?? ""} />
 
         <Field label="Correo" id="email">
           <Input id="email" name="email" type="email" autoComplete="email" required />
@@ -123,7 +128,10 @@ export function SignupForm({
 
       <p className="text-texto-suave mt-5 text-sm">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/entrar" className="text-marca underline underline-offset-4">
+        <Link
+          href={conDestino("/entrar", volverA)}
+          className="text-marca underline underline-offset-4"
+        >
           Entrar
         </Link>
       </p>

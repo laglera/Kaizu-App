@@ -7,6 +7,7 @@ import { BotonGoogle } from "@/components/forms/BotonGoogle";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Alert, Card, Field, Input } from "@/components/ui";
 import { entrar, entrarComoDev, type EstadoFormulario } from "@/lib/actions/auth";
+import { conDestino } from "@/lib/destino";
 
 export function LoginForm({
   volverA,
@@ -91,7 +92,10 @@ export function LoginForm({
         </Link>
         <span>
           ¿Aún no tienes cuenta?{" "}
-          <Link href="/crear-cuenta" className="text-marca underline underline-offset-4">
+          <Link
+            href={conDestino("/crear-cuenta", volverA)}
+            className="text-marca underline underline-offset-4"
+          >
             Crear una
           </Link>
         </span>

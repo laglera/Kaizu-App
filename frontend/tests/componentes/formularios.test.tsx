@@ -63,6 +63,16 @@ describe("el formulario de entrar", () => {
     await waitFor(() => expect(enviado(acciones.entrar)).toMatchObject({ volver_a: "/clan" }));
   });
 
+  it("no pierde el destino si la persona aún no tiene cuenta y va a crearla", () => {
+    // El camino de quien abre una invitación sin cuenta: /entrar → «Crear una».
+    render(<LoginForm volverA="/companero/invitacion/abc" />);
+
+    expect(screen.getByRole("link", { name: "Crear una" })).toHaveAttribute(
+      "href",
+      "/crear-cuenta?volver_a=%2Fcompanero%2Finvitacion%2Fabc",
+    );
+  });
+
   it("esconde la contraseña y deja que el gestor rellene la que toca", () => {
     render(<LoginForm />);
 
