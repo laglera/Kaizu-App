@@ -29,7 +29,7 @@ from app.analytics.events import Event
 from app.core import game
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.security import generate_opaque_token, hash_token
-from app.core.time import local_today
+from app.core.time import local_tomorrow
 from app.db.types import utcnow
 from app.models.challenge import Challenge
 from app.models.enums import ChallengeStatus, EvidenceType, LogStatus
@@ -176,7 +176,11 @@ def aceptar(session: Session, user: User, codigo: str, habito: Habit) -> Challen
     # El plazo se cuenta en el día local de quien acepta. Alguien tiene que poner el
     # calendario, y hacerlo con el del retador dejaría al otro empezando "ayer" si vive
     # unas horas por detrás.
-    inicio = local_today(user.timezone)
+    #
+    # Y empieza mañana, no hoy (ADR-042): hoy el retador puede tener ya registrado su
+    # hábito de antes de que existiera el reto, quien acepta a las once de la noche tiene
+    # un primer día perdido, y un hábito elegido hoy no cuenta hasta mañana.
+    inicio = local_tomorrow(user.timezone)
     reto.retado_id = user.id
     reto.habito_retado_id = habito.id
     reto.estado = ChallengeStatus.ACTIVO

@@ -35,7 +35,7 @@ function Enlace({ enlace }: { enlace: string }) {
           {copiado ? "Copiado" : "Copiar enlace"}
         </Button>
         <p className="text-texto-suave text-xs">
-          El reto empieza cuando la otra persona lo acepta, no ahora.
+          El reto empieza el día siguiente a que la otra persona lo acepte.
         </p>
       </div>
     </div>

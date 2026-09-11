@@ -75,12 +75,25 @@ class TestCrear:
 
 
 class TestAceptar:
-    def test_al_aceptar_arranca_el_plazo(self, session, user, rival, habito_mio, habito_rival):
+    def test_el_plazo_arranca_el_día_siguiente_a_aceptar(
+        self, session, user, rival, habito_mio, habito_rival
+    ):
         reto = _reto_en_marcha(session, user, rival, habito_mio, habito_rival, dias=7)
 
         assert reto.estado is ChallengeStatus.ACTIVO
-        assert reto.inicio == local_today(rival.timezone)
+        assert reto.inicio == local_today(rival.timezone) + timedelta(days=1)
         assert (reto.fin - reto.inicio).days == 6  # siete días contando el primero
+
+    def test_lo_registrado_antes_de_aceptar_no_cuenta(
+        self, session, user, rival, habito_mio, habito_rival
+    ):
+        """El retador corrió esta mañana y el reto llega por la tarde: esa carrera no es
+        parte del reto, y con el plazo empezando hoy le daba un día de ventaja."""
+        crear_log(session, user, habito_mio, fecha_local=local_today(user.timezone))
+
+        reto = _reto_en_marcha(session, user, rival, habito_mio, habito_rival, dias=7)
+
+        assert retos_service.dias_cumplidos(session, reto, user.id) == 0
 
     def test_cada_uno_entra_con_su_habito(self, session, user, rival, habito_mio, habito_rival):
         """Compartir un hábito obligaría a decidir cuál de los dos manda, y el criterio de

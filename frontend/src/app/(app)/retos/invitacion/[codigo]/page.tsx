@@ -48,7 +48,7 @@ export default async function InvitacionRetoPage({
       <Card className="flex flex-col gap-4">
         <p className="text-sm">
           {nombre} competirá con «{reto.habito_del_retador}». Tú eliges el tuyo: gana quien más días
-          cumpla. El plazo empieza en cuanto aceptes.
+          cumpla. El plazo empieza mañana, para que los dos arranquéis el mismo día y desde cero.
         </p>
         <AceptarReto codigo={codigo} habitos={habitos} />
       </Card>
