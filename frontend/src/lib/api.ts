@@ -152,12 +152,76 @@ function mensajeDeError(datos: unknown): string {
   const detail = (datos as { detail?: unknown }).detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
-    const mensajes = detail
-      .map((e) => (typeof e?.msg === "string" ? e.msg.replace(/^Value error, /, "") : null))
-      .filter(Boolean);
+    // Sin repetir: el mismo campo puede fallar en dos esquemas y leerse dos veces.
+    const mensajes = [...new Set(detail.map(errorDeValidacion).filter(Boolean))];
     if (mensajes.length > 0) return mensajes.join(". ");
   }
   return "Ha ocurrido un error inesperado";
+}
+
+/**
+ * Cómo se llama cada campo en una frase. Los que no estén aquí se nombran en genérico:
+ * la lista es de lo que una persona escribe a mano, que es lo que puede salir mal.
+ */
+const CAMPOS: Record<string, string> = {
+  nombre: "el nombre",
+  criterio_exito: "el criterio de cuándo cuenta",
+  descripcion: "la descripción",
+  titulo: "el título",
+  texto: "el texto",
+  nota: "la nota",
+  motivo: "el motivo",
+  comentario: "el comentario",
+  bio: "«Sobre ti»",
+  display_name: "el nombre visible",
+  username: "el usuario",
+  email: "el correo",
+  password: "la contraseña",
+  metrica_nombre: "el nombre de la métrica",
+  metrica_unidad: "la unidad",
+  meta_metrica: "el objetivo",
+};
+
+/**
+ * Un error de validación de Pydantic, en español.
+ *
+ * Los validadores propios del backend ya escriben su mensaje en español y llegan como
+ * `value_error`. Los de tipo y longitud los redacta Pydantic, en inglés —«String should
+ * have at least 3 characters»—, y son justo los que se disparan con un nombre que solo
+ * tenía espacios. Esos se reescriben aquí con el nombre del campo.
+ */
+function errorDeValidacion(error: unknown): string | null {
+  if (!error || typeof error !== "object") return null;
+  const { type, msg, loc, ctx } = error as {
+    type?: string;
+    msg?: unknown;
+    loc?: unknown[];
+    ctx?: { min_length?: number; max_length?: number };
+  };
+  if (typeof msg !== "string") return null;
+
+  const clave = Array.isArray(loc) ? String(loc.at(-1)) : "";
+  const campo = CAMPOS[clave];
+  const Campo = campo ? campo[0].toUpperCase() + campo.slice(1) : "Un campo";
+
+  switch (type) {
+    case undefined:
+    case "value_error":
+    case "assertion_error":
+      return msg.replace(/^(Value|Assertion) error, /, "");
+    case "missing":
+      return campo ? `Falta ${campo}` : "Falta un dato obligatorio";
+    case "string_too_short":
+      return ctx?.min_length && ctx.min_length > 1
+        ? `${Campo} necesita al menos ${ctx.min_length} caracteres`
+        : campo
+          ? `Falta ${campo}`
+          : "Falta un dato obligatorio";
+    case "string_too_long":
+      return `${Campo} admite como mucho ${ctx?.max_length ?? "unos pocos"} caracteres`;
+    default:
+      return campo ? `Revisa ${campo}: el valor no es válido` : "Hay un dato que no es válido";
+  }
 }
 
 /**
