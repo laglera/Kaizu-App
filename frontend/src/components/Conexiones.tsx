@@ -9,6 +9,7 @@ import {
   urlDeAutorizacion,
 } from "@/lib/actions/integraciones";
 import { DEPORTES, type Integraciones } from "@/lib/types";
+import { fechaDia } from "@/lib/fechas";
 
 /**
  * La pantalla de conexiones.
@@ -143,7 +144,7 @@ export function Conexiones({ datos }: { datos: Integraciones }) {
 }
 
 function formatearFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  return fechaDia(iso);
 }
 
 function formatearInstante(iso: string): string {

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { CancelarDescanso, ComprarArticulo, PedirDescanso } from "@/components/Cuenta";
 import { Alert, Card, EmptyState } from "@/components/ui";
 import { getDescanso, getTienda, getUsuario } from "@/lib/dal";
+import { fechaDia } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Tienda y descanso · Kaizu" };
 
@@ -107,7 +108,7 @@ export default async function TiendaPage() {
 }
 
 function formatear(iso: string) {
-  return new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+  return fechaDia(iso);
 }
 
 /** Un descanso que ya empezó no se cancela: esos días están gastados. */

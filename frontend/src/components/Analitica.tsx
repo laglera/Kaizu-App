@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Card } from "@/components/ui";
+import { fechaDia } from "@/lib/fechas";
 import type { Analitica, DiaCalendario, DiaSemana, Semana, TendenciaHabito } from "@/lib/types";
 
 /**
@@ -555,7 +556,7 @@ function TablaHabitos({ habitos }: { habitos: TendenciaHabito[] }) {
 }
 
 function formatearFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  return fechaDia(iso, { day: "numeric", month: "short" });
 }
 
 /** "sábado" -> "sábados"; "lunes" se queda como está. */

@@ -9,6 +9,7 @@ import {
   desactivarHabito,
   desarchivarHabito,
 } from "@/lib/actions/habits";
+import { fechaDia } from "@/lib/fechas";
 import { DIAS, DIFICULTADES, EVIDENCIAS, type Habit } from "@/lib/types";
 
 /**
@@ -121,10 +122,10 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
           />
         ) : null}
         {habit.activo && habit.activo_desde ? (
-          <Dato etiqueta="Cuenta desde" valor={formatearFecha(habit.activo_desde)} />
+          <Dato etiqueta="Cuenta desde" valor={fechaDia(habit.activo_desde)} />
         ) : null}
         {!habit.activo && habit.inactivo_desde ? (
-          <Dato etiqueta="Deja de contar" valor={formatearFecha(habit.inactivo_desde)} />
+          <Dato etiqueta="Deja de contar" valor={fechaDia(habit.inactivo_desde)} />
         ) : null}
       </dl>
 

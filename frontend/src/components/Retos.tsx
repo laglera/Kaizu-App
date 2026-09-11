@@ -12,6 +12,7 @@ import {
   type EstadoReto,
 } from "@/lib/actions/retos";
 import type { Habit, Reto } from "@/lib/types";
+import { fechaDia } from "@/lib/fechas";
 
 function Enlace({ enlace }: { enlace: string }) {
   const [copiado, setCopiado] = useState(false);
@@ -147,8 +148,7 @@ export function Marcador({ reto }: { reto: Reto }) {
 
       {reto.inicio && reto.fin ? (
         <p className="text-texto-suave text-xs">
-          Del {new Date(reto.inicio).toLocaleDateString("es-ES")} al{" "}
-          {new Date(reto.fin).toLocaleDateString("es-ES")}
+          Del {fechaDia(reto.inicio)} al {fechaDia(reto.fin)}
         </p>
       ) : null}
 

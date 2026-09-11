@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Analitica } from "@/components/Analitica";
 import { getAnalitica, getUsuario } from "@/lib/dal";
+import { fechaDia } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Analítica · Kaizu" };
 
@@ -59,9 +60,8 @@ export default async function AnaliticaPage({ searchParams }: PageProps<"/analit
  * septiembre" es igual de cierto y no se entiende.
  */
 function formatear(iso: string, hasta: string): string {
-  const fecha = new Date(iso);
-  const cruzaAnio = fecha.getUTCFullYear() !== new Date(hasta).getUTCFullYear();
-  return fecha.toLocaleDateString("es-ES", {
+  const cruzaAnio = iso.slice(0, 4) !== hasta.slice(0, 4);
+  return fechaDia(iso, {
     day: "numeric",
     month: "long",
     ...(cruzaAnio ? { year: "numeric" as const } : {}),

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { HabitoDelCompanero, InvitarCompanero, TerminarPareja } from "@/components/Companero";
 import { Card, EmptyState } from "@/components/ui";
 import { getBuddy, getDiaDelCompanero } from "@/lib/dal";
-import { cuandoEmpieza } from "@/lib/fechas";
+import { cuandoEmpieza, fechaDia } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Compañero · Kaizu" };
 
@@ -44,7 +44,7 @@ export default async function CompaneroPage() {
         <h1>El día de {nombre}</h1>
         <p className="text-texto-suave mt-1 max-w-prose text-sm">
           {/* Su día, no el nuestro: si vive en otro huso, su "hoy" empieza a otra hora. */}
-          {new Date(dia.fecha).toLocaleDateString("es-ES", {
+          {fechaDia(dia.fecha, {
             weekday: "long",
             day: "numeric",
             month: "long",
