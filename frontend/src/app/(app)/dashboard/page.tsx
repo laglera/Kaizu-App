@@ -2,25 +2,30 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HabitoHoy } from "@/components/HabitoHoy";
+import { cuandoEmpieza, HoySinHabitos, primeroPorEmpezar } from "@/components/HoySinHabitos";
 import { Hud } from "@/components/Hud";
-import { Alert, ButtonLink, Card, EmptyState } from "@/components/ui";
+import { Alert, Card } from "@/components/ui";
 import { publicApi } from "@/lib/api";
-import { getDia, getProgreso, getResumenHabitos, getUsuario } from "@/lib/dal";
+import { getDia, getHabitos, getProgreso, getResumenHabitos, getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Hoy · Kaizu" };
 
 export default async function DashboardPage() {
-  const [usuario, dia, progreso, resumen, reglas] = await Promise.all([
+  const [usuario, dia, progreso, resumen, misHabitos, reglas] = await Promise.all([
     getUsuario(),
     getDia(),
     getProgreso(),
     getResumenHabitos(),
+    getHabitos(),
     publicApi.gameRules().catch(() => null),
   ]);
 
   const { resumen: hoy, habitos } = dia;
   const pendientes = habitos.filter((h) => h.log === null);
   const hechos = habitos.filter((h) => h.log !== null);
+  const porEmpezar = misHabitos.filter(
+    (h) => h.activo && h.activo_desde !== null && h.activo_desde > hoy.fecha,
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -64,33 +69,37 @@ export default async function DashboardPage() {
       <ResumenDelDia hoy={hoy} />
 
       <section>
-        <h2>{pendientes.length > 0 ? "Te queda por hacer" : "Todo hecho"}</h2>
+        <h2>
+          {habitos.length === 0
+            ? "Hoy"
+            : pendientes.length > 0
+              ? "Te queda por hacer"
+              : "Todo hecho"}
+        </h2>
 
         {habitos.length === 0 ? (
           <div className="mt-4">
-            <EmptyState
-              titulo="Hoy no toca ningún hábito"
-              descripcion={
-                resumen.activos === 0
-                  ? "Elige entre 3 y 5 hábitos para empezar. Pueden ser del catálogo o tuyos."
-                  : "Ninguno de tus hábitos activos está programado para hoy. Descansa."
-              }
-            >
-              {resumen.activos === 0 ? (
-                <ButtonLink href="/habitos/elegir">Elegir hábitos</ButtonLink>
-              ) : null}
-            </EmptyState>
+            <HoySinHabitos hoy={hoy.fecha} habitos={misHabitos} />
           </div>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {pendientes.map((habito) => (
-              <HabitoHoy
-                key={habito.habit_id}
-                habito={habito}
-                puedeSubirEvidencia={usuario.consent_evidencia}
-              />
-            ))}
-          </ul>
+          <>
+            <ul className="mt-4 flex flex-col gap-3">
+              {pendientes.map((habito) => (
+                <HabitoHoy
+                  key={habito.habit_id}
+                  habito={habito}
+                  puedeSubirEvidencia={usuario.consent_evidencia}
+                />
+              ))}
+            </ul>
+            {porEmpezar.length > 0 ? (
+              <p className="text-texto-suave mt-3 text-sm">
+                {porEmpezar.map((h) => h.nombre).join(", ")}{" "}
+                {porEmpezar.length === 1 ? "empieza" : "empiezan"} a contar{" "}
+                {cuandoEmpieza(hoy.fecha, primeroPorEmpezar(hoy.fecha, porEmpezar)!)}.
+              </p>
+            ) : null}
+          </>
         )}
       </section>
 
