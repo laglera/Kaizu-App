@@ -32,11 +32,15 @@ import { API_URL } from "./entorno";
  * `https:`, que para imágenes es un riesgo pequeño —lo que se filtra es que se ha pedido
  * una URL— y evita que la evidencia deje de verse en un despliegue por olvidar una
  * variable. Con ella declarada, la política se cierra a ese origen y a ninguno más.
+ *
+ * En desarrollo, sin declarar, se añade `http://localhost:*`: el almacenamiento de
+ * `make up` es un MinIO en `http://localhost:9000`, y con solo `https:` la foto recién
+ * subida no se veía nunca en local.
  */
 const MEDIA_ORIGIN = process.env.NEXT_PUBLIC_MEDIA_ORIGIN ?? "";
 
 export function politica(nonce: string, desarrollo: boolean): string {
-  const media = MEDIA_ORIGIN || "https:";
+  const media = MEDIA_ORIGIN || (desarrollo ? "https: http://localhost:*" : "https:");
 
   const directivas = [
     // Todo lo que no tenga regla propia: solo de aquí.
