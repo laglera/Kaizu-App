@@ -289,3 +289,34 @@ class TestDiaEnCurso:
 
         nombres = [h.nombre for h in logs_service.habitos_del_dia(session, user)]
         assert nombres == ["Hoy sí"]
+
+
+class TestDiaYaCerrado:
+    """Un día cerrado no se reabre, ni cambiando de zona horaria."""
+
+    def test_volver_a_un_día_cerrado_cambiando_de_zona_no_deja_registrarlo(
+        self, session, user, habito, foto
+    ):
+        # Madrid, las 05:00 del día siguiente: el día ya se ha cerrado y ha restado vida.
+        # En Los Ángeles aún son las 20:00 de ese mismo día, y cambiar la zona en el
+        # perfil lo convierte otra vez en «hoy».
+        from app.services import dayclose as dayclose_service
+
+        dia = local_today(user.timezone)
+        dayclose_service.cerrar_dia(session, user, dia)
+        assert user.fecha_ultimo_cierre == dia
+
+        with pytest.raises(ConflictError) as error:
+            _subir(session, user, habito, foto)
+        assert error.value.code == "dia_cerrado"
+        assert user.xp_total == 0
+
+    def test_tampoco_se_deshace_lo_que_el_cierre_ya_contó(self, session, user, habito, foto):
+        from app.services import dayclose as dayclose_service
+
+        log = _subir(session, user, habito, foto)
+        dayclose_service.cerrar_dia(session, user, log.fecha_local)
+
+        with pytest.raises(ConflictError) as error:
+            logs_service.borrar(session, user, log)
+        assert error.value.code == "dia_cerrado"
