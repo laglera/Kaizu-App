@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CompartirBoleta } from "@/components/CompartirBoleta";
 import { Card, EmptyState } from "@/components/ui";
 import { getBoleta, getBoletaCompartida } from "@/lib/dal";
+import { fechaDia } from "@/lib/fechas";
 import type { Boleta, PuntoDiario } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Boleta · Kaizu" };
@@ -184,7 +185,7 @@ function GraficoHP({ serie, maximo }: { serie: PuntoDiario[]; maximo: number }) 
               key={punto.fecha}
               className={`flex-1 rounded-t ${color}`}
               style={{ height: `${altura}%` }}
-              title={`${punto.fecha}: ${punto.hp} de vida`}
+              title={`${fechaDia(punto.fecha)}: ${vida(punto.hp)} de vida`}
             />
           );
         })}
@@ -201,8 +202,8 @@ function GraficoHP({ serie, maximo }: { serie: PuntoDiario[]; maximo: number }) 
         <tbody>
           {serie.map((punto) => (
             <tr key={punto.fecha}>
-              <td>{punto.fecha}</td>
-              <td>{punto.hp}</td>
+              <td>{fechaDia(punto.fecha)}</td>
+              <td>{vida(punto.hp)}</td>
               <td>
                 {punto.cumplidos} de {punto.programados}
               </td>
@@ -212,4 +213,9 @@ function GraficoHP({ serie, maximo }: { serie: PuntoDiario[]; maximo: number }) 
       </table>
     </>
   );
+}
+
+/** «80» y no «80.00»: es lo que lee en voz alta un lector de pantalla. */
+function vida(hp: string): string {
+  return Number(hp).toLocaleString("es-ES");
 }
