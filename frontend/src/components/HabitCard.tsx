@@ -117,7 +117,7 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
         {habit.meta_metrica ? (
           <Dato
             etiqueta="Objetivo"
-            valor={`${Number(habit.meta_metrica)} ${habit.metrica_unidad ?? ""}`.trim()}
+            valor={`${Number(habit.meta_metrica).toLocaleString("es-ES")} ${habit.metrica_unidad ?? ""}`.trim()}
           />
         ) : null}
         {habit.activo && habit.activo_desde ? (
