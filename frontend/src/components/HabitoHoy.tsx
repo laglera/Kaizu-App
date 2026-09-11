@@ -232,7 +232,8 @@ function YaRegistrado({ habito }: { habito: HabitoDelDia }) {
 
       {log.valor_metrica && habito.metrica_nombre ? (
         <p className="text-texto-suave mt-3 text-sm">
-          {habito.metrica_nombre}: {log.valor_metrica} {habito.metrica_unidad}
+          {habito.metrica_nombre}: {Number(log.valor_metrica).toLocaleString("es-ES")}{" "}
+          {habito.metrica_unidad}
         </p>
       ) : null}
       {log.nota ? <p className="mt-2 text-sm">{log.nota}</p> : null}
