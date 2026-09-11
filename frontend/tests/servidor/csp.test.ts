@@ -108,6 +108,18 @@ describe("la política de contenido", () => {
     expect(d["img-src"]).toContain("https:");
   });
 
+  it("en desarrollo deja ver la evidencia del almacenamiento local, que es http", async () => {
+    const local = directivas(
+      await politicaCon({ NEXT_PUBLIC_MEDIA_ORIGIN: undefined }, { desarrollo: true }),
+    );
+    expect(local["img-src"]).toContain("http://localhost:*");
+    expect(local["media-src"]).toContain("http://localhost:*");
+
+    // Y solo ahí: en producción el comodín local no pinta nada.
+    const produccion = directivas(await politicaCon({ NEXT_PUBLIC_MEDIA_ORIGIN: undefined }));
+    expect(produccion["img-src"]).not.toContain("http://localhost:*");
+  });
+
   it("prohíbe lo que convierte un XSS en algo peor que un incordio", async () => {
     const d = directivas(await politicaCon({}));
 
