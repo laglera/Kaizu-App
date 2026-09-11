@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { HabitoHoy } from "@/components/HabitoHoy";
-import { cuandoEmpieza, HoySinHabitos, primeroPorEmpezar } from "@/components/HoySinHabitos";
+import { HoySinHabitos, primeroPorEmpezar } from "@/components/HoySinHabitos";
 import { Hud } from "@/components/Hud";
 import { Alert, Card } from "@/components/ui";
 import { publicApi } from "@/lib/api";
 import { getDia, getHabitos, getProgreso, getResumenHabitos, getUsuario } from "@/lib/dal";
+import { cuandoEmpieza } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Hoy · Kaizu" };
 

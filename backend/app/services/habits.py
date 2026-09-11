@@ -17,7 +17,7 @@ termina en desinstalación. El onboarding sí exige llegar a 3 para empezar.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlmodel import Session, col, select
 
@@ -95,6 +95,18 @@ def contar_activos(session: Session, user: User) -> int:
             )
         )
     )
+
+
+def por_empezar(session: Session, usuario: User, dia: date) -> tuple[int, date | None]:
+    """Cuántos hábitos activos tiene y cuándo empieza a contar el primero que aún no cuenta.
+
+    Es lo que explica un día sin hábitos que ver: no es lo mismo no haber elegido ninguno
+    que haberlos elegido hoy —un hábito cuenta desde el día siguiente— o tener el día
+    libre. Sin distinguirlo, la pareja y el clan leen «no le toca» de quien acaba de empezar.
+    """
+    activos = [h for h in listar(session, usuario) if h.activo]
+    inicios = [h.activo_desde for h in activos if h.activo_desde and h.activo_desde > dia]
+    return len(activos), min(inicios, default=None)
 
 
 def resumen_activos(session: Session, user: User) -> ActiveHabitsSummary:

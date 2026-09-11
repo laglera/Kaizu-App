@@ -351,6 +351,9 @@ export type DiaDeMiembro = {
   hp_actual: string;
   hp_max: number;
   habitos: HabitoDelDia[];
+  /** Para explicar un día vacío: sin hábitos elegidos, elegidos hoy o con el día libre. */
+  habitos_activos: number;
+  empiezan_el: string | null;
 };
 
 /** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
