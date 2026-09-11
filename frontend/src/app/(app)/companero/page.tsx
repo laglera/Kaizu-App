@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { HabitoDelCompanero, InvitarCompanero, TerminarPareja } from "@/components/Companero";
 import { Card, EmptyState } from "@/components/ui";
@@ -16,7 +17,11 @@ export default async function CompaneroPage() {
           <h1>Tu compañero</h1>
           <p className="text-texto-suave mt-1 max-w-prose text-sm">
             Una persona, no un grupo. Hacer esto solo funciona menos que hacerlo con alguien
-            mirando. Los clanes llegan más adelante.
+            mirando. Si lo que buscas es un grupo,{" "}
+            <Link href="/clan" className="text-marca underline underline-offset-4">
+              para eso está el clan
+            </Link>
+            .
           </p>
         </header>
         <InvitarCompanero hayPendiente={estado.invitacion_pendiente !== null} />
