@@ -260,7 +260,9 @@ def _avisar(
             cierre.fecha_local,
             cierre.habitos_cumplidos,
             cierre.habitos_programados,
-            cierre.delta_hp,
+            # Lo que se movió de verdad, no el delta teórico: con la vida al máximo un día
+            # perfecto no «recupera 10», y a 0 ya no se pierde nada más.
+            cierre.hp_despues - cierre.hp_antes,
         )
     if user.nivel > nivel_previo:
         notifications.nivel_subido(session, user, user.nivel, scoring.liga_de_nivel(user.nivel))

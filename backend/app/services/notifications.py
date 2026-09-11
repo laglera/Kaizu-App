@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import logging
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
+from app.core import game
 from app.db.types import utcnow
 from app.models.challenge import Challenge
 from app.models.clan import Clan
@@ -28,6 +30,40 @@ from app.models.notification import Notification
 from app.models.user import User
 
 logger = logging.getLogger(__name__)
+
+_DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+_MESES = (
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
+
+def _dia(fecha: date) -> str:
+    """«jueves 10 de septiembre».
+
+    Un aviso de cierre puede llegar días después del día del que habla —el worker
+    recupera atrasos— y todos llevan la hora en que se crearon, no la del día cerrado.
+    Sin la fecha en el texto, quien vuelve tras una semana ve siete avisos iguales.
+    """
+    return f"{_DIAS[fecha.weekday()]} {fecha.day} de {_MESES[fecha.month - 1]}"
+
+
+def _puntos(valor: Decimal | int) -> str:
+    """«20» y no «20.00»; «2,5» con la coma de aquí."""
+    cifra = Decimal(valor)
+    entera = cifra.quantize(Decimal(1))
+    texto = str(entera) if entera == cifra else str(cifra.normalize())
+    return texto.replace(".", ",")
 
 
 def _crear(
@@ -148,13 +184,18 @@ def habito_pendiente(session: Session, user: User, dia: date, pendientes: int) -
 def dia_cerrado(
     session: Session, user: User, dia: date, cumplidos: int, programados: int, delta_hp
 ) -> None:
-    signo = "+" if delta_hp >= 0 else ""
+    if delta_hp > 0:
+        efecto = f"Recuperas {_puntos(delta_hp)} puntos de vida."
+    elif delta_hp < 0:
+        efecto = f"Pierdes {_puntos(-delta_hp)} puntos de vida."
+    else:
+        efecto = "Tu vida no cambia."
     _crear(
         session,
         user.id,
         NotificationType.DIA_CERRADO,
         f"Día cerrado: {cumplidos} de {programados}",
-        f"Tu vida ha cambiado en {signo}{delta_hp} puntos.",
+        f"El {_dia(dia)}. {efecto}",
         {"fecha": dia.isoformat(), "cumplidos": cumplidos, "programados": programados},
         dedupe_key=f"cierre:{dia.isoformat()}",
     )
@@ -177,8 +218,9 @@ def hp_bajo(session: Session, user: User, hp, dia: date) -> None:
         session,
         user.id,
         NotificationType.HP_BAJO,
-        f"Te quedan {hp} puntos de vida",
-        "Un día completo te devuelve 10. Si llegas a 0, la cuenta se bloquea.",
+        f"Te quedan {_puntos(hp)} puntos de vida",
+        f"Un día completo te devuelve {_puntos(game.HEAL_FULL_SUCCESS_DAY)}. "
+        "Si llegas a 0, la cuenta se bloquea.",
         {"hp": str(hp)},
         dedupe_key=f"hp_bajo:{dia.isoformat()}",
     )
@@ -190,7 +232,8 @@ def cuenta_bloqueada(session: Session, user: User, dia: date) -> None:
         user.id,
         NotificationType.CUENTA_BLOQUEADA,
         "Tu cuenta se ha bloqueado",
-        "Has llegado a 0 de vida. Completa un día entero y recuperas 30 puntos y el acceso.",
+        "Has llegado a 0 de vida. Completa un día entero y recuperas "
+        f"{game.HP_ON_UNBLOCK} puntos y el acceso.",
         {"fecha": dia.isoformat()},
         dedupe_key=f"bloqueo:{dia.isoformat()}",
     )
@@ -202,7 +245,7 @@ def cuenta_desbloqueada(session: Session, user: User, dia: date) -> None:
         user.id,
         NotificationType.CUENTA_DESBLOQUEADA,
         "Cuenta recuperada",
-        "Día completo. Vuelves con 30 puntos de vida: ve despacio.",
+        f"Día completo. Vuelves con {game.HP_ON_UNBLOCK} puntos de vida: ve despacio.",
         {"fecha": dia.isoformat()},
         dedupe_key=f"desbloqueo:{dia.isoformat()}",
     )

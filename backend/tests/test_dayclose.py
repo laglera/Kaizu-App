@@ -306,3 +306,52 @@ class TestZonasHorarias:
 
         antes_del_corte = datetime.fromisoformat("2026-05-11T23:05:00+00:00")  # 01:05 en Madrid
         assert dayclose_service.dia_a_cerrar("Europe/Madrid", antes_del_corte) == date(2026, 5, 11)
+
+
+class TestAvisoDelCierre:
+    """Lo que se lee en la campana después de cerrar el día."""
+
+    def _aviso(self, session, user):
+        from sqlmodel import select
+
+        from app.models.enums import NotificationType
+        from app.models.notification import Notification
+
+        return session.exec(
+            select(Notification).where(
+                Notification.user_id == user.id,
+                Notification.tipo == NotificationType.DIA_CERRADO,
+            )
+        ).all()
+
+    def test_dice_de_qué_día_habla_y_la_vida_sin_decimales(self, session, user):
+        _con_habitos(session, user, 3)
+
+        dayclose_service.cerrar_dia(session, user, AYER)
+
+        (aviso,) = self._aviso(session, user)
+        # Llega a la mañana siguiente o días después, si se recuperan atrasos: sin la
+        # fecha, siete días de ausencia son siete avisos idénticos.
+        assert aviso.cuerpo == "El lunes 11 de mayo. Pierdes 20 puntos de vida."
+
+    def test_con_la_vida_al_máximo_no_dice_que_recupera(self, session, user):
+        habitos = _con_habitos(session, user, 2)
+        user.hp_actual = Decimal(game.HP_MAX)
+        for habit in habitos:
+            crear_log(session, user, habit, fecha_local=AYER)
+
+        dayclose_service.cerrar_dia(session, user, AYER)
+
+        (aviso,) = self._aviso(session, user)
+        assert aviso.cuerpo == "El lunes 11 de mayo. Tu vida no cambia."
+
+    def test_la_vida_con_decimales_lleva_coma(self, session, user):
+        habitos = _con_habitos(session, user, 4)
+        user.hp_actual = Decimal(50)
+        crear_log(session, user, habitos[0], fecha_local=AYER)
+
+        cierre = dayclose_service.cerrar_dia(session, user, AYER)
+
+        (aviso,) = self._aviso(session, user)
+        assert cierre.delta_hp == Decimal("-12.5")
+        assert aviso.cuerpo == "El lunes 11 de mayo. Pierdes 12,5 puntos de vida."
