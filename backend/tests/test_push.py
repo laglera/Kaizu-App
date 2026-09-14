@@ -84,7 +84,6 @@ class TestQueSeEmpuja:
         seis personas genera decenas de avisos al día y empujarlos todos es la forma más
         rápida de que alguien apague las notificaciones."""
         assert NotificationType.HABITO_PENDIENTE in push_service.EMPUJABLES
-        assert NotificationType.JURADO_PENDIENTE in push_service.EMPUJABLES
 
         assert NotificationType.BUDDY_REACCION not in push_service.EMPUJABLES
         assert NotificationType.CLAN_MIEMBRO_NUEVO not in push_service.EMPUJABLES
@@ -99,7 +98,6 @@ class TestQueSeEmpuja:
 
     def test_cada_tipo_lleva_a_su_pantalla(self):
         """Un push que abre la portada obliga a buscar aquello de lo que avisaba."""
-        assert push_service.url_de(NotificationType.JURADO_PENDIENTE) == "/jurado"
         assert push_service.url_de(NotificationType.TEMPORADA_CERRADA) == "/liga"
         assert push_service.url_de(NotificationType.CUENTA_BLOQUEADA) == "/bloqueado"
 

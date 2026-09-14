@@ -23,7 +23,6 @@ from app.routers import (
     cron,
     habits,
     health,
-    jurado,
     ligas,
     logros,
     logs,
@@ -100,7 +99,6 @@ app.include_router(logs.router, prefix=settings.API_V1_PREFIX)
 app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
 app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)
 app.include_router(clanes.router, prefix=settings.API_V1_PREFIX)
-app.include_router(jurado.router, prefix=settings.API_V1_PREFIX)
 app.include_router(ligas.router, prefix=settings.API_V1_PREFIX)
 app.include_router(retos.router, prefix=settings.API_V1_PREFIX)
 app.include_router(logros.router, prefix=settings.API_V1_PREFIX)

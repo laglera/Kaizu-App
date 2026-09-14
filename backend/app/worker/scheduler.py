@@ -24,7 +24,6 @@ from app.worker.jobs import (
     heartbeat,
     purge_evidence,
     remind_pending,
-    resolve_jury,
     suggest_adjustments,
 )
 
@@ -45,13 +44,12 @@ def build_scheduler() -> BlockingScheduler:
     )
     # Los jobs de juego comparten disparador —una vez por hora—: los tres primeros
     # deciden a quién tocan mirando qué zonas horarias acaban de cruzar *su* umbral, y el
-    # reparto por horas locales lo hace el job y no el planificador. `resolve_jury` no
-    # mira zonas: su plazo se cuenta en horas desde que se subió la evidencia.
+    # reparto por horas locales lo hace el job y no el planificador. Los de estado
+    # —temporada y retos— no miran zonas: su plazo se cuenta en semanas y días de calendario.
     for job, nombre in (
         (close_day, "close_day"),
         (remind_pending, "remind_pending"),
         (purge_evidence, "purge_evidence"),
-        (resolve_jury, "resolve_jury"),
         (close_season, "close_season"),
         (close_challenges, "close_challenges"),
         (suggest_adjustments, "suggest_adjustments"),

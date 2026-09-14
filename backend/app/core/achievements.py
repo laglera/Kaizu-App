@@ -43,7 +43,6 @@ METRICAS: Final[tuple[str, ...]] = (
     "nivel",
     "dias_perfectos",
     "retos_ganados",
-    "votos_emitidos",
     "temporadas_ganadas",
     "dias_en_clan",
 )
@@ -80,7 +79,6 @@ CATALOGO: Final[tuple[Logro, ...]] = (
     Logro("nivel-25", "Nivel 25", "Llega al nivel 25.", "nivel", 25),
     # --- Comunidad (Fase 3) ---
     Logro("primer-clan", "Con gente", "Pasa una semana dentro de un clan.", "dias_en_clan", 7),
-    Logro("jurado-10", "Buen juez", "Vota diez evidencias de tu clan.", "votos_emitidos", 10),
     Logro("primer-reto", "Duelista", "Gana tu primer reto.", "retos_ganados", 1),
     Logro("retos-5", "Invicto", "Gana cinco retos.", "retos_ganados", 5),
     Logro(

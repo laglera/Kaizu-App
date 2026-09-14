@@ -1,7 +1,7 @@
 """Clanes: crear, entrar por enlace, salir y ver el día del grupo (PROJECT.md §7, Fase 3).
 
-Es la pieza de la que cuelga el resto de la fase: el jurado necesita un grupo que juzgue,
-la liga necesita a quién compararse y los retos necesitan a quién retar. Por eso se
+Es la pieza de la que cuelga el resto de la fase: la liga necesita a quién compararse y
+los retos necesitan a quién retar. Por eso se
 construye primero y por eso su frontera de visibilidad se define aquí una sola vez —
 `exigir_mismo_clan`— en lugar de repetirse en cada endpoint que enseñe evidencia ajena.
 
@@ -240,7 +240,7 @@ def exigir_mismo_clan(session: Session, user: User, otro: User) -> Clan:
     """Nadie ve la evidencia de quien no comparte clan con él.
 
     Vive en el servicio y no en el router porque la responden varios endpoints —el día del
-    clan, el aplauso, el jurado— y repartida acabaría olvidada en uno de ellos.
+    clan, el aplauso, el tablón— y repartida acabaría olvidada en uno de ellos.
     """
     clan = clan_de(session, user)
     if clan is None:

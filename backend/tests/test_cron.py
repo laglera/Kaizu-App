@@ -150,7 +150,7 @@ def test_los_jobs_de_estado_corren_una_sola_vez(worker_db, session, monkeypatch)
     llamadas: list[datetime] = []
     monkeypatch.setattr(tick, "POR_HORA", ())
     monkeypatch.setattr(
-        tick, "DEL_INSTANTE", (("resolve_jury", lambda momento: llamadas.append(momento) or 0),)
+        tick, "DEL_INSTANTE", (("close_season", lambda momento: llamadas.append(momento) or 0),)
     )
     jobs.record_run(session, "heartbeat", "2026-01-15T00")
     tick.ejecutar(datetime(2026, 1, 15, 3, 0, tzinfo=UTC))
@@ -158,7 +158,7 @@ def test_los_jobs_de_estado_corren_una_sola_vez(worker_db, session, monkeypatch)
 
 
 def test_un_job_roto_no_impide_que_corran_los_demas(worker_db, monkeypatch):
-    """El cierre de día no puede quedarse sin hacer porque Strava no responda."""
+    """El cierre de día no puede quedarse sin hacer porque otro job reviente."""
 
     def revienta(_momento):
         raise RuntimeError("el proveedor no contesta")

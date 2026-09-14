@@ -11,8 +11,8 @@ del producto se ha cuidado mucho de no abrir. Lo que sí hace falta —que algui
 decir "hoy no puedo, me he lesionado" antes de que sus compañeros lo lean como un
 abandono— cabe entero en un tablón.
 
-**Solo se lee estando dentro.** La frontera es la misma que la del día del clan y la del
-jurado: `clanes.exigir_mismo_clan` para las acciones sobre un mensaje ajeno, y la
+**Solo se lee estando dentro.** La frontera es la misma que la del día del clan:
+`clanes.exigir_mismo_clan` para las acciones sobre un mensaje ajeno, y la
 pertenencia viva para leer. Quien sale del clan deja de ver el tablón en el acto, incluidos
 los mensajes que escribió.
 """

@@ -29,7 +29,6 @@ from app.models.clan import ClanMember
 from app.models.day_close import DayClose
 from app.models.enums import ChallengeStatus, EvidenceType, LogStatus
 from app.models.habit_log import HabitLog
-from app.models.peer_vote import PeerVote
 from app.models.season import SeasonEntry
 from app.models.user import User
 from app.services import notifications
@@ -85,7 +84,6 @@ def metricas(session: Session, user: User) -> dict[str, int]:
             Challenge.ganador_id == user.id,
             Challenge.estado == ChallengeStatus.TERMINADO,
         ),
-        "votos_emitidos": _contar(session, PeerVote, PeerVote.votante_id == user.id),
         "temporadas_ganadas": _contar(
             session, SeasonEntry, SeasonEntry.user_id == user.id, SeasonEntry.posicion == 1
         ),

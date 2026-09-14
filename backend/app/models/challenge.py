@@ -11,8 +11,8 @@ evidencia, y forzar un hábito común obligaría a decidir cuál de los dos mand
 
 **El progreso se cuenta al leer, no se acumula.** Es el mismo criterio que las ligas: los
 días cumplidos salen de contar `habit_log` en el rango del reto, así que retirar una
-evidencia lo descuenta solo. Un contador incremental habría que corregirlo desde el
-jurado y desde moderación, y el primero que se olvidara daría por ganado un reto con
+evidencia lo descuenta solo. Un contador incremental habría que corregirlo desde
+moderación, y el día que se olvidara daría por ganado un reto con
 evidencia ya retirada.
 """
 

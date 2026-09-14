@@ -117,7 +117,6 @@ export default async function AdminPage() {
           ))}
         </ul>
       )}
-
     </div>
   );
 }

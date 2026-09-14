@@ -32,7 +32,6 @@ from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
 from app.services import adaptativo as adaptativo_service
 from app.services import dayclose as dayclose_service
-from app.services import jurado as jurado_service
 from app.services import ligas as ligas_service
 from app.services import logs as logs_service
 from app.services import notifications
@@ -224,36 +223,13 @@ def purge_evidence(now_utc: datetime | None = None) -> int:
     return borrados
 
 
-# --- Jurado caducado (Fase 3) ---
-
-
-def resolve_jury(now_utc: datetime | None = None) -> int:
-    """Aprueba la evidencia que lleva 48 horas esperando el voto del clan.
-
-    A diferencia de los otros tres jobs, este no mira zonas horarias: la caducidad del
-    jurado se cuenta en horas desde que se subió la evidencia, no en días locales, así que
-    el "hoy" de nadie interviene. Corre cada hora y resuelve lo que haya vencido.
-
-    Sin él, la evidencia de quien tiene compañeros poco activos se quedaría en revisión
-    indefinidamente. El silencio del clan no puede ser un veredicto.
-    """
-    with Session(engine) as session:
-        try:
-            resueltas = jurado_service.resolver_caducadas(session, now_utc)
-        except Exception:  # noqa: BLE001
-            session.rollback()
-            logger.exception("Fallo al resolver el jurado caducado")
-            return 0
-    return resueltas
-
-
 # --- Cierre de temporada (Fase 3) ---
 
 
 def close_season(now_utc: datetime | None = None) -> int:
     """Cierra la temporada semanal vencida: congela la clasificación y mueve divisiones.
 
-    Como `resolve_jury`, no mira zonas horarias: la temporada es la misma semana en UTC
+    No mira zonas horarias: la temporada es la misma semana en UTC
     para todo el mundo, porque dos personas de la misma división tienen que competir en la
     misma ventana o la tabla no compara nada.
 
@@ -344,7 +320,7 @@ def suggest_adjustments(now_utc: datetime | None = None) -> int:
 def check_plausibility(now_utc: datetime | None = None) -> int:
     """Pasa por el verificador la evidencia con foto del día que aún no tiene dictamen.
 
-    Como `resolve_jury`, no mira zonas horarias: el filtro por día local lo hace el
+    No mira zonas horarias: el filtro por día local lo hace el
     servicio usuario a usuario. Corre cada hora y no en la subida a propósito —una llamada
     de visión son segundos, y el bucle central del producto no puede esperar a un tercero
     que además puede estar caído (ADR-026)—.
