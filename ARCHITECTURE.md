@@ -762,6 +762,12 @@ tope o el modelo, no el diseño.
 
 ## ADR-027 · El voto ordena la cola del catálogo; aprobar es una decisión humana
 
+**Retirado (14 de septiembre de 2026).** El catálogo comunitario se ha eliminado: ya
+no se proponen hábitos ni se votan. El catálogo de 49 predefinidos sigue ahí, y quien
+quiera algo que no está lo crea como hábito propio, que era la otra mitad de la
+respuesta desde el principio.
+
+
 **Contexto.** La tarea 5 de la Fase 4 pide que la comunidad proponga y vote hábitos para
 el catálogo. La forma corta es un umbral: veinte votos y entra solo.
 

@@ -17,7 +17,6 @@ from app.models.habit_log import HabitLog
 from app.models.message import ClanMessage
 from app.models.notification import Notification
 from app.models.peer_vote import PeerVote
-from app.models.proposal import HabitProposal, ProposalVote
 from app.models.push import PushSubscription
 from app.models.reaction import Reaction
 from app.models.report import EvidenceReport
@@ -39,12 +38,10 @@ __all__ = [
     "EvidenceReport",
     "Habit",
     "HabitLog",
-    "HabitProposal",
     "HabitSuggestion",
     "HabitTemplate",
     "Notification",
     "PeerVote",
-    "ProposalVote",
     "PushSubscription",
     "OneTimeToken",
     "Reaction",

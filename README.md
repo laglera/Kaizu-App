@@ -46,7 +46,6 @@ contraseña a quien entró con Google.
 | Comunidad | Clanes de 3 a 6, validación por pares opcional, ligas semanales, retos, insignias, tablón y avisos push |
 | Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
 | Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior. Un mes, para todo el mundo |
-| Catálogo abierto | La comunidad propone hábitos y los vota: el voto ordena la cola, aprobar es humano |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
 | En el móvil | Se instala desde el navegador y se abre como una app: pantalla completa, cámara, avisos push y una pantalla propia para cuando no hay red |
 | Aguanta abierta | Límite de peticiones donde se entra sin credenciales, cabeceras de seguridad y una política de contenido con nonce en cada respuesta ([ADR-036](ARCHITECTURE.md#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo), [ADR-037](ARCHITECTURE.md#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)) |
