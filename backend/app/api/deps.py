@@ -72,7 +72,7 @@ def get_unblocked_user(user: VerifiedUser) -> User:
     el bloqueo sería una trampa sin salida y el usuario solo podría borrar la cuenta.
 
     Lo que sí bloquea son las funciones que no hacen falta para recuperarse: emparejarse
-    con alguien, comprar en la tienda y pedir días de descanso. Perder el acceso a lo
+    con alguien, entrar en un clan o empezar un reto. Perder el acceso a lo
     accesorio es lo que hace que el bloqueo se note; perder el acceso a lo esencial es lo
     que hace que se desinstale.
     """

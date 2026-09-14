@@ -12,7 +12,6 @@ class PuntoDiarioOut(BaseModel):
     cumplidos: int
     hp: Decimal
     racha: int
-    en_descanso: bool
 
 
 class MetricaHabitoOut(BaseModel):

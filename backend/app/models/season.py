@@ -12,7 +12,7 @@ revocan al rechazar evidencia; el primero que se olvidara dejaría una clasifica
 premia trampas ya retiradas. Lo que sí se congela es el XP **final**, al cerrar: eso es
 histórico y no debe cambiar nunca más.
 
-**Sin premio en metálico, solo estatus** (PROJECT.md §7). Subir de división no da coins ni
+**Sin premio, solo estatus** (PROJECT.md §7). Subir de división no da XP ni
 ventajas de juego. En cuanto la clasificación reparta algo con valor, la presión por
 hacer trampa deja de ser teórica y el jurado de la tarea 2 pasa a ser un tribunal.
 """

@@ -22,7 +22,6 @@ from app.models.proposal import HabitProposal, ProposalVote
 from app.models.push import PushSubscription
 from app.models.reaction import Reaction
 from app.models.report import EvidenceReport
-from app.models.rest import RestPeriod
 from app.models.scheduler_run import SchedulerRun
 from app.models.season import Season, SeasonEntry
 from app.models.shared_card import SharedCard
@@ -53,7 +52,6 @@ __all__ = [
     "OneTimeToken",
     "Reaction",
     "RefreshToken",
-    "RestPeriod",
     "Season",
     "SeasonEntry",
     "SharedCard",

@@ -77,11 +77,10 @@ class TestRegistrar:
         )
         assert _subir(session, user, dificil, foto).xp_otorgado == 20
 
-    def test_subir_de_nivel_da_monedas(self, session, user, habito, foto):
+    def test_el_xp_del_registro_sube_de_nivel(self, session, user, habito, foto):
         user.xp_total = 65  # el nivel 2 empieza en 70
         _subir(session, user, habito, foto)
         assert user.nivel == 2
-        assert user.coins == game.COINS_LEVEL_UP
 
     def test_guarda_la_metrica_de_la_boleta(self, session, user, habito, foto):
         log = _subir(session, user, habito, foto, valor_metrica=Decimal(35))

@@ -15,7 +15,6 @@ from app.core.errors import KaizuError
 from app.core.logging import setup_logging
 from app.observability import init_sentry
 from app.routers import (
-    account,
     admin,
     auth,
     buddy,
@@ -101,7 +100,6 @@ app.include_router(users.router, prefix=settings.API_V1_PREFIX)
 app.include_router(habits.router, prefix=settings.API_V1_PREFIX)
 app.include_router(logs.router, prefix=settings.API_V1_PREFIX)
 app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
-app.include_router(account.router, prefix=settings.API_V1_PREFIX)
 app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)
 app.include_router(clanes.router, prefix=settings.API_V1_PREFIX)
 app.include_router(jurado.router, prefix=settings.API_V1_PREFIX)

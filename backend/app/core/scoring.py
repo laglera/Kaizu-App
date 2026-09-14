@@ -146,26 +146,22 @@ def xp_por_habito(dificultad: Difficulty, racha_dias: int, sin_evidencia: bool =
 # --- Racha ---
 
 
-def resultado_racha(
-    racha_actual: int, programados: int, cumplidos: int, escudos: int
-) -> tuple[int, int, bool]:
-    """Racha, escudos y si se ha consumido uno, tras cerrar un día.
+def resultado_racha(racha_actual: int, programados: int, cumplidos: int) -> int:
+    """La racha tras cerrar un día.
 
     Tres desenlaces:
 
     - **día cumplido** (delta de HP no negativo): la racha sube;
     - **día sin hábitos programados**: la racha se mantiene. Ni premia ni castiga: el
       hábito de 5 días/semana no puede romper la racha los otros dos (DECISIONS.md §3);
-    - **día fallado**: si hay escudo de racha, se gasta uno y la racha se congela —no
-      sube, pero no se pierde—; si no, vuelve a cero.
+    - **día fallado**: vuelve a cero. No hay nada que comprar para evitarlo, que es lo
+      que hace que la cifra signifique algo.
     """
     if programados <= 0:
-        return racha_actual, escudos, False
+        return racha_actual
     if dia_cuenta_para_racha(programados, cumplidos):
-        return racha_actual + 1, escudos, False
-    if escudos > 0 and racha_actual > 0:
-        return racha_actual, escudos - 1, True
-    return 0, escudos, False
+        return racha_actual + 1
+    return 0
 
 
 # --- Ligas ---

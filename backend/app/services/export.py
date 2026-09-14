@@ -31,7 +31,6 @@ from app.models.day_close import DayClose
 from app.models.habit import Habit
 from app.models.habit_log import HabitLog
 from app.models.integration import ExternalActivity
-from app.models.rest import RestPeriod
 from app.models.user import User
 
 VERSION_EXPORT = 1
@@ -54,11 +53,6 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
     cierres = list(
         session.exec(
             select(DayClose).where(DayClose.user_id == user.id).order_by(col(DayClose.fecha_local))
-        )
-    )
-    descansos = list(
-        session.exec(
-            select(RestPeriod).where(RestPeriod.user_id == user.id).order_by(col(RestPeriod.desde))
         )
     )
     # Lo importado de servicios externos es dato del usuario como cualquier otro: si no
@@ -92,8 +86,6 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
             "hp_max": user.hp_max,
             "racha_actual": user.racha_actual,
             "racha_maxima": user.racha_maxima,
-            "coins": user.coins,
-            "escudos_racha": user.escudos_racha,
             "estado_cuenta": str(user.estado_cuenta),
             "consentimiento_evidencia": user.consent_evidencia_en.isoformat()
             if user.consent_evidencia_en
@@ -148,10 +140,7 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "hp_despues": str(c.hp_despues),
                 "delta_hp": str(c.delta_hp),
                 "racha_resultante": c.racha_resultante,
-                "escudo_usado": c.escudo_usado,
                 "xp_bonus": c.xp_bonus,
-                "coins_otorgadas": c.coins_otorgadas,
-                "en_descanso": c.en_descanso,
             }
             for c in cierres
         ],
@@ -168,15 +157,6 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "registro_id": a.habit_log_id,
             }
             for a in actividades
-        ],
-        "descansos": [
-            {
-                "desde": p.desde.isoformat(),
-                "hasta": p.hasta.isoformat(),
-                "dias": p.dias,
-                "cancelado": p.cancelado,
-            }
-            for p in descansos
         ],
     }
 
@@ -230,7 +210,6 @@ def cierres_csv(session: Session, user: User) -> str:
             "hp_despues",
             "delta_hp",
             "racha",
-            "en_descanso",
         ]
     )
     for cierre in datos["cierres_de_dia"]:
@@ -243,7 +222,6 @@ def cierres_csv(session: Session, user: User) -> str:
                 cierre["hp_despues"],
                 cierre["delta_hp"],
                 cierre["racha_resultante"],
-                "sí" if cierre["en_descanso"] else "no",
             ]
         )
     return salida.getvalue()

@@ -60,11 +60,6 @@ JURY_VOTES_TO_DECIDE: Final[int] = 2
 # sistema sobre lo que no tiene ningún control.
 JURY_AUTO_APPROVE_HOURS: Final[int] = 48
 
-# --- Coins (§2.5, opción A) ---
-COINS_PERFECT_DAY: Final[int] = 10
-COINS_LEVEL_UP: Final[int] = 50
-COST_STREAK_SHIELD: Final[int] = 500
-
 # --- Ligas por temporada (Fase 3, PROJECT.md §7 tarea 3) ---
 # Una semana. Más corta y la clasificación premia el pico de un día; más larga y quien
 # empieza mal ya no puede remontar, que es cuando la gente deja de mirarla.
@@ -94,10 +89,6 @@ CLAN_MESSAGE_MAX_CHARS: Final[int] = 500
 # Cuántos mensajes se pueden mandar por hora y persona. Freno anti-inundación: seis
 # personas y ningún límite bastan para que el tablón deje de leerse.
 CLAN_MESSAGES_PER_HOUR: Final[int] = 20
-
-# --- Modo descanso (§2.6) ---
-REST_DAYS_PER_YEAR: Final[int] = 7
-REST_MODE_NOTICE_HOURS: Final[int] = 24
 
 # --- Cierre de día (§2.1, §2.3) ---
 # Cuántos días de retraso recupera el worker como máximo en una sola pasada. Más allá de

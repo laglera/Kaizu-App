@@ -50,8 +50,6 @@ const USUARIO = {
   hp_actual: "72",
   hp_max: 100,
   racha_maxima: 20,
-  coins: 1250,
-  escudos_racha: 0,
   estado_cuenta: "activa",
   es_admin: false,
   tiene_password: true,

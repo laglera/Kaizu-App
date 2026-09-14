@@ -326,11 +326,9 @@ function Calendario({ dias }: { dias: DiaCalendario[] }) {
                 <div
                   key={dia.fecha}
                   title={`${formatearFecha(dia.fecha)}: ${
-                    dia.en_descanso
-                      ? "en descanso"
-                      : dia.programados === 0
-                        ? "sin hábitos programados"
-                        : `${dia.cumplidos} de ${dia.programados} (${dia.porcentaje}%)`
+                    dia.programados === 0
+                      ? "sin hábitos programados"
+                      : `${dia.cumplidos} de ${dia.programados} (${dia.porcentaje}%)`
                   }`}
                   className={`h-3.5 w-3.5 rounded-[3px] ${claseDeCelda(dia)}`}
                 />
@@ -362,13 +360,7 @@ function Calendario({ dias }: { dias: DiaCalendario[] }) {
           {dias.map((dia) => (
             <tr key={dia.fecha}>
               <td>{formatearFecha(dia.fecha)}</td>
-              <td>
-                {dia.en_descanso
-                  ? "En descanso"
-                  : dia.programados === 0
-                    ? "Sin hábitos programados"
-                    : `${dia.porcentaje}%`}
-              </td>
+              <td>{dia.programados === 0 ? "Sin hábitos programados" : `${dia.porcentaje}%`}</td>
             </tr>
           ))}
         </tbody>
@@ -386,10 +378,10 @@ function diaDeLaSemana(iso: string): number {
 /**
  * Cinco pasos del mismo tono, y ninguno por debajo del 40% de opacidad: un cuarto de
  * color sobre la superficie oscura no se distingue del día vacío, y entonces la fila de
- * los domingos flojos parecía una fila sin datos. Medido en los dos temas.
+ * los domingos flojos parecía una fila sin datos.
  */
 function claseDeCelda(dia: DiaCalendario): string {
-  if (dia.en_descanso || dia.programados === 0) return "border-borde border";
+  if (dia.programados === 0) return "border-borde border";
   if (dia.porcentaje >= 100) return "bg-marca";
   if (dia.porcentaje >= 67) return "bg-marca/80";
   if (dia.porcentaje >= 34) return "bg-marca/60";

@@ -106,7 +106,6 @@ def analitica(
                 programados=d.programados,
                 cumplidos=d.cumplidos,
                 porcentaje=d.porcentaje,
-                en_descanso=d.en_descanso,
             )
             for d in datos.calendario
         ],

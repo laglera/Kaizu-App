@@ -41,8 +41,6 @@ export type UserMe = UserPublic & {
   hp_actual: string;
   hp_max: number;
   racha_maxima: number;
-  coins: number;
-  escudos_racha: number;
   estado_cuenta: AccountStatus;
   es_admin: boolean;
   /** Fase 7: con qué puede entrar esta cuenta. El perfil no ofrece quitar Google a
@@ -134,12 +132,6 @@ export type GameRules = {
   streak_bonus_per_week: number;
   streak_bonus_cap: number;
   difficulty_multipliers: Record<Difficulty, number>;
-  coins_perfect_day: number;
-  coins_level_up: number;
-  streak_shield_cost: number;
-  max_streak_shields: number;
-  rest_days_per_year: number;
-  rest_mode_notice_hours: number;
   hp_low_threshold: number;
   leagues: League[];
 };
@@ -229,7 +221,6 @@ export type PuntoDiario = {
   cumplidos: number;
   hp: string;
   racha: number;
-  en_descanso: boolean;
 };
 
 export type MetricaHabito = {
@@ -513,7 +504,6 @@ export type NotificationType =
   | "cuenta_bloqueada"
   | "cuenta_desbloqueada"
   | "racha_rota"
-  | "escudo_usado"
   | "evidencia_rechazada"
   | "buddy_invitacion"
   | "buddy_aceptado"
@@ -542,33 +532,6 @@ export type Notificacion = {
 };
 
 export type Notificaciones = { no_leidas: number; items: Notificacion[] };
-
-export type PeriodoDescanso = {
-  id: number;
-  desde: string;
-  hasta: string;
-  dias: number;
-  cancelado: boolean;
-};
-
-export type SaldoDescanso = {
-  disponibles: number;
-  usados: number;
-  total_anual: number;
-  primer_dia_solicitable: string;
-  periodos: PeriodoDescanso[];
-};
-
-export type Articulo = {
-  codigo: string;
-  nombre: string;
-  descripcion: string;
-  precio: number;
-  en_posesion: number;
-  maximo: number;
-  asequible: boolean;
-  motivo_no_disponible: string | null;
-};
 
 export type Reporte = {
   id: number;
@@ -730,7 +693,6 @@ export type DiaCalendario = {
   programados: number;
   cumplidos: number;
   porcentaje: number;
-  en_descanso: boolean;
 };
 
 export type TendenciaHabito = {

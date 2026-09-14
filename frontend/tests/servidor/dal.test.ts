@@ -2,10 +2,9 @@
  * La capa de acceso a datos con sesión.
  *
  * Su trabajo no es pedir datos —eso lo hace `apiFetch`— sino decidir qué significa cada
- * fallo. Un 401 es "vuelve a /entrar"; un 404 en el compañero es "aún no tienes"; un 403
- * en la tienda es "tu cuenta está a cero de vida". Confundir cualquiera de los tres
- * convierte un estado normal en una pantalla de error, o al revés: enseña una pantalla
- * vacía donde hacía falta echar a alguien fuera.
+ * fallo. Un 401 es "vuelve a /entrar" y un 404 en el compañero es "aún no tienes".
+ * Confundir cualquiera de los dos convierte un estado normal en una pantalla de error, o
+ * al revés: enseña una pantalla vacía donde hacía falta echar a alguien fuera.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -121,36 +120,12 @@ describe("los estados que no son errores", () => {
     await expect(getTablon()).resolves.toBeNull();
   });
 
-  it("la cuenta bloqueada deja la tienda en null, con su propio mensaje en pantalla", async () => {
-    await conSesion();
-    const { getTienda } = await dal();
-    contesta({ detail: "Cuenta bloqueada" }, { status: 403 });
-
-    await expect(getTienda()).resolves.toBeNull();
-  });
-
-  it("y el descanso igual", async () => {
-    await conSesion();
-    const { getDescanso } = await dal();
-    contesta({ detail: "Cuenta bloqueada" }, { status: 403 });
-
-    await expect(getDescanso()).resolves.toBeNull();
-  });
-
   it("pero un 404 en el clan no se traga un 500 del mismo endpoint", async () => {
     await conSesion();
     const { getDiaDelClan } = await dal();
     contesta({ detail: "Boom" }, { status: 500 });
 
     await expect(getDiaDelClan()).rejects.toThrow("Boom");
-  });
-
-  it("y un 403 en la tienda no se traga un 404", async () => {
-    await conSesion();
-    const { getTienda } = await dal();
-    contesta({ detail: "No existe" }, { status: 404 });
-
-    await expect(getTienda()).rejects.toThrow("No existe");
   });
 });
 

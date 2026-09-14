@@ -52,8 +52,8 @@ export default async function BloqueadoPage() {
       <Card>
         <h2>Mientras tanto</h2>
         <p className="text-texto-suave mt-2 text-sm">
-          Se quedan en pausa la tienda, el modo descanso y las invitaciones de compañero. Lo demás
-          sigue donde estaba: tus hábitos, tu boleta y tus datos.
+          Se quedan en pausa las invitaciones de compañero, el clan y los retos. Lo demás sigue
+          donde estaba: tus hábitos, tu boleta y tus datos.
         </p>
       </Card>
 
@@ -61,8 +61,7 @@ export default async function BloqueadoPage() {
         <h2>Y para que no vuelva a pasar</h2>
         <p className="text-texto-suave mt-2 text-sm">
           La regla es una sola: cumplir <strong>dos de cada tres</strong> hábitos no te resta vida.
-          Por encima de eso subes. Si sabes que vienen días imposibles, programa un descanso con 24
-          horas de antelación y esos días no cuentan.
+          Por encima de eso subes.
         </p>
       </Card>
     </div>

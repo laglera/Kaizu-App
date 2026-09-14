@@ -37,8 +37,6 @@ class UserMe(UserPublic):
     hp_actual: Decimal
     hp_max: int
     racha_maxima: int
-    coins: int
-    escudos_racha: int
     estado_cuenta: AccountStatus
     # La interfaz enseña el enlace al panel de moderación solo a quien lo tiene. La
     # autorización real la hace el backend en cada endpoint; esto solo evita un enlace

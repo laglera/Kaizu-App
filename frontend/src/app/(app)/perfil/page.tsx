@@ -83,8 +83,8 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
       <Card>
         <h2>Tus datos</h2>
         <p className="text-texto-suave mt-2 text-sm">
-          Todo tu progreso es tuyo y se descarga entero: hábitos, registros, cierres de día y
-          descansos. El JSON lo lleva todo; los CSV son los que abre una hoja de cálculo.
+          Todo tu progreso es tuyo y se descarga entero: hábitos, registros y cierres de día. El
+          JSON lo lleva todo; los CSV son los que abre una hoja de cálculo.
         </p>
         <div className="mt-3 flex flex-wrap gap-4 text-sm">
           <a className="text-marca underline" href="/api/export/datos.json">
@@ -122,17 +122,6 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
         </p>
         <ButtonLink href="/logros" variante="secundario" className="mt-3">
           Ver insignias
-        </ButtonLink>
-      </Card>
-
-      <Card>
-        <h2>Tienda y modo descanso</h2>
-        <p className="text-texto-suave mt-2 text-sm">
-          Gasta tus monedas en escudos de racha y programa los días en los que la vida y la racha se
-          congelan.
-        </p>
-        <ButtonLink href="/tienda" variante="secundario" className="mt-3">
-          Abrir
         </ButtonLink>
       </Card>
 

@@ -263,19 +263,6 @@ def racha_rota(session: Session, user: User, racha: int, dia: date) -> None:
     )
 
 
-def escudo_usado(session: Session, user: User, restantes: int, dia: date) -> None:
-    quedan = "queda" if restantes == 1 else "quedan"
-    _crear(
-        session,
-        user.id,
-        NotificationType.ESCUDO_USADO,
-        "Tu escudo ha salvado la racha",
-        f"Ayer no llegaste, pero el escudo lo absorbió. Te {quedan} {restantes}.",
-        {"restantes": restantes, "fecha": dia.isoformat()},
-        dedupe_key=f"escudo:{dia.isoformat()}",
-    )
-
-
 def evidencia_rechazada(session: Session, user: User, log_id: int, nota: str | None) -> None:
     _crear(
         session,
