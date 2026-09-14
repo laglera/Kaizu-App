@@ -180,16 +180,12 @@ const RUTAS = {
     activos: 2,
     minimo: 3,
     maximo: 5,
-    puede_activar_mas: true,
-    cumple_minimo: false,
     sin_evidencia: 0,
     max_sin_evidencia: 1,
   },
   "GET /meta/game-rules": {
     hp_max: 100,
     hp_low_threshold: 30,
-    min_active_habits: 3,
-    max_active_habits: 5,
     leagues: [
       { name: "Bronce", from_level: 1, to_level: 5 },
       { name: "Plata", from_level: 6, to_level: 10 },

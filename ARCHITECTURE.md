@@ -827,19 +827,19 @@ El tipo `CHECKBOX` estaba en el modelo desde la Fase 1 y deliberadamente sin ofr
 dejar de fumar, no picar entre horas, no morderse las uñas. Lo que existe hoy para ellos es
 la evidencia de texto, que es una declaración con un paso más — y para algunos ni eso tiene
 sentido escribirse a diario. Al mismo tiempo, si marcar una casilla vale lo mismo que subir
-una foto, la elección racional es poner los cinco hábitos en casilla, y el producto se
+una foto, la elección racional es poner todos los hábitos en casilla, y el producto se
 convierte en la lista de tareas de la que se diferencia.
 
 **Decisión.** Se ofrece, con tres condiciones que son las que lo hacen sostenible:
 
-1. **Como mucho uno activo** (`MAX_ACTIVE_SIN_EVIDENCIA`). Con tres a cinco hábitos, uno es
-   una válvula; dos es la norma.
+1. **Como mucho uno activo** (`MAX_ACTIVE_SIN_EVIDENCIA`), se lleven los que se lleven:
+   uno es una válvula; dos es la norma.
 2. **La mitad de XP** (`XP_RATIO_SIN_EVIDENCIA`). No es un castigo: es la definición del
    producto escrita como cifra. Lo que se recompensa es demostrar el hábito. La rebaja es
    proporcional, así que la dificultad y el bonus de racha siguen contando.
 3. **Fuera de donde afecta a otros.** No puede ser el hábito de un reto —el reto compara
    días cumplidos entre dos personas y una casilla que nadie contrasta lo convierte en un
-   concurso de pulsar un botón—, no pasa por el jurado del clan —no hay nada que juzgar— y
+   concurso de pulsar un botón— y
    no cuenta para las insignias de evidencia, que se llaman así por algo.
 
 **Lo que no cambia: HP y racha.** Fallar duele lo mismo se demuestre o no, y cumplir cuenta

@@ -164,10 +164,6 @@ class ActiveHabitsSummary(BaseModel):
     """Estado de la lista activa: lo que el onboarding necesita para guiar al usuario."""
 
     activos: int
-    minimo: int
-    maximo: int
-    puede_activar_mas: bool
-    cumple_minimo: bool
     # Cuántos hábitos activos se marcan sin demostrar nada, y cuántos caben (ADR-028).
     # Viaja en la respuesta para que el formulario pueda explicar la regla antes de que el
     # usuario la descubra con un 409.

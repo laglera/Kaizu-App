@@ -160,45 +160,22 @@ def test_metrica_incompleta_se_rechaza(auth_client):
     assert respuesta.status_code == 422
 
 
-# --- Límite de hábitos activos ---
+# --- Resumen de la lista activa ---
 
 
-def test_no_se_pueden_pasar_del_maximo_de_activos(auth_client):
-    for n in range(game.MAX_ACTIVE_HABITS):
-        _crear(auth_client, nombre=f"Hábito número {n}")
-
-    respuesta = auth_client.post(f"{API}/habits", json={**HABITO_CUSTOM, "nombre": "Uno de más"})
-
-    assert respuesta.status_code == 409
-    assert respuesta.json()["code"] == "limite_activos"
-
-
-def test_al_rechazar_por_limite_no_queda_el_habito_creado(auth_client):
-    for n in range(game.MAX_ACTIVE_HABITS):
-        _crear(auth_client, nombre=f"Hábito número {n}")
-
-    auth_client.post(f"{API}/habits", json={**HABITO_CUSTOM, "nombre": "Uno de más"})
-
-    nombres = [h["nombre"] for h in auth_client.get(f"{API}/habits").json()]
-    assert "Uno de más" not in nombres
-
-
-def test_el_resumen_guia_el_onboarding(auth_client):
-    vacio = auth_client.get(f"{API}/habits/resumen").json()
-    assert vacio == {
+def test_el_resumen_cuenta_los_activos(auth_client):
+    """Ya no hay mínimo ni máximo que guiar: lo que queda es la cuenta y la válvula de
+    los hábitos sin evidencia, que sigue siendo uno."""
+    assert auth_client.get(f"{API}/habits/resumen").json() == {
         "activos": 0,
-        "minimo": game.MIN_ACTIVE_HABITS,
-        "maximo": game.MAX_ACTIVE_HABITS,
-        "puede_activar_mas": True,
-        "cumple_minimo": False,
         "sin_evidencia": 0,
         "max_sin_evidencia": game.MAX_ACTIVE_SIN_EVIDENCIA,
     }
 
-    for n in range(game.MIN_ACTIVE_HABITS):
+    for n in range(6):
         _crear(auth_client, nombre=f"Hábito número {n}")
 
-    assert auth_client.get(f"{API}/habits/resumen").json()["cumple_minimo"] is True
+    assert auth_client.get(f"{API}/habits/resumen").json()["activos"] == 6
 
 
 # --- Cooldown ---

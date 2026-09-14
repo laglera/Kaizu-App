@@ -37,7 +37,7 @@ contraseña a quien entró con Google.
 |---|---|
 | Cuenta | Registro, sesión con rotación de refresh, verificación de correo, recuperación de contraseña, borrado en cascada real — confirmado con la contraseña o, si no hay ninguna, con Google ([ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)) |
 | Entrar con Google | Identidad y nada más: no se guarda ninguna credencial de Google. Vincular y desvincular desde el perfil, y ponerse la primera contraseña. Inerte sin credenciales ([ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)) |
-| Hábitos | Catálogo de 49 predefinidos y hábitos propios, de 3 a 5 activos, cooldown de 7 días, archivado en vez de borrado |
+| Hábitos | Catálogo de 49 predefinidos y hábitos propios, los que quieras activos, cooldown de 7 días, archivado en vez de borrado |
 | Día a día | Completar con foto, vídeo o texto; métrica y objetivo opcionales; un solo hábito puede marcarse sin prueba, a mitad de XP; deshacer lo de hoy |
 | Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |

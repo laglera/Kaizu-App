@@ -1,17 +1,17 @@
 """Catálogo, CRUD de hábitos y gestión de la lista activa.
 
-Las tres reglas que gobiernan la lista activa (DECISIONS.md §2.4) están aquí y no en el
+Las dos reglas que gobiernan la lista activa (DECISIONS.md §2.4) están aquí y no en el
 router, porque son lógica de juego y no de transporte:
 
-1. **Como mucho 5 hábitos activos** (`game.MAX_ACTIVE_HABITS`).
-2. **Cooldown de 7 días** para volver a mover un hábito dentro o fuera de la lista.
-3. **Los cambios entran en vigor mañana**, nunca hoy: cambiar el hábito difícil por uno
+1. **Cooldown de 7 días** para volver a mover un hábito dentro o fuera de la lista.
+2. **Los cambios entran en vigor mañana**, nunca hoy: cambiar el hábito difícil por uno
    fácil a las 23:00 no puede salvar el día en curso.
 
-Sobre el mínimo de 3: se comprueba y se informa, pero no se impone al desactivar. Con el
-daño normalizado por número de hábitos, tener menos no da ventaja mecánica, y bloquear a
-alguien dentro de una lista de hábitos que ya no quiere es la clase de fricción que
-termina en desinstalación. El onboarding sí exige llegar a 3 para empezar.
+**Cuántos hábitos se llevan lo decide cada uno.** Hubo un mínimo de 3 y un máximo de 5, y
+ninguno de los dos se sostenía: el daño de HP está normalizado por número de hábitos, así
+que llevar diez no da ventaja sobre llevar tres —solo más trabajo— y llevar uno tampoco es
+una escapatoria. Lo que el límite producía era fricción en el sitio donde menos se la puede
+permitir, que es el primer día.
 """
 
 from __future__ import annotations
@@ -114,10 +114,6 @@ def resumen_activos(session: Session, user: User) -> ActiveHabitsSummary:
     sin_evidencia = contar_activos_sin_evidencia(session, user)
     return ActiveHabitsSummary(
         activos=activos,
-        minimo=game.MIN_ACTIVE_HABITS,
-        maximo=game.MAX_ACTIVE_HABITS,
-        puede_activar_mas=activos < game.MAX_ACTIVE_HABITS,
-        cumple_minimo=activos >= game.MIN_ACTIVE_HABITS,
         sin_evidencia=sin_evidencia,
         max_sin_evidencia=game.MAX_ACTIVE_SIN_EVIDENCIA,
     )
@@ -191,7 +187,6 @@ def _guardar_nuevo(session: Session, user: User, habit: Habit, activar: bool, or
     if activar:
         # Se comprueba antes de insertar: crear el hábito y fallar al activarlo dejaría al
         # usuario con una fila inactiva que no ha pedido.
-        _exigir_hueco_en_la_lista(session, user)
         _exigir_hueco_sin_evidencia(session, user, habit)
 
     session.add(habit)
@@ -207,15 +202,6 @@ def _guardar_nuevo(session: Session, user: User, habit: Habit, activar: bool, or
         {"origen": origen, "dificultad": str(habit.dificultad), "activo": habit.activo},
     )
     return habit
-
-
-def _exigir_hueco_en_la_lista(session: Session, user: User) -> None:
-    if contar_activos(session, user) >= game.MAX_ACTIVE_HABITS:
-        raise ConflictError(
-            f"Ya tienes {game.MAX_ACTIVE_HABITS} hábitos activos, el máximo. "
-            "Desactiva uno antes de añadir otro.",
-            code="limite_activos",
-        )
 
 
 def contar_activos_sin_evidencia(session: Session, user: User) -> int:
@@ -303,7 +289,6 @@ def activar(session: Session, user: User, habit: Habit) -> Habit:
         raise ConflictError("Ese hábito está archivado", code="habito_archivado")
     if habit.activo:
         raise ConflictError("Ese hábito ya está activo", code="ya_activo")
-    _exigir_hueco_en_la_lista(session, user)
     _exigir_hueco_sin_evidencia(session, user, habit)
     _exigir_cooldown_cumplido(habit)
     return _marcar_activo(session, habit, user)

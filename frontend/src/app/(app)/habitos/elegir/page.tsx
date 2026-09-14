@@ -2,16 +2,12 @@ import type { Metadata } from "next";
 
 import { CatalogPicker } from "@/components/CatalogPicker";
 import { ButtonLink } from "@/components/ui";
-import { getCatalogo, getHabitos, getResumenHabitos } from "@/lib/dal";
+import { getCatalogo, getHabitos } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Elegir hábitos · Kaizu" };
 
 export default async function ElegirHabitosPage() {
-  const [catalogo, habitos, resumen] = await Promise.all([
-    getCatalogo(),
-    getHabitos(true),
-    getResumenHabitos(),
-  ]);
+  const [catalogo, habitos] = await Promise.all([getCatalogo(), getHabitos(true)]);
 
   const yaElegidas = habitos.map((h) => h.template_id).filter((id): id is number => id !== null);
 
@@ -21,8 +17,8 @@ export default async function ElegirHabitosPage() {
         <div>
           <h1>Elegir hábitos</h1>
           <p className="text-texto-suave mt-1 max-w-prose text-sm">
-            Entre {resumen.minimo} y {resumen.maximo} hábitos. Fallar uno resta lo mismo tengas 3 o
-            5, así que elegir más no te penaliza: elige los que de verdad quieres sostener.
+            Los que quieras. Fallar uno resta lo mismo tengas tres o diez, así que elegir más no te
+            penaliza: elige los que de verdad quieres sostener.
           </p>
         </div>
         <div className="flex gap-2">
@@ -33,7 +29,7 @@ export default async function ElegirHabitosPage() {
         </div>
       </header>
 
-      <CatalogPicker plantillas={catalogo} yaElegidas={yaElegidas} resumen={resumen} />
+      <CatalogPicker plantillas={catalogo} yaElegidas={yaElegidas} />
     </div>
   );
 }

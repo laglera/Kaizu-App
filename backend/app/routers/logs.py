@@ -31,8 +31,8 @@ router = APIRouter(tags=["dia"])
 LIMITE_ABSOLUTO = settings.MAX_VIDEO_BYTES
 
 
-def _salida(log, he_aplaudido: bool = False) -> HabitLogOut:  # noqa: ANN001
-    return HabitLogOut.desde_modelo(log, logs_service.evidencia_url(log), he_aplaudido)
+def _salida(log) -> HabitLogOut:  # noqa: ANN001
+    return HabitLogOut.desde_modelo(log, logs_service.evidencia_url(log))
 
 
 def _habito_del_dia(habit, log) -> HabitDelDia:  # noqa: ANN001
