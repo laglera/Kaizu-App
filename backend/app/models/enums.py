@@ -104,7 +104,6 @@ class ModerationFlag(StrEnum):
     DUPLICADA = "duplicada"  # el pHash coincide con otra evidencia previa
     CONTENIDO = "contenido"  # el clasificador la marcó como posible contenido explícito
     REPORTADA = "reportada"  # otra persona la reportó
-    JURADO = "jurado"  # espera el voto del clan (Fase 3), no una sospecha
     # Fase 4: un modelo de visión no la ve coherente con el criterio del hábito. Es la
     # sospecha más débil de todas y por eso nunca decide sola (ADR-026).
     IMPLAUSIBLE = "implausible"
@@ -122,13 +121,6 @@ class VeredictoIA(StrEnum):
     NO_EVALUADA = "no_evaluada"
     PLAUSIBLE = "plausible"
     DUDOSA = "dudosa"
-
-
-class VotoJurado(StrEnum):
-    """El veredicto de un miembro del clan sobre la evidencia de otro."""
-
-    VALIDA = "valida"
-    NO_VALIDA = "no_valida"
 
 
 class ReportReason(StrEnum):
@@ -214,8 +206,6 @@ class NotificationType(StrEnum):
     CLAN_EXPULSADO = "clan_expulsado"
     CLAN_DISUELTO = "clan_disuelto"
     CLAN_LIDERAZGO = "clan_liderazgo"
-    JURADO_PENDIENTE = "jurado_pendiente"
-    JURADO_VALIDADA = "jurado_validada"
     TEMPORADA_CERRADA = "temporada_cerrada"
     RETO_ACEPTADO = "reto_aceptado"
     RETO_TERMINADO = "reto_terminado"

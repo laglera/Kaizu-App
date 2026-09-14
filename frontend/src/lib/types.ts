@@ -162,8 +162,7 @@ export const DIAS = ["L", "M", "X", "J", "V", "S", "D"] as const;
 // --- Fase 2: el núcleo del juego ---
 
 export type LogStatus = "aprobado" | "en_revision" | "rechazado";
-export type ModerationFlag =
-  "ninguna" | "duplicada" | "contenido" | "reportada" | "jurado" | "implausible";
+export type ModerationFlag = "ninguna" | "duplicada" | "contenido" | "reportada" | "implausible";
 export type VeredictoIA = "no_evaluada" | "plausible" | "dudosa";
 export type ReportReason = "contenido_inapropiado" | "no_demuestra_habito" | "reutilizada" | "otro";
 export type BuddyStatus = "pendiente" | "aceptada" | "terminada";
@@ -301,7 +300,6 @@ export type Clan = {
   num_miembros: number;
   soy_lider: boolean;
   /** Si el clan valida por pares. Lo enciende quien lidera. */
-  jurado_activo: boolean;
   miembros: MiembroClan[];
 };
 
@@ -462,29 +460,6 @@ export type ResultadoTemporada = {
   movimiento: MovimientoDivision | null;
 };
 
-export type VotoJurado = "valida" | "no_valida";
-
-export type EvidenciaAJuzgar = {
-  habit_log_id: number;
-  autor: UserPublic;
-  habito: string;
-  criterio_exito: string;
-  fecha_local: string;
-  registrado_en: string;
-  /** Cuándo se aprueba sola si nadie vota. */
-  caduca_en: string;
-  tipo_evidencia: EvidenceType;
-  evidencia_texto: string | null;
-  evidencia_url: string | null;
-  nota: string | null;
-};
-
-export type ColaJurado = {
-  activo: boolean;
-  pendientes: number;
-  items: EvidenciaAJuzgar[];
-};
-
 export type DiaDelClan = {
   clan_id: number;
   nombre: string;
@@ -509,8 +484,6 @@ export type NotificationType =
   | "clan_expulsado"
   | "clan_disuelto"
   | "clan_liderazgo"
-  | "jurado_pendiente"
-  | "jurado_validada"
   | "temporada_cerrada"
   | "reto_aceptado"
   | "reto_terminado"
@@ -563,7 +536,6 @@ export const MOTIVOS_REVISION: Record<ModerationFlag, string> = {
   duplicada: "La misma foto ya se usó antes",
   contenido: "Marcada por el filtro de contenido",
   reportada: "Alguien la ha reportado",
-  jurado: "Espera el voto del clan",
   implausible: "El verificador no la ve coherente con el hábito",
 };
 

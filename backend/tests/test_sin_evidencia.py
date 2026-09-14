@@ -6,7 +6,7 @@ condiciones:
 
 1. **como mucho uno activo**, o el producto se convierte en una lista de tareas;
 2. **la mitad de XP**, porque lo que se recompensa es demostrar el hábito;
-3. **fuera de donde afecta a otros**: ni retos, ni jurado, ni insignias de evidencia.
+3. **fuera de donde afecta a otros**: ni retos, ni insignias de evidencia.
 
 El HP y la racha **no** cambian: fallar duele lo mismo se demuestre o no. Penalizar dos
 veces la misma elección convertiría la válvula en una trampa.
@@ -14,7 +14,7 @@ veces la misma elección convertiría la válvula en una trampa.
 
 from app.core import game, scoring
 from app.core.config import settings
-from app.models.enums import Difficulty, EvidenceType, ModerationFlag
+from app.models.enums import Difficulty, EvidenceType
 from app.services import logros as logros_service
 from tests.factories import crear_habito, crear_log, crear_usuario
 
@@ -185,23 +185,6 @@ class TestDondeNoEntra:
 
         assert respuesta.status_code == 409
         assert respuesta.json()["code"] == "habito_sin_evidencia"
-
-    def test_no_va_al_jurado_del_clan(self, session, user, monkeypatch):
-        """Pedirle a cinco personas que voten sobre una casilla marcada gasta la única
-        atención que el jurado tiene."""
-        from app.services import logs as logs_service
-
-        monkeypatch.setattr(logs_service, "_hay_jurado", lambda session, user: True)  # noqa: ARG005
-        habito = crear_habito(
-            session, user, tipo_evidencia=EvidenceType.CHECKBOX, activo=True, activo_desde=None
-        )
-        habito.activo_desde = logs_service.local_today(user.timezone)
-        session.add(habito)
-        session.commit()
-
-        log = logs_service.registrar(session, user, habito)
-
-        assert log.motivo_revision is ModerationFlag.NINGUNA
 
     def test_no_cuenta_para_las_insignias_de_evidencia(self, session, user):
         con_prueba = crear_habito(session, user, nombre="Correr", activo=True)

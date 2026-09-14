@@ -150,7 +150,7 @@ class TestMarcador:
 
     def test_la_evidencia_rechazada_no_cuenta(self, session, user, rival, habito_mio, habito_rival):
         """Se lee de la evidencia real justo para esto: un contador incremental habría que
-        corregirlo desde el jurado y desde moderación."""
+        corregirlo desde moderación."""
         reto = _reto_en_marcha(session, user, rival, habito_mio, habito_rival)
         log = crear_log(session, user, habito_mio, fecha_local=reto.inicio)
         assert retos_service.dias_cumplidos(session, reto, user.id) == 1

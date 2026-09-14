@@ -51,7 +51,6 @@ def _a_salida(session: SessionDep, clan: Clan, user) -> ClanOut:  # noqa: ANN001
         max_miembros=clan.max_miembros,
         num_miembros=len(filas),
         soy_lider=any(m.user_id == user.id and m.es_lider for m in filas),
-        jurado_activo=clan.jurado_activo,
         miembros=[
             MiembroOut(
                 usuario=users_service.a_publico(usuarios[m.user_id]),

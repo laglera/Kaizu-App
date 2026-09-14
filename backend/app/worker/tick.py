@@ -56,7 +56,6 @@ POR_HORA: tuple[tuple[str, Callable[[datetime], object]], ...] = (
 # sigue vencido. Repetirlos por cada hora recuperada daría exactamente el mismo resultado,
 # así que corren una sola vez por tick.
 DEL_INSTANTE: tuple[tuple[str, Callable[[datetime], object]], ...] = (
-    ("resolve_jury", jobs.resolve_jury),
     ("close_season", jobs.close_season),
     ("close_challenges", jobs.close_challenges),
     ("check_plausibility", jobs.check_plausibility),

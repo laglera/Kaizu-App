@@ -50,7 +50,6 @@ class ClanOut(BaseModel):
     num_miembros: int
     soy_lider: bool
     # Si el clan valida por pares (Fase 3). Lo enciende el líder.
-    jurado_activo: bool
     miembros: list[MiembroOut]
 
 

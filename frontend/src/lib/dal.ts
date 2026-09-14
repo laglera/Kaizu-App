@@ -20,7 +20,6 @@ import type {
   ActiveHabitsSummary,
   Boleta,
   BuddyEstado,
-  ColaJurado,
   ClavePush,
   Tablon,
   EstadoCompartir,
@@ -149,11 +148,6 @@ export const getDiaDelClan = cache(async (): Promise<DiaDelClan | null> => {
   }
 });
 
-/** Lo que espera el voto de esta persona. Vacío y apagado si su clan no juzga. */
-export const getColaJurado = cache(async (): Promise<ColaJurado> => {
-  return conSesion<ColaJurado>(`${PREFIJO}/jurado`);
-});
-
 /** La clasificación de la división de esta persona. Entrar inscribe en la temporada. */
 export const getClasificacion = cache(async (): Promise<Clasificacion> => {
   return conSesion<Clasificacion>(`${PREFIJO}/liga`);
@@ -201,4 +195,3 @@ export const getSugerencias = cache(async (): Promise<Sugerencias> => {
 export const getAnalitica = cache(async (): Promise<Analitica> => {
   return conSesion<Analitica>(`${PREFIJO}/analitica`);
 });
-

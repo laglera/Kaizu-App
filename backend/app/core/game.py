@@ -45,20 +45,10 @@ HABIT_CHANGE_COOLDOWN_DAYS: Final[int] = 7
 
 # --- Clanes (Fase 3, PROJECT.md §7) ---
 # 3-6 personas. El mínimo no se impone al crear —un clan nace con una— sino que marca
-# cuándo el grupo tiene masa crítica para que la validación por pares funcione: con dos
-# miembros, el jurado es una sola persona y deja de ser un jurado.
+# cuándo el grupo tiene masa crítica para que valga la pena: con dos miembros no hay
+# grupo, hay una pareja, y para eso está el compañero.
 CLAN_MIN_MIEMBROS: Final[int] = 3
 CLAN_MAX_MIEMBROS: Final[int] = 6
-
-# --- Validación por pares (Fase 3, PROJECT.md §7 tarea 2) ---
-# Cuántos votos coincidentes deciden una evidencia. Dos y no uno: con un solo voto, el
-# veredicto depende de quién abra la app primero, y una persona sola decidiendo sobre la
-# evidencia de otra es exactamente la dinámica que el jurado quiere evitar.
-JURY_VOTES_TO_DECIDE: Final[int] = 2
-# Qué pasa con la evidencia que nadie mira. Se aprueba sola a las 48 horas: dejarla en el
-# limbo castigaría al autor por la inactividad de sus compañeros, que es lo único del
-# sistema sobre lo que no tiene ningún control.
-JURY_AUTO_APPROVE_HOURS: Final[int] = 48
 
 # --- Ligas por temporada (Fase 3, PROJECT.md §7 tarea 3) ---
 # Una semana. Más corta y la clasificación premia el pico de un día; más larga y quien

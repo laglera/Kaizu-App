@@ -96,7 +96,7 @@ class TestXp:
         log = crear_log(session, usuario, habito, fecha_local=temporada.inicio, xp_otorgado=30)
         assert ligas_service.xp_en(session, usuario, temporada) == 30
 
-        log.xp_otorgado = 0  # lo que hace el rechazo, del jurado o de moderación
+        log.xp_otorgado = 0  # lo que hace el rechazo de moderación
         session.add(log)
         session.commit()
 

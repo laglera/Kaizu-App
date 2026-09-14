@@ -43,7 +43,7 @@ contraseña a quien entró con Google.
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
 | Compañero | Invitación por enlace, su día y su evidencia, aplauso, avisos |
 | Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
-| Comunidad | Clanes de 3 a 6, validación por pares opcional, ligas semanales, retos, insignias, tablón y avisos push |
+| Comunidad | Clanes de 3 a 6, ligas semanales, retos, insignias, tablón y avisos push |
 | Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
 | Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior. Un mes, para todo el mundo |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |

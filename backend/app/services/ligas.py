@@ -2,7 +2,7 @@
 
 La competición que no reparte nada. Subir de división da estatus y ninguna ventaja de
 juego: en cuanto la clasificación premiara con XP o con HP, hacer trampa dejaría de ser
-una cuestión de amor propio y el jurado de la tarea 2 se convertiría en un tribunal.
+una cuestión de amor propio y habría que ponerse a vigilarla.
 
 **El XP de la temporada se calcula, no se acumula.** Sale de sumar lo que ya está en
 `habit_log.xp_otorgado` y `day_close.xp_bonus` dentro de las fechas de la temporada. Un

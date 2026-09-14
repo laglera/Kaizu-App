@@ -9,9 +9,9 @@ y el criterio de éxito —"30 minutos corriendo"— es de quien lo escribió.
 
 **El progreso se cuenta al leer.** Los días cumplidos salen de contar `habit_log` dentro
 del rango del reto; retirar una evidencia lo descuenta solo. Es el mismo criterio que las
-ligas y por el mismo motivo: un contador incremental habría que corregirlo desde el jurado
-y desde moderación, y el primero que se olvidara daría por ganado un reto con evidencia
-que ya no existe.
+ligas y por el mismo motivo: un contador incremental habría que corregirlo desde
+moderación, y el día que se olvidara daría por ganado un reto con evidencia que ya no
+existe.
 
 **Las fechas se fijan al aceptar.** Un reto que empezara a contar mientras la invitación
 duerme en un chat regalaría días a quien la mandó.
@@ -86,8 +86,8 @@ def dias_cumplidos(session: Session, reto: Challenge, user_id: int) -> int:
     """Días con evidencia no rechazada dentro del rango del reto.
 
     Cuenta lo mismo que cuenta el juego: `cuenta_como_cumplido` da por bueno todo lo que no
-    esté rechazado, revisión del jurado incluida. Si el jurado la rechaza después, esta
-    consulta deja de contarla sin que nadie tenga que avisar.
+    esté rechazado, lo que espera revisión incluido. Si moderación lo rechaza después, esta
+    consulta deja de contarlo sin que nadie tenga que avisar.
     """
     habito_id = reto.habito_de(user_id)
     if habito_id is None or reto.inicio is None or reto.fin is None:

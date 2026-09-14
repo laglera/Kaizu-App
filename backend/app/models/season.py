@@ -14,7 +14,7 @@ histórico y no debe cambiar nunca más.
 
 **Sin premio, solo estatus** (PROJECT.md §7). Subir de división no da XP ni
 ventajas de juego. En cuanto la clasificación reparta algo con valor, la presión por
-hacer trampa deja de ser teórica y el jurado de la tarea 2 pasa a ser un tribunal.
+hacer trampa deja de ser teórica, y entonces haría falta alguien que la juzgue.
 """
 
 from datetime import date, datetime

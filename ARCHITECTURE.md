@@ -511,6 +511,13 @@ que no debe cambiar aunque cambie lo que lo produjo.
 
 ## ADR-020 · La validación por pares vive detrás de un interruptor por clan
 
+**Retirado (14 de septiembre de 2026).** La validación por pares se ha eliminado. El
+interruptor que este ADR defendía acertó en lo que temía —que el jurado no es para todos
+los grupos— y la conclusión se ha llevado hasta el final: tampoco hacía falta para
+ninguno. La evidencia que estaba esperando voto se aprobó al migrar, por el mismo
+criterio que ya tenía el plazo de 48 horas.
+
+
 **Contexto.** El jurado (Fase 3, tarea 2) cambia el estado de la evidencia, que es del que
 cuelgan XP, HP y racha. Es el cambio más invasivo de la fase sobre el núcleo del juego.
 
