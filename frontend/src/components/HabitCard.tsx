@@ -43,7 +43,6 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
           <div className="flex flex-wrap items-center gap-2">
             <h3>{habit.nombre}</h3>
             {habit.activo ? <Badge tono="marca">Activo</Badge> : null}
-            {habit.verificacion_fuente ? <Badge>Se verifica solo</Badge> : null}
             {/* No se esconde: quien lo ve en el clan tiene que saber que ese día se marcó
                 sin prueba, y quien lo tiene, que vale la mitad. */}
             {habit.tipo_evidencia === "checkbox" ? <Badge tono="aviso">Sin prueba</Badge> : null}

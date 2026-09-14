@@ -27,14 +27,11 @@ from sqlmodel import Session, col, select
 from app.core.config import settings
 from app.core.time import local_today
 from app.db.session import engine
-from app.integrations.base import CredencialesRechazadasError
-from app.models.enums import AccountStatus, EstadoIntegracion
-from app.models.integration import IntegrationAccount
+from app.models.enums import AccountStatus
 from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
 from app.services import adaptativo as adaptativo_service
 from app.services import dayclose as dayclose_service
-from app.services import integraciones as integraciones_service
 from app.services import jurado as jurado_service
 from app.services import ligas as ligas_service
 from app.services import logs as logs_service
@@ -341,50 +338,6 @@ def suggest_adjustments(now_utc: datetime | None = None) -> int:
     return propuestas
 
 
-# --- Sincronización de integraciones (Fase 4) ---
-
-
-def sync_integrations(now_utc: datetime | None = None) -> int:
-    """Trae las actividades nuevas de quien tenga un servicio conectado.
-
-    **No mira zonas horarias**, a diferencia del cierre de día: una carrera se registra en
-    el día local de quien la hizo, y eso ya lo resuelve el servicio. Lo que importa aquí es
-    la frecuencia —cada hora— porque el valor de esto es que el hábito aparezca marcado
-    poco después de terminar de correr, no al día siguiente.
-
-    Sin credenciales de proveedor no hace nada y no falla: la integración es opcional, y un
-    worker que reviente cada hora porque falta una variable de entorno es peor que una
-    función que no está.
-    """
-    if not integraciones_service.disponible():
-        return 0
-
-    registros = 0
-    with Session(engine) as session:
-        cuentas = session.exec(
-            select(IntegrationAccount).where(
-                IntegrationAccount.estado == EstadoIntegracion.CONECTADA
-            )
-        )
-        for cuenta in list(cuentas):
-            user = session.get(User, cuenta.user_id)
-            if user is None or user.suspendido_en is not None:
-                continue
-            try:
-                registros += len(integraciones_service.sincronizar(session, user))
-            except CredencialesRechazadasError:
-                # El servicio ya la ha marcado como caducada y ha avisado. Aquí solo se
-                # pasa a la siguiente: una conexión rota no puede parar el barrido.
-                logger.info("Integración caducada", extra={"user_id": user.id})
-            except Exception:  # noqa: BLE001
-                session.rollback()
-                logger.exception("Fallo al sincronizar", extra={"user_id": cuenta.user_id})
-
-    if registros:
-        logger.info("Hábitos verificados por integración", extra={"registros": registros})
-    return registros
-
-
 # --- Plausibilidad de la evidencia (Fase 4) ---
 
 
@@ -398,7 +351,7 @@ def check_plausibility(now_utc: datetime | None = None) -> int:
 
     Sin backend configurado no hace nada, sin coste y sin error.
 
-    Acepta `now_utc` y no lo usa, como `sync_integrations`: la firma común es lo que
+    Acepta `now_utc` y no lo usa: la firma común es lo que
     permite que el planificador y el disparador externo (ADR-041) los llamen a todos
     igual, sin una excepción que recordar.
     """

@@ -11,8 +11,6 @@ from app.models.enums import (
     EvidenceType,
     Frequency,
     HabitCategory,
-    IntegrationProvider,
-    MetricaExterna,
 )
 from app.models.habit import TODOS_LOS_DIAS, dias_a_mascara, mascara_a_dias
 
@@ -48,11 +46,6 @@ class HabitOut(BaseModel):
     metrica_unidad: str | None
     meta_metrica: Decimal | None
     # Verificación automática (Fase 4): con qué se da por cumplido sin foto. `None` en
-    # `verificacion_fuente` significa que este hábito se registra a mano, que es lo normal.
-    verificacion_fuente: IntegrationProvider | None
-    verificacion_deporte: str | None
-    verificacion_metrica: MetricaExterna | None
-    verificacion_minimo: Decimal | None
     activo: bool
     activo_desde: date | None
     inactivo_desde: date | None
@@ -78,10 +71,6 @@ class HabitOut(BaseModel):
             metrica_nombre=habit.metrica_nombre,
             metrica_unidad=habit.metrica_unidad,
             meta_metrica=habit.meta_metrica,
-            verificacion_fuente=habit.verificacion_fuente,
-            verificacion_deporte=habit.verificacion_deporte,
-            verificacion_metrica=habit.verificacion_metrica,
-            verificacion_minimo=habit.verificacion_minimo,
             activo=habit.activo,
             activo_desde=habit.activo_desde,
             inactivo_desde=habit.inactivo_desde,

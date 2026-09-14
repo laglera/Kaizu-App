@@ -59,7 +59,6 @@ DEL_INSTANTE: tuple[tuple[str, Callable[[datetime], object]], ...] = (
     ("resolve_jury", jobs.resolve_jury),
     ("close_season", jobs.close_season),
     ("close_challenges", jobs.close_challenges),
-    ("sync_integrations", jobs.sync_integrations),
     ("check_plausibility", jobs.check_plausibility),
 )
 
@@ -120,8 +119,8 @@ def _ejecutar(nombre: str, job: Callable[[datetime], object], momento: datetime)
     """Ejecuta un job y devuelve su cifra. Un job que revienta no tumba el tick entero.
 
     Los jobs ya se protegen por dentro usuario a usuario; esto cubre lo que quede fuera de
-    esos bucles. Aquí importa más que el resto del tick corra: si `sync_integrations` se
-    cae porque Strava no responde, el cierre de día no puede quedarse sin hacer por eso.
+    esos bucles. Aquí importa más que el resto del tick corra: si una tarea se cae, el
+    cierre de día no puede quedarse sin hacer por eso.
     """
     try:
         resultado = job(momento)

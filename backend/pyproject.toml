@@ -27,10 +27,6 @@ dependencies = [
     # Firefox, Edge y en Safari con la app añadida a la pantalla de inicio. Inerte sin
     # VAPID_PRIVATE_KEY, igual que Sentry sin DSN.
     "pywebpush>=2.0",
-    # Fase 4: cifrado simétrico (Fernet) de los tokens de OAuth de las integraciones. Ya
-    # entraba como dependencia transitiva de python-jose y pywebpush; se declara porque
-    # ahora se usa directamente.
-    "cryptography>=43.0",
     # Fase 4: verificación de plausibilidad de la evidencia con un modelo de visión. Solo
     # se importa cuando PLAUSIBILITY_BACKEND=claude; sin clave el módulo queda inerte.
     "anthropic>=1.0",

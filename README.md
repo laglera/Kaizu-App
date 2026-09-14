@@ -45,7 +45,6 @@ contraseña a quien entró con Google.
 | Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
 | Comunidad | Clanes de 3 a 6, validación por pares opcional, ligas semanales, retos, insignias, tablón y avisos push |
 | Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
-| Conectada | Strava opcional: las carreras que ya registras dan por hechos tus hábitos de ejercicio |
 | Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior. Un mes, para todo el mundo |
 | Catálogo abierto | La comunidad propone hábitos y los vota: el voto ordena la cola, aprobar es humano |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
@@ -126,18 +125,9 @@ make push-keys   # imprime el par VAPID; pégalo en tu .env y reinicia la API
 Después, el botón de activar avisos aparece en la pantalla de avisos. En Chrome y Firefox funciona
 en `localhost`; en Safari hay que añadir la aplicación a la pantalla de inicio primero.
 
-**Las integraciones y la verificación con IA vienen apagadas.** Las dos son opcionales y la app
-funciona igual sin ellas:
-
-```bash
-make integration-key   # imprime INTEGRATIONS_SECRET_KEY; pégala en tu .env
-```
-
-Con esa clave y un `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET` de
-[una aplicación de Strava](https://www.strava.com/settings/api), la pantalla **Conexiones** deja
-enlazar la cuenta y el worker trae las actividades cada hora. La verificación de plausibilidad de
-la evidencia se enciende con `PLAUSIBILITY_BACKEND=claude` y `ANTHROPIC_API_KEY`, y solo mira las
-fotos de quien lo haya consentido expresamente desde su perfil
+**La verificación con IA viene apagada.** Es opcional y la app funciona igual sin ella: se
+enciende con `PLAUSIBILITY_BACKEND=claude` y `ANTHROPIC_API_KEY`, y solo mira las fotos de
+quien lo haya consentido expresamente desde su perfil
 ([ADR-026](ARCHITECTURE.md#adr-026--la-ia-juzga-plausibilidad-no-identidad-y-nunca-decide-sola)).
 
 **El correo no sale a ningún sitio en local**: con `EMAIL_BACKEND=console`, los mensajes de
@@ -173,7 +163,6 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make backup` / `make restore-test` | Volcado y prueba de restauración |
 | `make dev-user` | Crea la cuenta de desarrollo (idempotente) |
 | `make push-keys` | Genera el par de claves VAPID para el push |
-| `make integration-key` | Genera la clave que cifra los tokens de las integraciones |
 | `make lockfile` | Regenera `package-lock.json` dentro de Linux (ver abajo) |
 
 ## Variables de entorno
@@ -189,7 +178,7 @@ credenciales del bucket **en región UE** y `ENV=production`.
 
 ```
 backend/    FastAPI · SQLModel · Alembic · worker (APScheduler)
-            app/integrations/ y app/billing/ son lo único que habla con una API de terceros
+            app/identity/ y app/storage/ son lo que habla con una API de terceros
 frontend/   Next.js (App Router) · TypeScript · Tailwind
             public/ lleva el service worker, los iconos y la pantalla sin conexión
 scripts/    simulación de balance, backup y prueba de restauración

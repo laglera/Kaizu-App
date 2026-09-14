@@ -23,7 +23,6 @@ from app.routers import (
     cron,
     habits,
     health,
-    integraciones,
     jurado,
     ligas,
     logros,
@@ -110,7 +109,6 @@ app.include_router(compartir.router, prefix=settings.API_V1_PREFIX)
 app.include_router(push.router, prefix=settings.API_V1_PREFIX)
 app.include_router(tablon.router, prefix=settings.API_V1_PREFIX)
 app.include_router(sugerencias.router, prefix=settings.API_V1_PREFIX)
-app.include_router(integraciones.router, prefix=settings.API_V1_PREFIX)
 app.include_router(propuestas.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)

@@ -545,24 +545,6 @@ def habito_verificado(session: Session, destinatario: User, habito: str, detalle
     )
 
 
-def integracion_caducada(session: Session, destinatario: User, proveedor: str) -> None:
-    """La conexión con un servicio externo dejó de valer.
-
-    Con `dedupe_key` por proveedor y no por día: mientras siga sin reconectarse, cada
-    intento de sincronización volvería a detectarlo, y avisar una vez por hora de lo mismo
-    es la forma más rápida de que se apaguen los avisos.
-    """
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.INTEGRACION_CADUCADA,
-        f"{proveedor} se ha desconectado",
-        f"Vuelve a conectar {proveedor} para que tus hábitos se sigan verificando solos.",
-        {"proveedor": proveedor},
-        dedupe_key=f"integracion:{proveedor}:{destinatario.id}",
-    )
-
-
 def propuesta_resuelta(
     session: Session, autor: User, nombre: str, aprobada: bool, motivo: str | None
 ) -> None:

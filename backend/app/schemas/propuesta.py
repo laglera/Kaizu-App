@@ -31,8 +31,6 @@ class PropuestaCreate(BaseModel):
     def coherencia(self) -> Self:
         if self.tipo_evidencia is EvidenceType.CHECKBOX:
             raise ValueError("Un hábito del catálogo tiene que poder demostrarse")
-        if self.tipo_evidencia is EvidenceType.DISPOSITIVO:
-            raise ValueError("La verificación automática se configura en cada hábito, no aquí")
         if bool(self.metrica_nombre) != bool(self.metrica_unidad):
             raise ValueError("La métrica necesita nombre y unidad, o ninguno de los dos")
         if self.meta_metrica is not None and not self.metrica_nombre:
