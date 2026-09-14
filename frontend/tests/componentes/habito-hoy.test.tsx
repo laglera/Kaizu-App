@@ -40,8 +40,6 @@ function registrado(valor: string): HabitoDelDia {
       valor_metrica: valor,
       nota: null,
       xp_otorgado: 10,
-      aplausos: 0,
-      he_aplaudido: false,
     },
   };
 }

@@ -85,14 +85,13 @@ class TestQueSeEmpuja:
         rápida de que alguien apague las notificaciones."""
         assert NotificationType.HABITO_PENDIENTE in push_service.EMPUJABLES
 
-        assert NotificationType.BUDDY_REACCION not in push_service.EMPUJABLES
         assert NotificationType.CLAN_MIEMBRO_NUEVO not in push_service.EMPUJABLES
         assert NotificationType.LOGRO_DESBLOQUEADO not in push_service.EMPUJABLES
 
     def test_lo_no_empujable_no_se_envia(self, session, user, con_claves):
         push_service.suscribir(session, user, "https://push.example/abc", "k", "a")
         enviados = push_service.enviar(
-            session, user, NotificationType.BUDDY_REACCION, "Te han aplaudido", "Alguien te vio"
+            session, user, NotificationType.CLAN_MIEMBRO_NUEVO, "Alguien ha entrado", "En tu clan"
         )
         assert enviados == 0
 

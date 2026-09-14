@@ -1,12 +1,10 @@
 "use client";
 
-import { HandsClappingIcon } from "@phosphor-icons/react";
 import { useActionState, useState, useTransition } from "react";
 
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Badge, Button, Card, Field, Input, Textarea } from "@/components/ui";
 import {
-  alternarAplausoDeClan,
   crearClan,
   disolverClan,
   expulsarMiembro,
@@ -14,8 +12,7 @@ import {
   salirDelClan,
   type EstadoClanAccion,
 } from "@/lib/actions/clan";
-import { cuandoEmpieza } from "@/lib/fechas";
-import type { Clan, DiaDeMiembro, HabitoDelDia, MiembroClan } from "@/lib/types";
+import type { Clan, MiembroClan } from "@/lib/types";
 
 /** Enlace de invitación: se muestra una vez y se copia. */
 function EnlaceCompartible({ enlace }: { enlace: string }) {
@@ -261,153 +258,3 @@ export function SalirDelClan({ soyLider }: { soyLider: boolean }) {
 }
 
 /** El día de un miembro: su marcador y sus hábitos con evidencia. */
-export function DiaDeMiembroDelClan({ miembro, soyYo }: { miembro: DiaDeMiembro; soyYo: boolean }) {
-  const nombre = miembro.usuario.display_name ?? miembro.usuario.username;
-  const cumplidos = miembro.habitos.filter((h) => h.log !== null).length;
-  const hp = Number(miembro.hp_actual);
-
-  return (
-    <section className="bg-superficie border-borde rounded-caja border p-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3>{soyYo ? "Tú" : nombre}</h3>
-          <span className="text-texto-suave text-xs">
-            nivel {miembro.nivel} · racha de {miembro.racha_actual}
-          </span>
-        </div>
-        <p className="font-mono text-sm">
-          {cumplidos}/{miembro.habitos.length}
-        </p>
-      </header>
-
-      <div
-        role="meter"
-        aria-valuenow={hp}
-        aria-valuemin={0}
-        aria-valuemax={miembro.hp_max}
-        aria-label={`Puntos de vida de ${nombre}`}
-        className="border-borde rounded-pastilla mt-3 h-1.5 overflow-hidden border"
-      >
-        <div
-          className="bg-hp rounded-pastilla h-full"
-          style={{ width: `${Math.max(0, Math.min(100, (hp / miembro.hp_max) * 100))}%` }}
-        />
-      </div>
-
-      {miembro.habitos.length === 0 ? (
-        <p className="text-texto-suave mt-4 text-sm">{diaVacio(miembro, soyYo)}</p>
-      ) : (
-        <ul className="mt-4 flex flex-col gap-3">
-          {miembro.habitos.map((habito) => (
-            <HabitoDeMiembro key={habito.habit_id} habito={habito} propio={soyYo} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function HabitoDeMiembro({ habito, propio }: { habito: HabitoDelDia; propio: boolean }) {
-  const log = habito.log;
-
-  return (
-    <li className="border-borde border-t pt-3 first:border-0 first:pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-medium">{habito.nombre}</p>
-          <p className="text-texto-suave mt-0.5 text-sm">{habito.criterio_exito}</p>
-        </div>
-        {log ? (
-          propio ? (
-            <Badge tono="marca">Hecho</Badge>
-          ) : (
-            <AplausoDeClan log={log} />
-          )
-        ) : (
-          <Badge>Pendiente</Badge>
-        )}
-      </div>
-      {log ? <EvidenciaDelClan log={log} /> : null}
-    </li>
-  );
-}
-
-function AplausoDeClan({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
-  const [pendiente, startTransition] = useTransition();
-  return (
-    <Button
-      variante={log.he_aplaudido ? "primario" : "secundario"}
-      disabled={pendiente}
-      aria-pressed={log.he_aplaudido}
-      onClick={() =>
-        startTransition(() => alternarAplausoDeClan(log.id, log.he_aplaudido).then(() => undefined))
-      }
-    >
-      <HandsClappingIcon
-        aria-hidden="true"
-        size={18}
-        weight={log.he_aplaudido ? "fill" : "regular"}
-      />
-      <span>{log.aplausos}</span>
-      <span className="sr-only">
-        {log.he_aplaudido ? "Quitar tu aplauso" : "Aplaudir esta evidencia"}
-      </span>
-    </Button>
-  );
-}
-
-function EvidenciaDelClan({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
-  // Un hábito marcado sin prueba se dice, no se disimula: en el clan cambia lo que
-  // significa ver el día de otro como cumplido (ADR-028).
-  if (log.tipo_evidencia === "checkbox") {
-    return (
-      <p className="border-hp/40 bg-aviso-suave rounded-caja mt-3 border px-3 py-2 text-xs">
-        Marcado sin prueba.
-      </p>
-    );
-  }
-  if (log.evidencia_texto) {
-    return (
-      <blockquote className="border-borde mt-3 border-l-2 pl-3 text-sm">
-        {log.evidencia_texto}
-      </blockquote>
-    );
-  }
-  if (log.evidencia_purgada) {
-    return <p className="text-texto-suave mt-3 text-xs">La imagen ya cumplió su retención.</p>;
-  }
-  if (!log.evidencia_url) return null;
-  if (log.tipo_evidencia === "video") {
-    return (
-      <video
-        controls
-        src={log.evidencia_url}
-        className="border-borde rounded-caja mt-3 max-h-56 w-full border"
-      />
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- URL firmada de vida corta.
-    <img
-      src={log.evidencia_url}
-      alt="Evidencia de alguien de tu clan"
-      className="border-borde rounded-caja mt-3 max-h-56 w-full border object-contain"
-    />
-  );
-}
-
-/**
- * Por qué no hay nada que ver en el día de alguien. No es lo mismo no haber elegido
- * hábitos que haberlos elegido hoy —cuentan desde mañana— o tener el día libre, y el
- * primer día de quien acaba de entrar en el clan es justo cuando más se mira.
- */
-function diaVacio(miembro: DiaDeMiembro, soyYo: boolean): string {
-  if (miembro.habitos_activos === 0) {
-    return soyYo ? "Todavía no has elegido tus hábitos." : "Todavía no ha elegido sus hábitos.";
-  }
-  if (miembro.empiezan_el) {
-    const cuando = cuandoEmpieza(miembro.fecha, miembro.empiezan_el);
-    return soyYo ? `Tus hábitos empiezan ${cuando}.` : `Sus hábitos empiezan ${cuando}.`;
-  }
-  return soyYo ? "Hoy no te toca ningún hábito." : "Hoy no le toca ningún hábito.";
-}

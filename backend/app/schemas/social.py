@@ -59,12 +59,6 @@ class AceptarInvitacion(BaseModel):
     codigo: str = Field(min_length=8, max_length=128)
 
 
-class ReaccionOut(BaseModel):
-    habit_log_id: int
-    aplausos: int
-    he_aplaudido: bool
-
-
 class NotificacionOut(BaseModel):
     id: int
     tipo: NotificationType

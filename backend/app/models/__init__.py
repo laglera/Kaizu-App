@@ -17,7 +17,6 @@ from app.models.habit_log import HabitLog
 from app.models.message import ClanMessage
 from app.models.notification import Notification
 from app.models.push import PushSubscription
-from app.models.reaction import Reaction
 from app.models.report import EvidenceReport
 from app.models.scheduler_run import SchedulerRun
 from app.models.season import Season, SeasonEntry
@@ -42,7 +41,6 @@ __all__ = [
     "Notification",
     "PushSubscription",
     "OneTimeToken",
-    "Reaction",
     "RefreshToken",
     "Season",
     "SeasonEntry",

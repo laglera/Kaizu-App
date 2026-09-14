@@ -92,9 +92,8 @@ export function ActivarAvisos({ clavePublica }: { clavePublica: string }) {
       <div>
         <h2>Avisos en el móvil</h2>
         <p className="text-texto-suave mt-1 text-sm">
-          Solo lo que caduca: el hábito que queda pendiente al final del día, la evidencia que
-          espera tu voto, el reto que acaba. Los aplausos y las novedades del clan se quedan en la
-          campana.
+          Solo lo que caduca: el hábito que queda pendiente al final del día, la evidencia que el
+          reto que acaba. Las novedades del clan se quedan en la campana.
         </p>
       </div>
 

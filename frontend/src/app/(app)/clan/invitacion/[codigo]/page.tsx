@@ -51,8 +51,8 @@ export default async function InvitacionClanPage({
 
       <Card className="flex flex-col gap-4">
         <p className="text-sm">
-          Dentro veréis los hábitos de cada día de los demás y su evidencia, y podréis aplaudiros.
-          Ellos verán la tuya. Puedes salir cuando quieras, sin pedir permiso a nadie.
+          Dentro compartiréis el tablón, la liga y los retos. Ellos verán la tuya. Puedes salir
+          cuando quieras, sin pedir permiso a nadie.
         </p>
         {clan.lleno ? (
           <p className="text-peligro text-sm">

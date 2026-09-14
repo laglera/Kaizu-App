@@ -1,15 +1,9 @@
 import type { Metadata } from "next";
 
-import {
-  DiaDeMiembroDelClan,
-  FundarClan,
-  GobiernoDelClan,
-  Miembros,
-  SalirDelClan,
-} from "@/components/Clan";
+import { FundarClan, GobiernoDelClan, Miembros, SalirDelClan } from "@/components/Clan";
 import { Tablon } from "@/components/Tablon";
-import { ButtonLink, Card, EmptyState } from "@/components/ui";
-import { getClan, getDiaDelClan, getTablon, getUsuario } from "@/lib/dal";
+import { ButtonLink, EmptyState } from "@/components/ui";
+import { getClan, getTablon, getUsuario } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Clan · Kaizu" };
 
@@ -35,8 +29,8 @@ export default async function ClanPage() {
     );
   }
 
-  // El día se pide solo cuando hay clan: sin él, `/clanes/dia` responde 404 a propósito.
-  const [dia, tablon] = await Promise.all([getDiaDelClan(), getTablon()]);
+  // El tablón se pide solo cuando hay clan: sin él, `/tablon` responde 404 a propósito.
+  const tablon = await getTablon();
 
   return (
     <div className="flex flex-col gap-8">
@@ -56,25 +50,6 @@ export default async function ClanPage() {
       {clan.soy_lider ? <GobiernoDelClan clan={clan} /> : null}
 
       {tablon ? <Tablon mensajes={tablon.mensajes} /> : null}
-
-      <section className="flex flex-col gap-3">
-        <h2>El día de cada uno</h2>
-        {dia && dia.miembros.length > 0 ? (
-          <div className="flex flex-col gap-4">
-            {dia.miembros.map((miembro) => (
-              <DiaDeMiembroDelClan
-                key={miembro.usuario.id}
-                miembro={miembro}
-                soyYo={miembro.usuario.id === usuario.id}
-              />
-            ))}
-          </div>
-        ) : (
-          <Card>
-            <p className="text-texto-suave text-sm">Hoy no hay nada que mirar todavía.</p>
-          </Card>
-        )}
-      </section>
 
       <div className="flex flex-wrap items-center gap-4">
         <SalirDelClan soyLider={clan.soy_lider} />

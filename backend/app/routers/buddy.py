@@ -1,4 +1,4 @@
-"""Compañero: invitación, aceptación, su día y los aplausos (DECISIONS.md §5)."""
+"""Compañero: invitación, aceptación y su día (DECISIONS.md §5)."""
 
 from fastapi import APIRouter, status
 
@@ -6,7 +6,6 @@ from app.api.deps import CurrentUser, SessionDep, UnblockedUser
 from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.models.habit_log import HabitLog
-from app.models.reaction import APLAUSO
 from app.schemas.auth import MessageResponse
 from app.schemas.log import HabitDelDia, HabitLogOut
 from app.schemas.social import (
@@ -16,7 +15,6 @@ from app.schemas.social import (
     InvitacionOut,
     InvitacionPendienteOut,
     InvitacionPreviewOut,
-    ReaccionOut,
 )
 from app.services import buddy as buddy_service
 from app.services import habits as habits_service
@@ -109,11 +107,7 @@ def dia_del_companero(session: SessionDep, user: CurrentUser) -> DiaDelCompanero
                 metrica_nombre=h.metrica_nombre,
                 metrica_unidad=h.metrica_unidad,
                 log=(
-                    HabitLogOut.desde_modelo(
-                        log,
-                        logs_service.evidencia_url(log),
-                        any(r.user_id == user.id and r.tipo == APLAUSO for r in log.reacciones),
-                    )
+                    HabitLogOut.desde_modelo(log, logs_service.evidencia_url(log))
                     if (log := logs.get(h.id)) is not None
                     else None
                 ),
@@ -121,20 +115,6 @@ def dia_del_companero(session: SessionDep, user: CurrentUser) -> DiaDelCompanero
             for h in habitos
         ],
     )
-
-
-@router.post("/aplausos/{log_id}", response_model=ReaccionOut)
-def aplaudir(log_id: int, session: SessionDep, user: CurrentUser) -> ReaccionOut:
-    log = _log_del_companero(session, user, log_id)
-    total = buddy_service.aplaudir(session, user, log)
-    return ReaccionOut(habit_log_id=log_id, aplausos=total, he_aplaudido=True)
-
-
-@router.delete("/aplausos/{log_id}", response_model=ReaccionOut)
-def quitar_aplauso(log_id: int, session: SessionDep, user: CurrentUser) -> ReaccionOut:
-    log = _log_del_companero(session, user, log_id)
-    total = buddy_service.quitar_aplauso(session, user, log)
-    return ReaccionOut(habit_log_id=log_id, aplausos=total, he_aplaudido=False)
 
 
 def _log_del_companero(session: SessionDep, user, log_id: int):  # noqa: ANN001, ANN202

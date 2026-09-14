@@ -1,16 +1,10 @@
 "use client";
 
-import { HandsClappingIcon } from "@phosphor-icons/react";
 import { useState, useTransition } from "react";
 
 import { Badge, Button, Card, Select, Textarea } from "@/components/ui";
 import { reportarEvidencia } from "@/lib/actions/logs";
-import {
-  alternarAplauso,
-  cancelarInvitacion,
-  crearInvitacion,
-  terminarPareja,
-} from "@/lib/actions/social";
+import { cancelarInvitacion, crearInvitacion, terminarPareja } from "@/lib/actions/social";
 import { ESTADOS_LOG, MOTIVOS_REPORTE, type HabitoDelDia, type ReportReason } from "@/lib/types";
 
 /**
@@ -52,8 +46,8 @@ export function InvitarCompanero({ hayPendiente }: { hayPendiente: boolean }) {
       <div>
         <h2>Invita a alguien</h2>
         <p className="text-texto-suave mt-1 text-sm">
-          Veréis el día del otro y podréis aplaudiros. Comparte el enlace por donde quieras: quien
-          lo abra y tenga cuenta se convierte en tu compañero.
+          Veréis el día del otro. Comparte el enlace por donde quieras: quien lo abra y tenga cuenta
+          se convierte en tu compañero.
         </p>
       </div>
 
@@ -127,7 +121,7 @@ export function TerminarPareja({ nombre }: { nombre: string }) {
   );
 }
 
-/** Un hábito del compañero, con su evidencia, el aplauso y el botón de reporte. */
+/** Un hábito del compañero, con su evidencia y el botón de reporte. */
 export function HabitoDelCompanero({ habito }: { habito: HabitoDelDia }) {
   const log = habito.log;
 
@@ -147,36 +141,11 @@ export function HabitoDelCompanero({ habito }: { habito: HabitoDelDia }) {
           </div>
           <p className="text-texto-suave mt-1 text-sm">{habito.criterio_exito}</p>
         </div>
-        {log ? <Aplauso log={log} /> : null}
       </div>
 
       {log ? <EvidenciaAjena log={log} /> : null}
       {log ? <Reportar logId={log.id} /> : null}
     </li>
-  );
-}
-
-function Aplauso({ log }: { log: NonNullable<HabitoDelDia["log"]> }) {
-  const [pendiente, startTransition] = useTransition();
-  return (
-    <Button
-      variante={log.he_aplaudido ? "primario" : "secundario"}
-      disabled={pendiente}
-      aria-pressed={log.he_aplaudido}
-      onClick={() =>
-        startTransition(() => alternarAplauso(log.id, log.he_aplaudido).then(() => undefined))
-      }
-    >
-      <HandsClappingIcon
-        aria-hidden="true"
-        size={18}
-        weight={log.he_aplaudido ? "fill" : "regular"}
-      />
-      <span>{log.aplausos}</span>
-      <span className="sr-only">
-        {log.he_aplaudido ? "Quitar tu aplauso" : "Aplaudir esta evidencia"}
-      </span>
-    </Button>
   );
 }
 
