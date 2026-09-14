@@ -1,8 +1,8 @@
 /**
  * La boleta imprimible, que es también el PDF.
  *
- * Se enlaza desde la boleta y desde la analítica para cualquiera, así que tiene que
- * abrirse para cualquiera: sin premium, con las semanas de los 30 días libres.
+ * Se enlaza desde la boleta y desde la analítica, y saca las semanas del mes, que es la
+ * única ventana que tiene la analítica.
  */
 
 import { render, screen } from "@testing-library/react";
@@ -21,7 +21,7 @@ const dal = vi.hoisted(() => ({
     liga: "Bronce",
     por_habito: [],
   })),
-  getAnalitica: vi.fn(async (dias: number) => ({ dias, semanas: [] })),
+  getAnalitica: vi.fn(async () => ({ dias: 30, semanas: [] })),
 }));
 
 vi.mock("@/lib/dal", () => dal);
@@ -31,21 +31,12 @@ const { default: BoletaImprimiblePage } = await import("@/app/(app)/boleta/impri
 beforeEach(() => dal.getAnalitica.mockClear());
 
 describe("la boleta imprimible", () => {
-  it("sin premium pide los 30 días libres, no los 90 que el backend le negaría", async () => {
-    dal.getUsuario.mockResolvedValue({ username: "ana", display_name: null, premium: false });
+  it("saca las semanas del mes", async () => {
+    dal.getUsuario.mockResolvedValue({ username: "ana", display_name: null });
 
     render(await BoletaImprimiblePage());
 
-    expect(dal.getAnalitica).toHaveBeenCalledWith(30);
+    expect(dal.getAnalitica).toHaveBeenCalledWith();
     expect(screen.getByText("Los últimos 30 días, semana a semana")).toBeInTheDocument();
-  });
-
-  it("con premium sigue sacando 90 días", async () => {
-    dal.getUsuario.mockResolvedValue({ username: "ana", display_name: null, premium: true });
-
-    render(await BoletaImprimiblePage());
-
-    expect(dal.getAnalitica).toHaveBeenCalledWith(90);
-    expect(screen.getByText("Los últimos 90 días, semana a semana")).toBeInTheDocument();
   });
 });

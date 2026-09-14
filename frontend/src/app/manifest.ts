@@ -35,7 +35,7 @@ export default function manifest(): MetadataRoute.Manifest {
     // fondo del arranque es `--fondo` porque es lo que va a haber debajo cuando termine, y
     // el color de tema es `--superficie` porque la barra de estado tiene que continuar la
     // barra de navegación. Una franja verde encima de un encabezado blanco se lee como una
-    // pieza pegada. Ninguno de los cuatro temas premium redefine `--superficie`, así que
+    // pieza pegada. `--superficie` es la misma en toda la aplicación, así que
     // este valor vale para todos.
     background_color: "#fbfbfa",
     theme_color: "#ffffff",

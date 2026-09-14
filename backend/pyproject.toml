@@ -38,7 +38,6 @@ dependencies = [
     # que `anthropic`. Es el SDK del proveedor y no una implementación propia sobre httpx
     # a propósito: la verificación de firma del webhook es el único trozo del sistema
     # donde un error sutil se traduce en suscripciones regaladas (ADR-030).
-    "stripe>=15.6",
 ]
 
 [project.optional-dependencies]

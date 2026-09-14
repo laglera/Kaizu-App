@@ -16,13 +16,13 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get("/me", response_model=UserMe)
 def leer_perfil(session: SessionDep, user: CurrentUser) -> UserMe:
-    return users_service.a_privado(session, user)
+    return users_service.a_privado(user)
 
 
 @router.patch("/me", response_model=UserMe)
 def actualizar_perfil(datos: UserUpdate, user: CurrentUser, session: SessionDep) -> UserMe:
     actualizado = users_service.actualizar(session, user, datos)
-    return users_service.a_privado(session, actualizado)
+    return users_service.a_privado(actualizado)
 
 
 @router.put("/me/avatar", response_model=UserMe)
@@ -41,7 +41,7 @@ async def subir_avatar(
     actualizado = users_service.cambiar_avatar(
         session, user, contenido, file.content_type or "", file.filename or "avatar"
     )
-    return users_service.a_privado(session, actualizado)
+    return users_service.a_privado(actualizado)
 
 
 @router.get("/{username}", response_model=UserPublic)

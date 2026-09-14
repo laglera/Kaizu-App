@@ -36,8 +36,8 @@ class Clan(SQLModel, table=True):
     __tablename__ = "clan"
     __table_args__ = (
         # El tamaño se guarda por clan y no como constante global por la misma razón que
-        # `hp_max` vive en el usuario: habilita clanes más grandes como recompensa o como
-        # ventaja premium (Fase 5) sin migrar nada.
+        # `hp_max` vive en el usuario: habilita clanes más grandes como recompensa sin
+        # migrar nada.
         CheckConstraint("max_miembros >= 2", name="ck_clan_max_miembros"),
     )
 

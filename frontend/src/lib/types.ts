@@ -11,11 +11,6 @@ export type Difficulty = "facil" | "medio" | "dificil";
 export type Frequency = "diario" | "semanal" | "personalizado";
 export type AccountStatus = "activa" | "bloqueada";
 
-/** Fase 5. El tema libre es `kaizu`; los otros tres son premium. */
-export type TemaInterfaz = "kaizu" | "indigo" | "ciruela" | "pizarra";
-export type PlanPremium = "mensual" | "anual";
-export type EstadoSuscripcion = "activa" | "impagada" | "cancelada";
-
 export type HabitCategory =
   | "salud"
   | "ejercicio"
@@ -35,8 +30,6 @@ export type UserPublic = {
   bio: string | null;
   nivel: number;
   racha_actual: number;
-  /** Fase 5: el distintivo de quien paga la factura. No da nada, igual que una insignia. */
-  premium: boolean;
 };
 
 export type UserMe = UserPublic & {
@@ -59,8 +52,6 @@ export type UserMe = UserPublic & {
   consent_evidencia: boolean;
   /** Fase 4: permiso para mandar las fotos al verificador de plausibilidad. */
   consent_ia: boolean;
-  /** El tema que hay que pintar, que no siempre es el guardado: sin premium, el libre. */
-  tema: TemaInterfaz;
   creado_en: string;
 };
 
@@ -808,78 +799,4 @@ export type Propuestas = {
   puedo_proponer: boolean;
   abiertas: Propuesta[];
   resueltas: Propuesta[];
-};
-
-// --- Fase 5: premium ---
-
-export type Beneficio = {
-  codigo: string;
-  titulo: string;
-  descripcion: string;
-};
-
-/** Lo que premium no incluye, con el motivo. Se enseña: es parte de la oferta. */
-export type Rechazado = {
-  titulo: string;
-  motivo: string;
-};
-
-export type Suscripcion = {
-  estado: EstadoSuscripcion;
-  plan: PlanPremium | null;
-  periodo_fin: string | null;
-  cancelar_al_final: boolean;
-};
-
-/** Un precio tal como lo devuelve Stripe. El frontend no guarda importes. */
-export type Precio = {
-  plan: PlanPremium;
-  importe_centimos: number;
-  moneda: string;
-};
-
-export type Factura = {
-  id: string;
-  fecha: string;
-  importe_centimos: number;
-  moneda: string;
-  pagada: boolean;
-  /** La página de la factura en Stripe. Suya, no nuestra. */
-  url: string | null;
-};
-
-export type Premium = {
-  /** Si este servidor tiene la pasarela configurada. Sin ella no hay nada que comprar. */
-  disponible: boolean;
-  premium: boolean;
-  suscripcion: Suscripcion | null;
-  precios: Precio[];
-  beneficios: Beneficio[];
-  no_incluido: Rechazado[];
-  tema: TemaInterfaz;
-  temas: TemaInterfaz[];
-};
-
-/** El nombre que se enseña de cada tema. El backend solo manda el identificador. */
-export const TEMAS: Record<TemaInterfaz, string> = {
-  kaizu: "Kaizu",
-  indigo: "Índigo",
-  ciruela: "Ciruela",
-  pizarra: "Pizarra",
-};
-
-/** El embudo de free a premium (Fase 5, tarea 4). Solo lo ve quien modera. */
-export type Conversion = {
-  ventana_dias: number;
-  usuarios: number;
-  verificados: number;
-  activos: number;
-  premium: number;
-  tasa_sobre_usuarios: number;
-  tasa_sobre_activos: number;
-  por_plan: Record<string, number>;
-  altas: number;
-  bajas: number;
-  cancelaciones_pendientes: number;
-  impagadas: number;
 };

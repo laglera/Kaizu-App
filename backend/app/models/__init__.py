@@ -8,7 +8,6 @@ su causa. Importando aquí, tocar cualquier modelo los registra todos.
 """
 
 from app.models.achievement import UserAchievement
-from app.models.billing_event import BillingEvent
 from app.models.buddy import Buddy
 from app.models.challenge import Challenge
 from app.models.clan import Clan, ClanMember
@@ -27,13 +26,11 @@ from app.models.rest import RestPeriod
 from app.models.scheduler_run import SchedulerRun
 from app.models.season import Season, SeasonEntry
 from app.models.shared_card import SharedCard
-from app.models.subscription import Subscription
 from app.models.suggestion import HabitSuggestion
 from app.models.token import OneTimeToken, RefreshToken
 from app.models.user import User
 
 __all__ = [
-    "BillingEvent",
     "Buddy",
     "UserAchievement",
     "Challenge",
@@ -60,7 +57,6 @@ __all__ = [
     "Season",
     "SeasonEntry",
     "SharedCard",
-    "Subscription",
     "SchedulerRun",
     "User",
 ]

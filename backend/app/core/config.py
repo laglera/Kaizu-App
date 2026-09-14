@@ -198,23 +198,6 @@ class Settings(BaseSettings):
     # mundo a volver a conectar, y por eso NO se deriva de JWT_SECRET_KEY.
     INTEGRATIONS_SECRET_KEY: str = ""
 
-    # --- Pasarela de pago (Fase 5, ADR-030) ---
-    # Sin estas claves la aplicación no ofrece suscribirse y todo lo demás funciona igual,
-    # como Sentry sin DSN. Se sacan del panel de Stripe: la clave secreta de
-    # https://dashboard.stripe.com/apikeys y los dos identificadores de precio de los
-    # productos que se creen allí (`price_...`, no `prod_...`).
-    #
-    # El importe NO se configura aquí a propósito: lo dice Stripe y se lee de allí. Dos
-    # sitios donde escribir un precio son dos sitios que pueden discrepar, y anunciar un
-    # precio distinto del que se cobra es un problema legal, no un fallo de interfaz.
-    STRIPE_SECRET_KEY: str = ""
-    STRIPE_PRICE_MENSUAL: str = ""
-    STRIPE_PRICE_ANUAL: str = ""
-    # El secreto con el que se firma cada aviso del webhook (`whsec_...`). Sin él la ruta
-    # del webhook rechaza todo: un endpoint público que acepta "esta persona ha pagado"
-    # sin comprobar quién lo dice es una suscripción gratis para cualquiera.
-    STRIPE_WEBHOOK_SECRET: str = ""
-
     # --- Moderación de contenido (DECISIONS.md §6.3) ---
     # `noop` no clasifica nada y deja pasar la evidencia; la detección de reutilización por
     # pHash funciona igualmente porque no depende de ningún proveedor externo. Cuando se

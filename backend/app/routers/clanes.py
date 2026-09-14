@@ -26,7 +26,6 @@ from app.schemas.social import ReaccionOut
 from app.services import clanes as clanes_service
 from app.services import habits as habits_service
 from app.services import logs as logs_service
-from app.services import premium as premium_service
 from app.services import reacciones as reacciones_service
 from app.services import users as users_service
 
@@ -44,7 +43,6 @@ def _a_salida(session: SessionDep, clan: Clan, user) -> ClanOut:  # noqa: ANN001
     usuarios = {u.id: u for u in clanes_service.usuarios_del_clan(session, clan)}
     # El distintivo de quien paga (Fase 5). Se resuelve de una vez para todo el clan: una
     # consulta por miembro convertiría esta pantalla en siete.
-    mecenas = premium_service.premium_ids(session, list(usuarios))
     return ClanOut(
         id=clan.id,
         nombre=clan.nombre,
@@ -56,7 +54,7 @@ def _a_salida(session: SessionDep, clan: Clan, user) -> ClanOut:  # noqa: ANN001
         jurado_activo=clan.jurado_activo,
         miembros=[
             MiembroOut(
-                usuario=users_service.a_publico(usuarios[m.user_id], m.user_id in mecenas),
+                usuario=users_service.a_publico(usuarios[m.user_id]),
                 rol=m.rol,
                 unido_en=m.unido_en,
             )
@@ -130,7 +128,6 @@ def disolver(session: SessionDep, user: CurrentUser) -> MessageResponse:
 def dia_del_clan(session: SessionDep, user: CurrentUser) -> DiaDelClanOut:
     """El día de cada miembro: qué le tocaba, qué ha cumplido y su evidencia."""
     clan, filas = clanes_service.dia_del_clan(session, user)
-    mecenas = premium_service.premium_ids(session, [miembro.id for miembro, *_ in filas])
     por_empezar = {
         miembro.id: habits_service.por_empezar(session, miembro, dia) for miembro, dia, *_ in filas
     }
@@ -139,7 +136,7 @@ def dia_del_clan(session: SessionDep, user: CurrentUser) -> DiaDelClanOut:
         nombre=clan.nombre,
         miembros=[
             DiaDeMiembroOut(
-                usuario=users_service.a_publico(miembro, miembro.id in mecenas),
+                usuario=users_service.a_publico(miembro),
                 fecha=dia,
                 nivel=miembro.nivel,
                 racha_actual=miembro.racha_actual,

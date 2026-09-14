@@ -7,7 +7,6 @@ from fastapi import APIRouter, Query, Response
 
 from app.api.deps import CurrentUser, SessionDep
 from app.core import scoring
-from app.core.premium import ANALITICA_DIAS_GRATIS
 from app.schemas.analitica import (
     AnaliticaOut,
     DiaCalendarioOut,
@@ -18,7 +17,6 @@ from app.schemas.analitica import (
 from app.schemas.stats import BoletaOut, MetricaHabitoOut, ProgresoNivelOut, PuntoDiarioOut
 from app.services import analitica as analitica_service
 from app.services import export as export_service
-from app.services import premium as premium_service
 from app.services import stats as stats_service
 
 router = APIRouter(tags=["progreso"])
@@ -60,9 +58,11 @@ def boleta(
 def analitica(
     session: SessionDep,
     user: CurrentUser,
-    # La ventana por defecto es la gratuita: quien no paga tiene que encontrarse la
-    # pantalla funcionando, no un 403 nada más entrar. Pedir más es una elección explícita.
-    dias: int = Query(default=ANALITICA_DIAS_GRATIS, ge=7, le=365),
+    # Una sola ventana, la del mes: el tope y el valor por defecto son el mismo número
+    # porque ya no hay nada más largo que pedir.
+    dias: int = Query(
+        default=analitica_service.VENTANA_DIAS, ge=7, le=analitica_service.VENTANA_DIAS
+    ),
 ) -> AnaliticaOut:
     """Tendencia, comparación con el periodo anterior y desglose por día y por hábito.
 
@@ -70,10 +70,9 @@ def analitica(
     y esto es la evolución. Mezclarlas obligaría a calcular las series largas cada vez que
     alguien abre el resumen del mes, que es la pantalla que más se visita.
 
-    Las ventanas de más de un mes son premium desde la Fase 5 (ADR-029). El mes entero
-    sigue siendo de todos, y la exportación —que es un derecho— también.
+    La ventana es el mes para todo el mundo. Llevarse los datos enteros sigue siendo un
+    derecho y se hace desde la exportación, no desde aquí.
     """
-    premium_service.ventana_permitida(session, user, dias)
     datos = analitica_service.analitica(session, user, dias)
     return AnaliticaOut(
         desde=datos.desde,

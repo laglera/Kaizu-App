@@ -18,7 +18,7 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from app.core import game
 from app.db.types import HPNumeric, StrEnumType, TZDateTime, utcnow
-from app.models.enums import AccountStatus, TemaInterfaz
+from app.models.enums import AccountStatus
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.models.habit import Habit
@@ -73,16 +73,6 @@ class User(SQLModel, table=True):
     # fallado sin romper la racha. Es un contador y no filas: no hay nada que distinga un
     # escudo de otro, y el histórico de compras no cambia ninguna decisión del juego.
     escudos_racha: int = Field(default=0, ge=0)
-
-    # --- Interfaz (Fase 5) ---
-    # El tema de color elegido. Vive en el usuario y no en la suscripción a propósito: se
-    # conserva al darse de baja, de forma que volver a suscribirse devuelve la interfaz
-    # como estaba en lugar de obligar a elegir otra vez. Mientras no haya premium se pinta
-    # el tema libre, y eso lo decide `services/premium.tema_efectivo`, no esta columna.
-    tema: TemaInterfaz = Field(
-        default=TemaInterfaz.KAIZU,
-        sa_column=Column(StrEnumType(TemaInterfaz, 16), nullable=False),
-    )
 
     estado_cuenta: AccountStatus = Field(
         default=AccountStatus.ACTIVA,

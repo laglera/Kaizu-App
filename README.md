@@ -11,13 +11,13 @@ racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio
 
 **Estado**: Fase 8 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
 evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y recuperarse—, encima está
-la capa social de la Fase 3, la app se adapta y se conecta con la Fase 4, hay una forma de pagarla
-en la Fase 5, en la 6 se instala en el móvil, en la 7 se entra con Google y en la 8 se puede abrir
-al público sin imprudencia. La regla de la
-suscripción cabe en una línea: **premium no compra ventaja de juego**. Ni XP, ni HP, ni racha, ni puesto en la liga. Se vende
-mirar tu propia historia más atrás, el color de la interfaz y un distintivo — y lo que **no** se
-vende se enseña con su motivo, en la misma pantalla
-([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)).
+la capa social de la Fase 3, la app se adapta con la Fase 4, en la 6 se instala en el móvil, en la
+7 se entra con Google y en la 8 se puede abrir al público sin imprudencia.
+
+**No se cobra nada, y ya no hay por dónde hacerlo.** La suscripción de la Fase 5 —con su
+pasarela, sus temas de color y su analítica larga— se ha retirado entera: no hay precio, ni
+pantalla de pago, ni nada que se desbloquee pagando. Lo que la app hace, lo hace para todo el
+mundo.
 
 **No hay app nativa, y es una decisión**
 ([ADR-033](ARCHITECTURE.md#adr-033--la-app-móvil-es-la-web-instalada-no-una-segunda-base-de-código)):
@@ -48,10 +48,9 @@ contraseña a quien entró con Google.
 | Comunidad | Clanes de 3 a 6, validación por pares opcional, ligas semanales, retos, insignias, tablón y avisos push |
 | Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
 | Conectada | Strava opcional: las carreras que ya registras dan por hechos tus hábitos de ejercicio |
-| Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior |
+| Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior. Un mes, para todo el mundo |
 | Catálogo abierto | La comunidad propone hábitos y los vota: el voto ordena la cola, aprobar es humano |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
-| Premium | Analítica de 90 días y de un año, cuatro temas de color y un distintivo. Nada que toque el juego. Pago con Stripe, cancelación en dos clics dentro de la app |
 | En el móvil | Se instala desde el navegador y se abre como una app: pantalla completa, cámara, avisos push y una pantalla propia para cuando no hay red |
 | Aguanta abierta | Límite de peticiones donde se entra sin credenciales, cabeceras de seguridad y una política de contenido con nonce en cada respuesta ([ADR-036](ARCHITECTURE.md#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo), [ADR-037](ARCHITECTURE.md#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)) |
 
@@ -178,7 +177,6 @@ El frontend se sigue arrancando aparte con `make web`.
 | `make push-keys` | Genera el par de claves VAPID para el push |
 | `make integration-key` | Genera la clave que cifra los tokens de las integraciones |
 | `make lockfile` | Regenera `package-lock.json` dentro de Linux (ver abajo) |
-| `make premium email=…` | Concede premium a una cuenta, para desarrollar sin claves de Stripe |
 
 ## Variables de entorno
 

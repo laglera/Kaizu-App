@@ -14,7 +14,7 @@ la analítica.
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -598,61 +598,4 @@ def propuesta_resuelta(
         titulo,
         cuerpo,
         {"propuesta": nombre, "aprobada": aprobada},
-    )
-
-
-# --- Fase 5: suscripción ---
-
-
-def premium_activado(session: Session, destinatario: User, hasta: datetime | None) -> None:
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.PREMIUM_ACTIVADO,
-        "Ya eres premium",
-        (
-            "Gracias por sostener esto. Tienes la analítica completa y los temas de color; "
-            "el juego sigue siendo el mismo para todo el mundo."
-        ),
-        {"hasta": hasta.isoformat() if hasta else None},
-    )
-
-
-def premium_terminado(session: Session, destinatario: User) -> None:
-    """Se acabó el periodo pagado.
-
-    El texto insiste en lo que **no** pasa, porque es lo que la gente teme al darse de
-    baja: no se pierde ningún dato, ni la racha, ni el histórico. Solo deja de verse la
-    analítica larga.
-    """
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.PREMIUM_TERMINADO,
-        "Tu premium ha terminado",
-        (
-            "No pierdes nada: tus hábitos, tu racha y tu histórico siguen intactos, y "
-            "puedes descargarlo todo cuando quieras. Solo vuelves a ver el último mes en "
-            "la analítica."
-        ),
-    )
-
-
-def pago_fallido(session: Session, destinatario: User, hasta: datetime | None) -> None:
-    """El cobro de la renovación no ha salido.
-
-    Con `dedupe_key` por periodo: Stripe reintenta el cobro varios días y avisar en cada
-    intento del mismo problema es la forma más rápida de que se ignoren los avisos.
-    """
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.PAGO_FALLIDO,
-        "No hemos podido cobrar tu suscripción",
-        (
-            "Revisa tu tarjeta desde la gestión de tu suscripción. Lo intentaremos otra "
-            "vez durante unos días y mientras tanto conservas premium."
-        ),
-        {"hasta": hasta.isoformat() if hasta else None},
-        dedupe_key=f"pago_fallido:{destinatario.id}:{hasta.date() if hasta else 'sin_periodo'}",
     )

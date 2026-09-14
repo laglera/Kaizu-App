@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { ServiceWorker } from "@/components/ServiceWorker";
-import { getTema } from "@/lib/dal";
 
 import "./globals.css";
 
@@ -25,8 +24,7 @@ export const metadata: Metadata = {
  *
  * `themeColor` pinta la barra de estado. Va con el valor de `--superficie` y no con el de
  * la marca porque debajo de la barra hay una navegación de ese color: cualquier otro tono
- * dibuja una raya. Se declara en los dos esquemas —el sistema elige— y no depende del tema
- * premium elegido, que solo redefine la familia de la marca.
+ * dibuja una raya. Se declara en los dos esquemas y el sistema elige.
  *
  * No se toca `maximumScale` ni `userScalable`: impedir el zoom deja fuera a quien necesita
  * ampliar para leer, y ninguna pantalla de Kaizu se rompe al hacerlo.
@@ -39,21 +37,9 @@ export const viewport: Viewport = {
   ],
 };
 
-/**
- * `data-tema` va en `<html>` y no en un contenedor de dentro: los tokens de color se
- * definen en `:root`, y sobrescribirlos más abajo dejaría fuera lo que se pinta contra el
- * fondo del documento. Se resuelve aquí aunque este layout envuelva también las pantallas
- * sin sesión: `getTema` devuelve el tema libre cuando no hay nadie dentro, sin redirigir.
- */
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const tema = await getTema();
-
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="es"
-      data-tema={tema}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="es" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="bg-fondo text-texto flex min-h-full flex-col font-sans">
         {children}
         <ServiceWorker />
