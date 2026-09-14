@@ -45,15 +45,9 @@ class DayClose(SQLModel, table=True):
 
     racha_antes: int = Field(default=0, ge=0)
     racha_resultante: int = Field(default=0, ge=0)
-    escudo_usado: bool = Field(default=False)
 
     # Bonus de día perfecto. No incluye el XP de cada hábito, que se otorga al registrar.
     xp_bonus: int = Field(default=0, ge=0)
-    coins_otorgadas: int = Field(default=0, ge=0)
-
-    # Un día en modo descanso se cierra igual —la fila tiene que existir para que el
-    # backlog no lo reprocese— pero con HP y racha congelados (DECISIONS.md §2.6).
-    en_descanso: bool = Field(default=False)
 
     cerrado_en: datetime = Field(
         default_factory=utcnow, sa_column=Column(TZDateTime, nullable=False)

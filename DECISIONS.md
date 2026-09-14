@@ -118,23 +118,21 @@ Sin restricción, el usuario que va a fallar cambia el hábito difícil por uno 
 - **Cooldown de 7 días** para añadir o retirar un hábito de la lista activa.
 - Los cambios entran en vigor **al día siguiente**, nunca en el día en curso.
 
-### 2.5 Coins
+### 2.5 Coins y modo descanso — retirados (14 de septiembre de 2026)
 
-Decisión binaria, no se deja abierta. Opción A (elegida provisionalmente, ver [§9](#9-decisiones-abiertas)):
+Las dos existieron y se han eliminado del producto, con la tienda y el escudo de racha que
+las justificaban.
 
-- Ganar: +10 por día perfecto, +50 por subida de nivel.
-- Gastar: escudo de racha (500), único ítem del MVP.
+Las monedas nunca llegaron a comprar más que una cosa, y esa cosa —el escudo— era
+precisamente la que le quitaba el peso al fallo. El modo descanso hacía lo mismo por otra
+vía: congelar el castigo. Quitando las dos, la regla del juego vuelve a caber en una frase
+—cumple dos de cada tres y no pierdes vida— y no hay ningún saldo que consultar antes de
+saber qué pasa si hoy no llegas.
 
-Opción B: retirarlas del HUD hasta la Fase 3. Un contador que sube y no se gasta en nada es ruido en
-la interfaz y le enseña al usuario que los elementos del HUD no significan nada.
-
-### 2.6 Modo descanso
-
-Ausente en PROJECT.md y necesario en cualquier sistema con castigo por fallo:
-
-- 7 días naturales al año con HP y racha congelados.
-- Activable **solo con 24 h de antelación**. La antelación impide su uso como deshacer retroactivo y
-  convierte la función en planificación (viaje, enfermedad prevista) en lugar de escapatoria.
+Lo que esto deja sin resolver es lo que §2.6 planteaba bien: **un sistema con castigo por
+fallo necesita una salida para el viaje y la enfermedad**. Hoy esa salida es que fallar
+cuesta HP y el HP se recupera; si eso resulta ser insuficiente con usuarios reales, la
+respuesta tendrá que ser una que no se compre.
 
 ---
 

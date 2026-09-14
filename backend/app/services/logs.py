@@ -34,7 +34,7 @@ from sqlmodel import Session, col, select
 
 from app.analytics.client import capture
 from app.analytics.events import Event
-from app.core import game, scoring
+from app.core import scoring
 from app.core.config import settings
 from app.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.core.media import MediaInvalidaError, duracion_mp4, normalizar_foto, phash
@@ -362,8 +362,6 @@ def otorgar_xp(session: Session, user: User, xp: int) -> None:
     nivel_previo = user.nivel
     user.xp_total += xp
     user.nivel = scoring.nivel_para_xp(user.xp_total)
-    if user.nivel > nivel_previo:
-        user.coins += game.COINS_LEVEL_UP * (user.nivel - nivel_previo)
     session.add(user)
     session.commit()
     session.refresh(user)

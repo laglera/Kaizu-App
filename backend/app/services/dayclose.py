@@ -25,7 +25,7 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, select
 
 from app.analytics.client import capture
 from app.analytics.events import Event
@@ -34,7 +34,6 @@ from app.core.time import local_game_date, local_today
 from app.db.types import utcnow
 from app.models.day_close import DayClose
 from app.models.enums import AccountStatus
-from app.models.rest import RestPeriod
 from app.models.user import User
 from app.services import logs as logs_service
 from app.services import notifications
@@ -81,18 +80,6 @@ def dia_a_cerrar(timezone: str, ahora=None) -> date:
     return local_today(timezone, ahora) - timedelta(days=1)
 
 
-def en_descanso(session: Session, user: User, dia: date) -> bool:
-    periodos = session.exec(
-        select(RestPeriod).where(
-            RestPeriod.user_id == user.id,
-            col(RestPeriod.cancelado_en).is_(None),
-            col(RestPeriod.desde) <= dia,
-            col(RestPeriod.hasta) >= dia,
-        )
-    )
-    return any(p.cubre(dia) for p in periodos)
-
-
 def ya_cerrado(session: Session, user: User, dia: date) -> DayClose | None:
     return session.exec(
         select(DayClose).where(DayClose.user_id == user.id, DayClose.fecha_local == dia)
@@ -105,7 +92,7 @@ def ya_cerrado(session: Session, user: User, dia: date) -> DayClose | None:
 def cerrar_dia(session: Session, user: User, dia: date) -> DayClose | None:
     """Cierra un día local. Devuelve `None` si ya estaba cerrado.
 
-    Todo lo que cambia —HP, racha, nivel, monedas, estado de la cuenta— se escribe en el
+    Todo lo que cambia —HP, racha, nivel, estado de la cuenta— se escribe en el
     mismo commit que la fila de `DayClose`. Si algo falla, no queda un usuario con el HP
     restado y sin constancia de por qué.
     """
@@ -115,24 +102,6 @@ def cerrar_dia(session: Session, user: User, dia: date) -> DayClose | None:
 
     hp_antes = user.hp_actual
     racha_antes = user.racha_actual
-    descanso = en_descanso(session, user, dia)
-
-    if descanso:
-        # HP y racha congelados: el día se registra para que el backlog no lo reprocese,
-        # pero no mueve nada (DECISIONS.md §2.6).
-        cierre = DayClose(
-            user_id=user.id,
-            fecha_local=dia,
-            habitos_programados=0,
-            habitos_cumplidos=0,
-            hp_antes=hp_antes,
-            hp_despues=hp_antes,
-            delta_hp=Decimal(0),
-            racha_antes=racha_antes,
-            racha_resultante=racha_antes,
-            en_descanso=True,
-        )
-        return _guardar(session, user, cierre, dia)
 
     programados_habitos = logs_service.habitos_del_dia(session, user, dia)
     logs = logs_service.logs_del_dia(session, user, dia)
@@ -153,12 +122,9 @@ def cerrar_dia(session: Session, user: User, dia: date) -> DayClose | None:
     else:
         hp_despues = scoring.aplicar_hp(user.hp_actual, delta, user.hp_max)
 
-    racha, escudos, escudo_usado = scoring.resultado_racha(
-        user.racha_actual, programados, cumplidos, user.escudos_racha
-    )
+    racha = scoring.resultado_racha(user.racha_actual, programados, cumplidos)
 
     xp_bonus = game.XP_PERFECT_DAY_BONUS if perfecto else 0
-    coins = game.COINS_PERFECT_DAY if perfecto else 0
 
     cierre = DayClose(
         user_id=user.id,
@@ -170,22 +136,16 @@ def cerrar_dia(session: Session, user: User, dia: date) -> DayClose | None:
         delta_hp=delta,
         racha_antes=racha_antes,
         racha_resultante=racha,
-        escudo_usado=escudo_usado,
         xp_bonus=xp_bonus,
-        coins_otorgadas=coins,
     )
 
     nivel_previo = user.nivel
     user.hp_actual = hp_despues
     user.racha_actual = racha
     user.racha_maxima = max(user.racha_maxima, racha)
-    user.escudos_racha = escudos
-    user.coins += coins
     if xp_bonus:
         user.xp_total += xp_bonus
         user.nivel = scoring.nivel_para_xp(user.xp_total)
-        if user.nivel > nivel_previo:
-            user.coins += game.COINS_LEVEL_UP * (user.nivel - nivel_previo)
 
     desbloqueado = bloqueado and perfecto
     if desbloqueado:
@@ -202,7 +162,6 @@ def cerrar_dia(session: Session, user: User, dia: date) -> DayClose | None:
         user,
         cierre,
         racha_antes=racha_antes,
-        escudo_usado=escudo_usado,
         bloqueo_nuevo=bloqueo_nuevo,
         desbloqueado=desbloqueado,
         nivel_previo=nivel_previo,
@@ -232,7 +191,6 @@ def _avisar(
     cierre: DayClose,
     *,
     racha_antes: int,
-    escudo_usado: bool,
     bloqueo_nuevo: bool,
     desbloqueado: bool,
     nivel_previo: int,
@@ -247,12 +205,8 @@ def _avisar(
             "cumplidos": cierre.habitos_cumplidos,
             "delta_hp": float(cierre.delta_hp),
             "racha": cierre.racha_resultante,
-            "en_descanso": cierre.en_descanso,
         },
     )
-    if cierre.en_descanso:
-        return
-
     if cierre.habitos_programados > 0:
         notifications.dia_cerrado(
             session,
@@ -266,8 +220,6 @@ def _avisar(
         )
     if user.nivel > nivel_previo:
         notifications.nivel_subido(session, user, user.nivel, scoring.liga_de_nivel(user.nivel))
-    if escudo_usado:
-        notifications.escudo_usado(session, user, user.escudos_racha, cierre.fecha_local)
     if racha_antes > 0 and cierre.racha_resultante == 0:
         capture(Event.STREAK_BROKEN, str(user.id), {"racha": racha_antes})
         notifications.racha_rota(session, user, racha_antes, cierre.fecha_local)

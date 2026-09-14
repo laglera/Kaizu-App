@@ -74,7 +74,6 @@ class TestBucleCompleto:
 
         perfil = auth_client.get(f"{PREFIJO}/users/me").json()
         assert perfil["xp_total"] == 3 * game.XP_PER_HABIT + game.XP_PERFECT_DAY_BONUS
-        assert perfil["coins"] == game.COINS_PERFECT_DAY
         assert perfil["racha_actual"] == 1
 
     def test_de_fallar_al_bloqueo_y_de_vuelta(self, auth_client, session, user, tres_habitos, foto):
@@ -88,8 +87,7 @@ class TestBucleCompleto:
         assert perfil["hp_actual"] == "0.00"
         assert perfil["estado_cuenta"] == AccountStatus.BLOQUEADA.value
 
-        # Bloqueado, la tienda y el compañero se cierran…
-        assert auth_client.get(f"{PREFIJO}/tienda").status_code == 403
+        # Bloqueado, el compañero se cierra…
         assert auth_client.post(f"{PREFIJO}/buddy/invitacion").status_code == 403
 
         # …pero registrar hábitos sigue abierto: es la única salida.
@@ -179,7 +177,5 @@ class TestReglasPublicadas:
         reglas = auth_client.get(f"{PREFIJO}/meta/game-rules").json()
 
         assert reglas["hp_max"] == game.HP_MAX
-        assert reglas["streak_shield_cost"] == game.COST_STREAK_SHIELD
-        assert reglas["rest_days_per_year"] == game.REST_DAYS_PER_YEAR
         assert reglas["difficulty_multipliers"]["dificil"] == 2.0
         assert len(reglas["leagues"]) == 5

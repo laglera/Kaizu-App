@@ -9,7 +9,6 @@ from fastapi import APIRouter
 from app.core import game
 from app.core.config import settings
 from app.schemas.common import GameRulesResponse, MediaLimitsResponse
-from app.services.shop import MAX_ESCUDOS
 
 router = APIRouter(prefix="/meta", tags=["meta"])
 
@@ -32,12 +31,6 @@ def game_rules() -> GameRulesResponse:
         streak_bonus_per_week=float(game.STREAK_BONUS_PER_WEEK),
         streak_bonus_cap=float(game.STREAK_BONUS_CAP),
         difficulty_multipliers={k: float(v) for k, v in game.DIFFICULTY_MULTIPLIERS.items()},
-        coins_perfect_day=game.COINS_PERFECT_DAY,
-        coins_level_up=game.COINS_LEVEL_UP,
-        streak_shield_cost=game.COST_STREAK_SHIELD,
-        max_streak_shields=MAX_ESCUDOS,
-        rest_days_per_year=game.REST_DAYS_PER_YEAR,
-        rest_mode_notice_hours=game.REST_MODE_NOTICE_HOURS,
         hp_low_threshold=game.HP_LOW_THRESHOLD,
         leagues=[{"name": n, "from_level": a, "to_level": b} for n, a, b in game.LEAGUES],
     )

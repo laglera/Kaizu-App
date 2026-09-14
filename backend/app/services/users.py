@@ -58,8 +58,6 @@ def a_privado(user: User) -> UserMe:
         hp_actual=user.hp_actual,
         hp_max=user.hp_max,
         racha_maxima=user.racha_maxima,
-        coins=user.coins,
-        escudos_racha=user.escudos_racha,
         estado_cuenta=user.estado_cuenta,
         es_admin=user.es_admin,
         consent_evidencia=user.consent_evidencia_en is not None,

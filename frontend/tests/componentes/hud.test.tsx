@@ -30,8 +30,6 @@ const USUARIO: UserMe = {
   hp_actual: "72",
   hp_max: 100,
   racha_maxima: 20,
-  coins: 1250,
-  escudos_racha: 0,
   estado_cuenta: "activa",
   es_admin: false,
   tiene_password: true,
@@ -62,21 +60,12 @@ function pintar(usuario: Partial<UserMe> = {}, progreso: ProgresoNivel | null = 
 }
 
 describe("las cifras", () => {
-  it("enseña nivel, vida, racha y monedas", () => {
+  it("enseña nivel, vida y racha", () => {
     pintar();
 
     expect(screen.getByText("Nivel")).toBeVisible();
     expect(screen.getByText("72/100")).toBeVisible();
     expect(screen.getByText("12")).toBeVisible();
-    expect(screen.getByText("1250")).toBeVisible();
-  });
-
-  it("agrupa las monedas como se hace en español", () => {
-    pintar({ coins: 12500 });
-
-    // Con el punto a partir de cinco cifras, no de cuatro: `toLocaleString("es-ES")` ya
-    // lo sabe, y escribir el separador a mano lo pondría donde no toca.
-    expect(screen.getByText("12.500")).toBeVisible();
   });
 
   it("concuerda el día en singular", () => {
@@ -85,16 +74,6 @@ describe("las cifras", () => {
 
     rerender(<Hud usuario={{ ...USUARIO, racha_actual: 2 }} reglas={REGLAS} progreso={PROGRESO} />);
     expect(screen.getByText("días")).toBeVisible();
-  });
-
-  it("solo nombra los escudos cuando hay alguno", () => {
-    const { rerender } = pintar({ escudos_racha: 0 });
-    expect(screen.queryByText(/escudo/)).not.toBeInTheDocument();
-
-    rerender(
-      <Hud usuario={{ ...USUARIO, escudos_racha: 2 }} reglas={REGLAS} progreso={PROGRESO} />,
-    );
-    expect(screen.getByText("2 escudo(s)")).toBeVisible();
   });
 });
 

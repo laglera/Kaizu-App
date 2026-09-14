@@ -30,7 +30,6 @@ class DiaCalendarioOut(BaseModel):
     programados: int
     cumplidos: int
     porcentaje: int
-    en_descanso: bool
 
 
 class TendenciaHabitoOut(BaseModel):

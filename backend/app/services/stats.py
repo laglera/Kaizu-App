@@ -57,7 +57,6 @@ class PuntoDiario:
     cumplidos: int
     hp: Decimal
     racha: int
-    en_descanso: bool
 
 
 @dataclass(slots=True)
@@ -114,12 +113,11 @@ def boleta(session: Session, user: User, dias: int = VENTANA_DIAS) -> Boleta:
             cumplidos=c.habitos_cumplidos,
             hp=c.hp_despues,
             racha=c.racha_resultante,
-            en_descanso=c.en_descanso,
         )
         for c in cierres
     ]
 
-    activos = [c for c in cierres if not c.en_descanso and c.habitos_programados > 0]
+    activos = [c for c in cierres if c.habitos_programados > 0]
     nivel = scoring.nivel_para_xp(user.xp_total)
 
     return Boleta(

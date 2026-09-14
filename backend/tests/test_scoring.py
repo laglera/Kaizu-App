@@ -124,25 +124,19 @@ class TestXPPorHabito:
 
 class TestRacha:
     def test_el_dia_cumplido_suma(self):
-        assert scoring.resultado_racha(4, 4, 4, escudos=0) == (5, 0, False)
+        assert scoring.resultado_racha(4, 4, 4) == 5
 
     def test_dos_de_tres_mantiene_la_racha_viva(self):
-        assert scoring.resultado_racha(4, 3, 2, escudos=0)[0] == 5
+        assert scoring.resultado_racha(4, 3, 2) == 5
 
     def test_el_dia_fallado_la_rompe(self):
-        assert scoring.resultado_racha(10, 4, 1, escudos=0) == (0, 0, False)
-
-    def test_el_escudo_la_congela_y_se_gasta(self):
-        racha, escudos, usado = scoring.resultado_racha(10, 4, 1, escudos=1)
-        assert (racha, escudos, usado) == (10, 0, True)
-
-    def test_el_escudo_no_se_gasta_sin_racha_que_salvar(self):
-        assert scoring.resultado_racha(0, 4, 0, escudos=2) == (0, 2, False)
+        """Sin nada que comprar para evitarlo: es lo que hace que la cifra signifique algo."""
+        assert scoring.resultado_racha(10, 4, 1) == 0
 
     def test_un_dia_sin_habitos_ni_suma_ni_rompe(self):
         """El hábito de 5 días/semana no puede romper la racha los otros dos, ni
         regalarla: si no había nada programado, el día no cuenta en ninguna dirección."""
-        assert scoring.resultado_racha(9, 0, 0, escudos=0) == (9, 0, False)
+        assert scoring.resultado_racha(9, 0, 0) == 9
 
 
 class TestLigas:

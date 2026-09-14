@@ -1,6 +1,6 @@
 """Usuario: identidad, perfil y estado del juego.
 
-El estado del juego (HP, XP, racha, coins) vive en la misma fila que la identidad y no en
+El estado del juego (HP, XP, racha) vive en la misma fila que la identidad y no en
 una tabla aparte: se lee entero en cada request del HUD (Fase 2) y separarlo obligaría a
 un JOIN en el camino más caliente de la app a cambio de nada.
 
@@ -68,11 +68,6 @@ class User(SQLModel, table=True):
     hp_max: int = Field(default=game.HP_MAX, ge=1)
     racha_actual: int = Field(default=0, ge=0)
     racha_maxima: int = Field(default=0, ge=0)
-    coins: int = Field(default=0, ge=0)
-    # Escudos de racha comprados en la tienda (DECISIONS.md §2.5). Cada uno absorbe un día
-    # fallado sin romper la racha. Es un contador y no filas: no hay nada que distinga un
-    # escudo de otro, y el histórico de compras no cambia ninguna decisión del juego.
-    escudos_racha: int = Field(default=0, ge=0)
 
     estado_cuenta: AccountStatus = Field(
         default=AccountStatus.ACTIVA,

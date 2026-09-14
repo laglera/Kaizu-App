@@ -246,7 +246,6 @@ class NotificationType(StrEnum):
     CUENTA_BLOQUEADA = "cuenta_bloqueada"
     CUENTA_DESBLOQUEADA = "cuenta_desbloqueada"
     RACHA_ROTA = "racha_rota"
-    ESCUDO_USADO = "escudo_usado"
     EVIDENCIA_RECHAZADA = "evidencia_rechazada"
     BUDDY_INVITACION = "buddy_invitacion"
     BUDDY_ACEPTADO = "buddy_aceptado"

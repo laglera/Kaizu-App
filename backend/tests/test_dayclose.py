@@ -14,7 +14,6 @@ import pytest
 from app.core import game
 from app.models.enums import AccountStatus, LogStatus
 from app.models.habit import DIAS_LABORABLES, TODOS_LOS_DIAS
-from app.models.rest import RestPeriod
 from app.services import dayclose as dayclose_service
 from tests.factories import crear_habito, crear_log, crear_usuario
 
@@ -51,7 +50,6 @@ class TestCierreBasico:
         assert user.hp_actual == Decimal(60)
         assert user.racha_actual == 1
         assert cierre.xp_bonus == game.XP_PERFECT_DAY_BONUS
-        assert user.coins == game.COINS_PERFECT_DAY
 
     def test_el_dia_a_medias_resta_y_rompe_la_racha(self, session, user):
         habitos = _con_habitos(session, user, 4)
@@ -122,31 +120,6 @@ class TestCierreBasico:
         assert dayclose_service.cerrar_dia(session, user, AYER).habitos_programados == 0
 
 
-class TestEscudoDeRacha:
-    def test_el_escudo_absorbe_el_fallo(self, session, user):
-        habitos = _con_habitos(session, user, 3)
-        user.racha_actual = 20
-        user.escudos_racha = 1
-        crear_log(session, user, habitos[0], fecha_local=AYER)
-
-        cierre = dayclose_service.cerrar_dia(session, user, AYER)
-
-        assert cierre.escudo_usado is True
-        assert user.racha_actual == 20
-        assert user.escudos_racha == 0
-
-    def test_el_escudo_no_evita_el_dano_de_hp(self, session, user):
-        """Protege la racha, no la vida. Si protegiera las dos cosas, comprar escudos
-        sería comprar inmunidad y el riesgo dejaría de existir."""
-        _con_habitos(session, user, 3)
-        user.racha_actual = 20
-        user.escudos_racha = 1
-
-        dayclose_service.cerrar_dia(session, user, AYER)
-
-        assert user.hp_actual == Decimal(80)
-
-
 class TestBloqueoYRecuperacion:
     def test_llegar_a_cero_bloquea_la_cuenta(self, session, user):
         _con_habitos(session, user, 2)
@@ -191,30 +164,6 @@ class TestBloqueoYRecuperacion:
         assert user.hp_actual == Decimal(game.HP_ON_UNBLOCK)
         assert user.estado_cuenta is AccountStatus.ACTIVA
         assert user.bloqueada_desde is None
-
-
-class TestModoDescanso:
-    def test_el_dia_de_descanso_congela_hp_y_racha(self, session, user):
-        _con_habitos(session, user, 4)
-        user.hp_actual = Decimal(40)
-        user.racha_actual = 9
-        session.add(RestPeriod(user_id=user.id, desde=AYER, hasta=AYER + timedelta(days=2)))
-        session.commit()
-
-        cierre = dayclose_service.cerrar_dia(session, user, AYER)
-
-        assert cierre.en_descanso is True
-        assert user.hp_actual == Decimal(40)
-        assert user.racha_actual == 9
-
-    def test_el_descanso_cancelado_no_protege(self, session, user):
-        from app.db.types import utcnow
-
-        _con_habitos(session, user, 4)
-        session.add(RestPeriod(user_id=user.id, desde=AYER, hasta=AYER, cancelado_en=utcnow()))
-        session.commit()
-
-        assert dayclose_service.cerrar_dia(session, user, AYER).delta_hp == Decimal(-20)
 
 
 class TestIdempotencia:

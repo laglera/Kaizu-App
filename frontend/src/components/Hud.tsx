@@ -55,11 +55,6 @@ export function Hud({
           valor={`${usuario.racha_actual}`}
           nota={usuario.racha_actual === 1 ? "día" : "días"}
         />
-        <Metrica
-          etiqueta="Monedas"
-          valor={usuario.coins.toLocaleString("es-ES")}
-          nota={usuario.escudos_racha > 0 ? `${usuario.escudos_racha} escudo(s)` : undefined}
-        />
       </div>
 
       {progreso && progreso.xp_para_siguiente > 0 ? (

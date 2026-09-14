@@ -1,7 +1,7 @@
 """Ligas por temporada: clasificación semanal y ascensos (Fase 3, tarea 3).
 
 La competición que no reparte nada. Subir de división da estatus y ninguna ventaja de
-juego: en cuanto la clasificación premiara con coins o con HP, hacer trampa dejaría de ser
+juego: en cuanto la clasificación premiara con XP o con HP, hacer trampa dejaría de ser
 una cuestión de amor propio y el jurado de la tarea 2 se convertiría en un tribunal.
 
 **El XP de la temporada se calcula, no se acumula.** Sale de sumar lo que ya está en

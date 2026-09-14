@@ -173,9 +173,8 @@ function GraficoHP({ serie, maximo }: { serie: PuntoDiario[]; maximo: number }) 
       <div className="flex h-32 items-end gap-1" aria-hidden="true">
         {serie.map((punto) => {
           const altura = Math.max(2, (Number(punto.hp) / maximo) * 100);
-          const color = punto.en_descanso
-            ? "bg-borde"
-            : Number(punto.hp) === 0
+          const color =
+            Number(punto.hp) === 0
               ? "bg-peligro"
               : punto.cumplidos >= punto.programados && punto.programados > 0
                 ? "bg-marca"

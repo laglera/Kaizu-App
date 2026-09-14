@@ -1,4 +1,4 @@
-"""Boleta de 30 días, modo descanso, tienda y exportación."""
+"""Boleta de 30 días y exportación."""
 
 from datetime import date, timedelta
 from decimal import Decimal
@@ -6,12 +6,9 @@ from decimal import Decimal
 import pytest
 
 from app.core import game
-from app.core.errors import ConflictError
 from app.core.time import local_today
 from app.models.day_close import DayClose
 from app.services import export as export_service
-from app.services import rest as rest_service
-from app.services import shop as shop_service
 from app.services import stats as stats_service
 from tests.factories import crear_habito, crear_log
 
@@ -53,17 +50,6 @@ class TestBoleta:
         sola cada vez que se abre."""
         hoy = local_today(user.timezone)
         assert stats_service.boleta(session, user).hasta == hoy - timedelta(days=1)
-
-    def test_los_dias_de_descanso_no_cuentan_como_fallados(self, session, user):
-        hoy = local_today(user.timezone)
-        descanso = _cierre(session, user, hoy - timedelta(days=1), 0, 0)
-        descanso.en_descanso = True
-        session.commit()
-
-        boleta = stats_service.boleta(session, user)
-
-        assert boleta.dias_con_datos == 0
-        assert boleta.serie[0].en_descanso is True
 
     def test_los_dias_sin_cierre_no_son_dias_fallados(self, session, user):
         """Una boleta que castiga por el tiempo en que el sistema no estaba mirando no
@@ -133,95 +119,6 @@ class TestResumenHoy:
         assert resumen.delta_hp_previsto == Decimal("-12.5")
         assert resumen.delta_hp_si_completo == Decimal(10)
         assert resumen.dia_completo is False
-
-
-class TestModoDescanso:
-    def test_no_se_puede_pedir_para_hoy(self, session, user):
-        """La antelación de 24 h es lo que separa planificar de deshacer: sin ella, el
-        modo descanso es el botón que se pulsa a las 23:50."""
-        hoy = local_today(user.timezone)
-        with pytest.raises(ConflictError) as error:
-            rest_service.solicitar(session, user, hoy, hoy)
-        assert error.value.code == "sin_antelacion"
-
-    def test_se_puede_pedir_a_partir_de_mañana(self, session, user):
-        manana = local_today(user.timezone) + timedelta(days=1)
-        periodo = rest_service.solicitar(session, user, manana, manana + timedelta(days=2))
-        assert periodo.dias == 3
-
-    def test_el_saldo_anual_es_finito(self, session, user):
-        manana = local_today(user.timezone) + timedelta(days=1)
-        with pytest.raises(ConflictError) as error:
-            rest_service.solicitar(
-                session, user, manana, manana + timedelta(days=game.REST_DAYS_PER_YEAR)
-            )
-        assert error.value.code == "sin_saldo_descanso"
-
-    def test_el_saldo_se_consume(self, session, user):
-        manana = local_today(user.timezone) + timedelta(days=1)
-        rest_service.solicitar(session, user, manana, manana + timedelta(days=2))
-        assert rest_service.saldo(session, user).disponibles == game.REST_DAYS_PER_YEAR - 3
-
-    def test_no_se_solapan(self, session, user):
-        manana = local_today(user.timezone) + timedelta(days=1)
-        rest_service.solicitar(session, user, manana, manana + timedelta(days=2))
-        with pytest.raises(ConflictError) as error:
-            rest_service.solicitar(
-                session, user, manana + timedelta(days=1), manana + timedelta(days=3)
-            )
-        assert error.value.code == "descanso_solapado"
-
-    def test_cancelar_devuelve_los_dias(self, session, user):
-        manana = local_today(user.timezone) + timedelta(days=1)
-        periodo = rest_service.solicitar(session, user, manana, manana + timedelta(days=1))
-        rest_service.cancelar(session, user, periodo.id)
-        assert rest_service.saldo(session, user).disponibles == game.REST_DAYS_PER_YEAR
-
-    def test_un_descanso_ya_empezado_no_se_cancela(self, session, user):
-        """Si se pudiera, sería una red: activarlo el lunes, ver si la semana va bien y
-        cancelarlo el miércoles."""
-        from app.models.rest import RestPeriod
-
-        hoy = local_today(user.timezone)
-        periodo = RestPeriod(user_id=user.id, desde=hoy, hasta=hoy + timedelta(days=3))
-        session.add(periodo)
-        session.commit()
-
-        with pytest.raises(ConflictError) as error:
-            rest_service.cancelar(session, user, periodo.id)
-        assert error.value.code == "descanso_en_curso"
-
-
-class TestTienda:
-    def test_comprar_un_escudo_gasta_monedas(self, session, user):
-        user.coins = game.COST_STREAK_SHIELD
-        session.commit()
-
-        shop_service.comprar(session, user, shop_service.ESCUDO_RACHA)
-
-        assert user.escudos_racha == 1
-        assert user.coins == 0
-
-    def test_sin_monedas_no_hay_compra(self, session, user):
-        with pytest.raises(ConflictError) as error:
-            shop_service.comprar(session, user, shop_service.ESCUDO_RACHA)
-        assert error.value.code == "monedas_insuficientes"
-
-    def test_hay_tope_de_escudos(self, session, user):
-        """Sin tope, quien lleva medio año guarda veinte y deja de existir el riesgo de
-        perder la racha, que es la mitad de la tensión del juego."""
-        user.coins = 10_000
-        user.escudos_racha = shop_service.MAX_ESCUDOS
-        session.commit()
-
-        with pytest.raises(ConflictError) as error:
-            shop_service.comprar(session, user, shop_service.ESCUDO_RACHA)
-        assert error.value.code == "limite_escudos"
-
-    def test_el_catalogo_explica_por_que_no_se_puede(self, session, user):
-        articulo = shop_service.catalogo(user)[0]
-        assert articulo.asequible is False
-        assert "faltan" in articulo.motivo_no_disponible
 
 
 class TestExportacion:

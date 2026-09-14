@@ -77,7 +77,6 @@ class DiaCalendario:
     fecha: date
     programados: int
     cumplidos: int
-    en_descanso: bool
 
     @property
     def porcentaje(self) -> int:
@@ -155,7 +154,7 @@ def analitica(session: Session, user: User, dias: int = VENTANA_DIAS) -> Analiti
     cierres = _cierres(session, user, desde, hasta)
     anteriores = _cierres(session, user, desde_anterior, hasta_anterior)
 
-    activos = [c for c in cierres if not c.en_descanso and c.habitos_programados > 0]
+    activos = [c for c in cierres if c.habitos_programados > 0]
     xp = _xp(session, user, desde, hasta, cierres)
 
     return Analitica(
@@ -165,7 +164,7 @@ def analitica(session: Session, user: User, dias: int = VENTANA_DIAS) -> Analiti
         dias_con_datos=len(activos),
         cumplimiento=_porcentaje(activos),
         cumplimiento_anterior=(
-            _porcentaje([c for c in anteriores if not c.en_descanso and c.habitos_programados > 0])
+            _porcentaje([c for c in anteriores if c.habitos_programados > 0])
             if anteriores
             else None
         ),
@@ -182,7 +181,6 @@ def analitica(session: Session, user: User, dias: int = VENTANA_DIAS) -> Analiti
                 fecha=c.fecha_local,
                 programados=c.habitos_programados,
                 cumplidos=c.habitos_cumplidos,
-                en_descanso=c.en_descanso,
             )
             for c in cierres
         ],
@@ -260,7 +258,7 @@ def _por_semana(cierres: list[DayClose], session: Session, user: User) -> list[P
             lunes, PuntoSemana(inicio=lunes, programados=0, cumplidos=0, xp=0, dias_con_datos=0)
         )
         punto.xp += xp_por_dia.get(cierre.fecha_local, 0) + cierre.xp_bonus
-        if cierre.en_descanso or cierre.habitos_programados == 0:
+        if cierre.habitos_programados == 0:
             continue
         punto.programados += cierre.habitos_programados
         punto.cumplidos += cierre.habitos_cumplidos

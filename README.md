@@ -26,8 +26,7 @@ avisos. La de Google Play será esa web envuelta, cuando haya dominio y cuenta
 ([MOVIL.md](MOVIL.md)).
 
 **Lo que bloquea todo lo demás es el despliegue**, pendiente desde la Fase 2 por no contratar
-hosting: sin él no hay usuarios, sin usuarios no hay precio que fijar (Fase 5) ni tienda a la que
-subir nada (Fase 6). Lo que la Fase 8 cambia es que ya no falta nada *dentro* del repositorio para
+hosting: sin él no hay usuarios, y sin usuarios no hay tienda a la que subir nada (Fase 6). Lo que la Fase 8 cambia es que ya no falta nada *dentro* del repositorio para
 que abrirlo no sea imprudente: hay límite de peticiones donde se entra sin credenciales, hay
 cabeceras de seguridad en las dos mitades, y borrarse la cuenta ya no exige inventarse una
 contraseña a quien entró con Google.
@@ -43,7 +42,6 @@ contraseña a quien entró con Google.
 | Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
 | Compañero | Invitación por enlace, su día y su evidencia, aplauso, avisos |
-| Válvulas | Escudo de racha comprable con monedas, modo descanso de 7 días al año |
 | Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
 | Comunidad | Clanes de 3 a 6, validación por pares opcional, ligas semanales, retos, insignias, tablón y avisos push |
 | Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |

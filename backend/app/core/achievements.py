@@ -6,7 +6,7 @@ reescribir sin desplegar, mientras que un logro *es* su condición, y la condici
 código. Tener la mitad en una tabla y la mitad en un `if` garantiza que un día dejen de
 coincidir.
 
-**Sin valor monetario, solo estatus** (PROJECT.md §7). Ninguna insignia da coins, XP ni
+**Sin recompensa, solo estatus** (PROJECT.md §7). Ninguna insignia da XP ni
 ventajas: en cuanto desbloquear algo repartiera premio, el catálogo pasaría a ser una
 lista de objetivos que compensa falsificar, y toda la Fase 3 está construida sobre que
 falsificar no compense.

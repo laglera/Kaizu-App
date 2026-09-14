@@ -37,12 +37,6 @@ class GameRulesResponse(BaseModel):
     streak_bonus_per_week: float
     streak_bonus_cap: float
     difficulty_multipliers: dict[str, float]
-    coins_perfect_day: int
-    coins_level_up: int
-    streak_shield_cost: int
-    max_streak_shields: int
-    rest_days_per_year: int
-    rest_mode_notice_hours: int
     hp_low_threshold: int
     leagues: list[League]
 

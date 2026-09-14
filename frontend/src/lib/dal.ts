@@ -37,8 +37,6 @@ import type {
   HabitTemplate,
   Notificaciones,
   ProgresoNivel,
-  SaldoDescanso,
-  Articulo,
   Sugerencias,
   Integraciones,
   Analitica,
@@ -128,27 +126,6 @@ export const getDiaDelCompanero = cache(async (): Promise<DiaDelCompanero | null
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
-});
-
-/**
- * La tienda y el descanso exigen cuenta desbloqueada. Un 403 aquí no es un fallo: es que
- * la cuenta está a 0 de vida, y la pantalla lo cuenta con su propio mensaje.
- */
-async function siNoEstaBloqueado<T>(path: string): Promise<T | null> {
-  try {
-    return await conSesion<T>(path);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 403) return null;
-    throw error;
-  }
-}
-
-export const getDescanso = cache(async (): Promise<SaldoDescanso | null> => {
-  return siNoEstaBloqueado<SaldoDescanso>(`${PREFIJO}/descanso`);
-});
-
-export const getTienda = cache(async (): Promise<Articulo[] | null> => {
-  return siNoEstaBloqueado<Articulo[]>(`${PREFIJO}/tienda`);
 });
 
 export const getColaModeracion = cache(async (): Promise<ColaModeracion> => {
