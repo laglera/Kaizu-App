@@ -23,8 +23,6 @@ def game_rules() -> GameRulesResponse:
         xp_per_habit=game.XP_PER_HABIT,
         xp_perfect_day_bonus=game.XP_PERFECT_DAY_BONUS,
         max_level=game.MAX_LEVEL,
-        min_active_habits=game.MIN_ACTIVE_HABITS,
-        max_active_habits=game.MAX_ACTIVE_HABITS,
         habit_change_cooldown_days=game.HABIT_CHANGE_COOLDOWN_DAYS,
         xp_level_base=game.XP_LEVEL_BASE,
         xp_level_step=game.XP_LEVEL_STEP,

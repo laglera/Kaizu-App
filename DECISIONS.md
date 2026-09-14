@@ -118,6 +118,12 @@ Sin restricción, el usuario que va a fallar cambia el hábito difícil por uno 
 - **Cooldown de 7 días** para añadir o retirar un hábito de la lista activa.
 - Los cambios entran en vigor **al día siguiente**, nunca en el día en curso.
 
+**El mínimo de 3 y el máximo de 5 se retiraron el 14 de septiembre de 2026.** Ninguno
+frenaba el farmeo, que es lo que esta sección existe para frenar: el daño de HP está
+normalizado por número de hábitos, así que llevar diez no da ventaja sobre llevar tres y
+llevar uno no es una escapatoria. Lo que producían era fricción el primer día, que es donde
+menos se la puede permitir. El cooldown, que sí frena el cambio de las 23:00, se queda.
+
 ### 2.5 Coins y modo descanso — retirados (14 de septiembre de 2026)
 
 Las dos existieron y se han eliminado del producto, con la tienda y el escudo de racha que

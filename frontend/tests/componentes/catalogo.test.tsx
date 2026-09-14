@@ -1,16 +1,17 @@
 /**
  * El catálogo de hábitos predefinidos.
  *
- * Lo que se prueba es la cuenta de huecos: la acción de añadir refresca la página, así
- * que el componente recibe el resumen nuevo mientras conserva su estado local, y esa
- * mezcla es donde un hábito acababa contando dos veces.
+ * Ya no hay huecos que contar: los hábitos activos no tienen tope. Lo que sigue
+ * teniendo estado local es qué se ha añadido en esta visita, y eso tiene que sobrevivir
+ * al `refresh()` que dispara la acción — sin marcar dos veces lo mismo ni volver a
+ * ofrecer el botón de algo que ya está dentro.
  */
 
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ActiveHabitsSummary, HabitTemplate } from "@/lib/types";
+import type { HabitTemplate } from "@/lib/types";
 
 const acciones = vi.hoisted(() => ({
   anadirDesdePlantilla: vi.fn(async () => ({ exito: "Hábito añadido" })),
@@ -38,43 +39,28 @@ function plantilla(id: number, nombre: string): HabitTemplate {
 
 const plantillas = [plantilla(1, "Uno"), plantilla(2, "Dos"), plantilla(3, "Tres")];
 
-function resumen(activos: number): ActiveHabitsSummary {
-  return {
-    activos,
-    minimo: 3,
-    maximo: 5,
-    puede_activar_mas: activos < 5,
-    cumple_minimo: activos >= 3,
-    sin_evidencia: 0,
-    max_sin_evidencia: 1,
-  };
-}
-
 beforeEach(() => acciones.anadirDesdePlantilla.mockClear());
 
 describe("el catálogo de hábitos", () => {
-  it("no cuenta dos veces lo añadido cuando la página vuelve refrescada", async () => {
-    const { rerender } = render(
-      <CatalogPicker plantillas={plantillas} yaElegidas={[]} resumen={resumen(0)} />,
-    );
-    expect(screen.getByText("Puedes añadir 5 hábitos más.")).toBeInTheDocument();
+  it("lo añadido se marca y deja de ofrecerse, también tras el refresco", async () => {
+    const { rerender } = render(<CatalogPicker plantillas={plantillas} yaElegidas={[]} />);
+    expect(screen.getAllByRole("button", { name: "Añadir" })).toHaveLength(3);
 
     await userEvent.click(screen.getAllByRole("button", { name: "Añadir" })[0]);
-    await waitFor(() => expect(screen.getByText("Puedes añadir 4 hábitos más.")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Añadido")).toBeVisible());
 
-    // Lo que hace `refresh()`: la misma página, con el resumen del servidor ya al día.
-    rerender(<CatalogPicker plantillas={plantillas} yaElegidas={[1]} resumen={resumen(1)} />);
+    // Lo que hace `refresh()`: la misma página, con lo elegido ya al día en el servidor.
+    rerender(<CatalogPicker plantillas={plantillas} yaElegidas={[1]} />);
 
-    expect(screen.getByText("Puedes añadir 4 hábitos más.")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Añadir" })[0]).toBeEnabled();
+    expect(screen.getAllByText("Añadido")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Añadir" })).toHaveLength(2);
   });
 
-  it("cierra el catálogo solo cuando de verdad no queda hueco", () => {
-    render(<CatalogPicker plantillas={plantillas} yaElegidas={[]} resumen={resumen(5)} />);
+  it("se pueden añadir tantos como se quiera: ya no hay tope", async () => {
+    render(<CatalogPicker plantillas={plantillas} yaElegidas={[]} />);
 
-    expect(screen.getByText("Has llegado al máximo de hábitos activos.")).toBeInTheDocument();
     for (const boton of screen.getAllByRole("button", { name: "Añadir" })) {
-      expect(boton).toBeDisabled();
+      expect(boton).toBeEnabled();
     }
   });
 });

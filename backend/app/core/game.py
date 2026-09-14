@@ -39,8 +39,10 @@ LEAGUES: Final[tuple[tuple[str, int, int], ...]] = (
 )
 
 # --- Hábitos activos (§2.4) ---
-MIN_ACTIVE_HABITS: Final[int] = 3
-MAX_ACTIVE_HABITS: Final[int] = 5
+# No hay mínimo ni máximo: el daño de HP está normalizado por número de hábitos, así que
+# llevar diez no da ventaja mecánica sobre llevar tres, solo más trabajo. Lo que sigue en
+# pie es el cooldown, que es lo que impide cambiar el hábito difícil por uno fácil a las
+# 23:00.
 HABIT_CHANGE_COOLDOWN_DAYS: Final[int] = 7
 
 # --- Clanes (Fase 3, PROJECT.md §7) ---
@@ -116,9 +118,9 @@ ADAPTIVE_METRIC_STEP: Final[Decimal] = Decimal("0.15")
 ADAPTIVE_COOLDOWN_DAYS: Final[int] = 21
 
 # --- Modo sin evidencia (Fase 4, PROJECT.md §7 tarea 6) ---
-# Cuántos hábitos activos pueden marcarse sin demostrar nada. Uno: con tres a cinco
-# activos, uno es la válvula para lo que no se puede fotografiar sin teatro; dos ya
-# convierte el producto en una lista de tareas (ADR-028).
+# Cuántos hábitos activos pueden marcarse sin demostrar nada. Uno, se lleven los que se
+# lleven: es la válvula para lo que no se puede fotografiar sin teatro, y dos ya convierten
+# el producto en una lista de tareas (ADR-028).
 MAX_ACTIVE_SIN_EVIDENCIA: Final[int] = 1
 # Cuánto XP da un hábito marcado sin prueba, en proporción al mismo hábito demostrado. La
 # mitad: lo que se recompensa es la evidencia, no la casilla, y una diferencia menor no se

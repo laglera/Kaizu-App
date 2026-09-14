@@ -6,17 +6,16 @@ import { HoySinHabitos, primeroPorEmpezar } from "@/components/HoySinHabitos";
 import { Hud } from "@/components/Hud";
 import { Alert, Card } from "@/components/ui";
 import { publicApi } from "@/lib/api";
-import { getDia, getHabitos, getProgreso, getResumenHabitos, getUsuario } from "@/lib/dal";
+import { getDia, getHabitos, getProgreso, getUsuario } from "@/lib/dal";
 import { cuandoEmpieza, fechaDia } from "@/lib/fechas";
 
 export const metadata: Metadata = { title: "Hoy · Kaizu" };
 
 export default async function DashboardPage() {
-  const [usuario, dia, progreso, resumen, misHabitos, reglas] = await Promise.all([
+  const [usuario, dia, progreso, misHabitos, reglas] = await Promise.all([
     getUsuario(),
     getDia(),
     getProgreso(),
-    getResumenHabitos(),
     getHabitos(),
     publicApi.gameRules().catch(() => null),
   ]);
@@ -57,13 +56,6 @@ export default async function DashboardPage() {
             Darlo desde el perfil
           </Link>
           .
-        </Alert>
-      ) : null}
-
-      {!resumen.cumple_minimo ? (
-        <Alert tipo="aviso">
-          Tienes {resumen.activos} de los {resumen.minimo} hábitos que recomendamos. Fallar uno pesa
-          lo mismo tengas 3 o 5, así que elegir más solo suma.
         </Alert>
       ) : null}
 

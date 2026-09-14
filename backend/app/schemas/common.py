@@ -28,8 +28,6 @@ class GameRulesResponse(BaseModel):
     xp_per_habit: int
     xp_perfect_day_bonus: int
     max_level: int
-    min_active_habits: int
-    max_active_habits: int
     habit_change_cooldown_days: int
     # Fase 2: el frontend las necesita para explicar la mecánica sin duplicar las cifras.
     xp_level_base: int

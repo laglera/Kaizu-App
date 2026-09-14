@@ -96,8 +96,6 @@ export type ActiveHabitsSummary = {
   activos: number;
   minimo: number;
   maximo: number;
-  puede_activar_mas: boolean;
-  cumple_minimo: boolean;
   /** Cuántos activos se marcan sin demostrar nada, y cuántos caben (Fase 4). */
   sin_evidencia: number;
   max_sin_evidencia: number;
@@ -120,8 +118,6 @@ export type GameRules = {
   xp_per_habit: number;
   xp_perfect_day_bonus: number;
   max_level: number;
-  min_active_habits: number;
-  max_active_habits: number;
   habit_change_cooldown_days: number;
   xp_level_base: number;
   xp_level_step: number;

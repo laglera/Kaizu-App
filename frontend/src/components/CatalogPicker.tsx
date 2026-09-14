@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { anadirDesdePlantilla } from "@/lib/actions/habits";
 import { CATEGORIAS, DIFICULTADES, EVIDENCIAS } from "@/lib/types";
-import type { ActiveHabitsSummary, HabitCategory, HabitTemplate } from "@/lib/types";
+import type { HabitCategory, HabitTemplate } from "@/lib/types";
 
 /**
  * Catálogo agrupado por categoría, con filtro.
@@ -17,11 +17,9 @@ import type { ActiveHabitsSummary, HabitCategory, HabitTemplate } from "@/lib/ty
 export function CatalogPicker({
   plantillas,
   yaElegidas,
-  resumen,
 }: {
   plantillas: HabitTemplate[];
   yaElegidas: number[];
-  resumen: ActiveHabitsSummary;
 }) {
   const [categoria, setCategoria] = useState<HabitCategory | "todas">("todas");
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +32,6 @@ export function CatalogPicker({
     categoria === "todas" ? plantillas : plantillas.filter((p) => p.categoria === categoria);
 
   const elegidas = new Set([...yaElegidas, ...anadidas]);
-  // La acción hace `refresh()`, así que la página vuelve a llegar con el resumen ya al día:
-  // lo añadido aquí que ya viene en `yaElegidas` está contado en `resumen.activos`, y
-  // restarlo otra vez cerraba el catálogo con dos huecos libres.
-  const sinReflejar = anadidas.filter((id) => !yaElegidas.includes(id)).length;
-  const hueco = resumen.maximo - resumen.activos - sinReflejar;
 
   function anadir(plantilla: HabitTemplate) {
     setError(null);
@@ -65,12 +58,6 @@ export function CatalogPicker({
           </Filtro>
         ))}
       </div>
-
-      <p className="text-texto-suave text-sm">
-        {hueco > 0
-          ? `Puedes añadir ${hueco} ${hueco === 1 ? "hábito más" : "hábitos más"}.`
-          : "Has llegado al máximo de hábitos activos."}
-      </p>
 
       <ul className="grid gap-3 sm:grid-cols-2">
         {visibles.map((plantilla) => {
@@ -99,7 +86,7 @@ export function CatalogPicker({
                   ) : (
                     <Button
                       variante="secundario"
-                      disabled={pendiente !== null || hueco <= 0}
+                      disabled={pendiente !== null}
                       onClick={() => anadir(plantilla)}
                     >
                       {pendiente === plantilla.id ? "Añadiendo…" : "Añadir"}

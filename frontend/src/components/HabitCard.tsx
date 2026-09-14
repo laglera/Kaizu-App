@@ -19,7 +19,7 @@ import { DIAS, DIFICULTADES, EVIDENCIAS, type Habit } from "@/lib/types";
  * deshabilitado con la fecha en lugar de dejar que el usuario lo pulse y reciba un
  * error. La regla la sigue aplicando el servidor —esto solo evita el paso en falso—.
  */
-export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActivarMas: boolean }) {
+export function HabitCard({ habit }: { habit: Habit }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -78,14 +78,8 @@ export function HabitCard({ habit, puedeActivarMas }: { habit: Habit; puedeActiv
           ) : (
             <>
               <Button
-                disabled={pending || enCooldown || !puedeActivarMas}
-                title={
-                  enCooldown
-                    ? tituloCooldown(bloqueadoHasta)
-                    : !puedeActivarMas
-                      ? "Ya tienes el máximo de hábitos activos"
-                      : undefined
-                }
+                disabled={pending || enCooldown}
+                title={enCooldown ? tituloCooldown(bloqueadoHasta) : undefined}
                 onClick={() => ejecutar(activarHabito)}
               >
                 Activar
