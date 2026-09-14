@@ -72,19 +72,6 @@ class MotivoAjuste(StrEnum):
     CUMPLIMIENTO_BAJO = "cumplimiento_bajo"
 
 
-class EstadoPropuesta(StrEnum):
-    """Una propuesta de hábito para el catálogo (Fase 4, tarea 5).
-
-    No hay estado "candidata" por muchos votos que junte: los votos ordenan la cola de
-    revisión, no deciden. Un umbral automático convertiría el catálogo en algo que se
-    puede llenar con un grupo coordinado.
-    """
-
-    ABIERTA = "abierta"
-    APROBADA = "aprobada"
-    RECHAZADA = "rechazada"
-
-
 class EstadoSugerencia(StrEnum):
     PENDIENTE = "pendiente"
     ACEPTADA = "aceptada"
@@ -236,4 +223,3 @@ class NotificationType(StrEnum):
     # --- Fase 4 ---
     AJUSTE_SUGERIDO = "ajuste_sugerido"
     HABITO_VERIFICADO = "habito_verificado"
-    PROPUESTA_RESUELTA = "propuesta_resuelta"

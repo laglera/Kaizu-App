@@ -39,7 +39,6 @@ import type {
   ProgresoNivel,
   Sugerencias,
   Analitica,
-  Propuestas,
   UserMe,
 } from "./types";
 
@@ -203,7 +202,3 @@ export const getAnalitica = cache(async (): Promise<Analitica> => {
   return conSesion<Analitica>(`${PREFIJO}/analitica`);
 });
 
-/** Lo que la comunidad propone para el catálogo, con lo ya resuelto detrás. */
-export const getPropuestas = cache(async (): Promise<Propuestas> => {
-  return conSesion<Propuestas>(`${PREFIJO}/propuestas`);
-});
