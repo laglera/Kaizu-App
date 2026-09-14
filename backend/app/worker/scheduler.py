@@ -26,7 +26,6 @@ from app.worker.jobs import (
     remind_pending,
     resolve_jury,
     suggest_adjustments,
-    sync_integrations,
 )
 
 logger = logging.getLogger(__name__)
@@ -56,7 +55,6 @@ def build_scheduler() -> BlockingScheduler:
         (close_season, "close_season"),
         (close_challenges, "close_challenges"),
         (suggest_adjustments, "suggest_adjustments"),
-        (sync_integrations, "sync_integrations"),
         (check_plausibility, "check_plausibility"),
     ):
         scheduler.add_job(

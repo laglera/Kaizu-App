@@ -185,19 +185,6 @@ class Settings(BaseSettings):
 
     BUDDY_INVITE_TTL_HOURS: int = 72
 
-    # --- Integraciones de actividad (Fase 4, ADR-024) ---
-    # Strava es el único proveedor que se puede leer desde un servidor web: Apple Health
-    # no tiene API de servidor y las Fit APIs de Google están retiradas. Sin estas dos
-    # credenciales la función queda inerte y la app no ofrece conectar nada, igual que
-    # Sentry sin DSN. Se sacan de https://www.strava.com/settings/api.
-    STRAVA_CLIENT_ID: str = ""
-    STRAVA_CLIENT_SECRET: str = ""
-    # Cifra los tokens de OAuth guardados. Sin ella no se conecta nada aunque Strava esté
-    # configurado: es preferible no ofrecer la función a guardar credenciales de terceros
-    # en claro. Se genera con `python -m app.integration_keys`; rotarla obliga a todo el
-    # mundo a volver a conectar, y por eso NO se deriva de JWT_SECRET_KEY.
-    INTEGRATIONS_SECRET_KEY: str = ""
-
     # --- Moderación de contenido (DECISIONS.md §6.3) ---
     # `noop` no clasifica nada y deja pasar la evidencia; la detección de reutilización por
     # pHash funciona igualmente porque no depende de ningún proveedor externo. Cuando se

@@ -51,7 +51,6 @@ EMPUJABLES: frozenset[NotificationType] = frozenset(
         NotificationType.TEMPORADA_CERRADA,
         # El aviso de que una integración dejó de funcionar sí interrumpe: mientras no
         # se reconecte, la persona cree que sus hábitos se verifican solos y no.
-        NotificationType.INTEGRACION_CADUCADA,
     }
 )
 
@@ -186,7 +185,6 @@ def url_de(tipo: NotificationType, payload: dict[str, Any] | None = None) -> str
         NotificationType.EVIDENCIA_RECHAZADA: "/notificaciones",
         NotificationType.JURADO_PENDIENTE: "/jurado",
         NotificationType.RETO_ACEPTADO: "/retos",
-        NotificationType.INTEGRACION_CADUCADA: "/conexiones",
         NotificationType.RETO_TERMINADO: "/retos",
         NotificationType.TEMPORADA_CERRADA: "/liga",
     }

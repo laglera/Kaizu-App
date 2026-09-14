@@ -6,7 +6,7 @@
  * crece como se espera en Fase 2, merecerá la pena cambiar de opinión.
  */
 
-export type EvidenceType = "foto" | "video" | "texto" | "checkbox" | "dispositivo";
+export type EvidenceType = "foto" | "video" | "texto" | "checkbox";
 export type Difficulty = "facil" | "medio" | "dificil";
 export type Frequency = "diario" | "semanal" | "personalizado";
 export type AccountStatus = "activa" | "bloqueada";
@@ -83,10 +83,6 @@ export type Habit = {
   /** El objetivo de la métrica: "30" minutos. Decimal en texto, como el resto de cifras. */
   meta_metrica: string | null;
   /** Verificación automática (Fase 4). `null` = este hábito se registra a mano. */
-  verificacion_fuente: IntegrationProvider | null;
-  verificacion_deporte: string | null;
-  verificacion_metrica: MetricaExterna | null;
-  verificacion_minimo: string | null;
   activo: boolean;
   activo_desde: string | null;
   inactivo_desde: string | null;
@@ -159,7 +155,6 @@ export const EVIDENCIAS: Record<EvidenceType, string> = {
   video: "Vídeo",
   texto: "Texto",
   checkbox: "Sin evidencia",
-  dispositivo: "Actividad importada",
 };
 
 export const DIAS = ["L", "M", "X", "J", "V", "S", "D"] as const;
@@ -619,53 +614,6 @@ export type Sugerencia = {
 export type Sugerencias = {
   ventana_dias: number;
   items: Sugerencia[];
-};
-
-// --- Fase 4: integraciones de actividad ---
-
-export type IntegrationProvider = "strava";
-export type EstadoIntegracion = "conectada" | "caducada";
-export type MetricaExterna = "duracion" | "distancia";
-
-export type ActividadImportada = {
-  id: number;
-  proveedor: IntegrationProvider;
-  nombre: string;
-  deporte: string;
-  comienzo: string;
-  fecha_local: string;
-  duracion_minutos: string;
-  distancia_km: string | null;
-  /** El registro que generó. `null` = no casaba con ningún hábito o su día ya cerró. */
-  habit_log_id: number | null;
-};
-
-export type Conexion = {
-  proveedor: IntegrationProvider;
-  estado: EstadoIntegracion;
-  cuenta_externa_id: string;
-  conectada_en: string;
-  ultima_sync_en: string | null;
-};
-
-export type Integraciones = {
-  /** `false` cuando el servidor no tiene credenciales del proveedor ni clave de cifrado. */
-  disponible: boolean;
-  conexion: Conexion | null;
-  actividades: ActividadImportada[];
-};
-
-/** Deportes de Strava que aparecen en el selector. La API acepta cualquiera. */
-export const DEPORTES: Record<string, string> = {
-  Run: "Carrera",
-  TrailRun: "Trail",
-  Ride: "Bici",
-  Walk: "Caminata",
-  Hike: "Senderismo",
-  Swim: "Natación",
-  WeightTraining: "Pesas",
-  Workout: "Entrenamiento",
-  Yoga: "Yoga",
 };
 
 // --- Fase 4: analítica avanzada ---

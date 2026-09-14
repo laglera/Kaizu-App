@@ -616,6 +616,13 @@ estadística.
 
 ## ADR-024 · Wearables: Strava sí, Apple Health y Google Fit no (todavía)
 
+**Retirado (14 de septiembre de 2026).** Las integraciones de actividad se han
+eliminado del producto: ya no hay ningún servicio que conectar, y con ellas se va la
+evidencia de tipo `dispositivo`. El ADR se conserva porque su análisis sigue siendo el
+correcto el día que alguien vuelva a plantearlo — empezando por que Apple Health y
+Google Fit siguen sin poder leerse desde un servidor web.
+
+
 **Contexto.** La tarea 2 de la Fase 4 pide integraciones con Apple Health, Google Fit y
 Strava para verificar hábitos de ejercicio sin foto. Dos de las tres no se pueden hacer.
 

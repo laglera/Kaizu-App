@@ -3,7 +3,7 @@
 Se pide `openid email profile` y nada más. Kaizu no llama a ninguna API de Google después
 del vaivén, así que no se pide token de refresco, no se guarda ningún token del proveedor
 y no hay nada que cifrar: se canjea el código, se lee quién es la persona y se tira. Es la
-diferencia con Strava (ADR-024), donde la credencial se conserva porque hay que volver a
+diferencia con una integración de datos, donde la credencial se conserva porque hay que volver a
 consultar cada hora.
 
 **Inerte sin credenciales.** Sin `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`, `activo()`

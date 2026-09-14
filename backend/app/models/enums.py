@@ -25,10 +25,6 @@ class EvidenceType(StrEnum):
     VIDEO = "video"
     TEXTO = "texto"
     CHECKBOX = "checkbox"
-    # Fase 4: la evidencia la aporta un tercero —una actividad de Strava—, no la persona.
-    # No se elige al crear un hábito: aparece sola en el registro que genera una
-    # integración, y es la única evidencia del sistema que su autor no puede fabricar.
-    DISPOSITIVO = "dispositivo"
 
 
 class Difficulty(StrEnum):
@@ -93,32 +89,6 @@ class EstadoSugerencia(StrEnum):
     PENDIENTE = "pendiente"
     ACEPTADA = "aceptada"
     DESCARTADA = "descartada"
-
-
-class IntegrationProvider(StrEnum):
-    """Servicios de salud/deporte conectables (Fase 4, tarea 2).
-
-    Solo Strava. Apple Health y Google Fit no tienen forma de leerse desde un servidor
-    web, y el motivo está en ADR-024, no en este enum: aquí solo caben los que existen.
-    """
-
-    STRAVA = "strava"
-
-
-class EstadoIntegracion(StrEnum):
-    CONECTADA = "conectada"
-    # El proveedor dejó de aceptar el token: caducó sin poder refrescarse, la persona
-    # revocó el permiso desde su cuenta, o la clave de cifrado se rotó. Se distingue de
-    # borrar la fila para poder decirle a alguien "vuelve a conectar Strava" en lugar de
-    # que la conexión desaparezca sin explicación.
-    CADUCADA = "caducada"
-
-
-class MetricaExterna(StrEnum):
-    """Qué se mira de una actividad importada para dar un hábito por cumplido."""
-
-    DURACION = "duracion"  # minutos en movimiento
-    DISTANCIA = "distancia"  # kilómetros
 
 
 class TokenPurpose(StrEnum):
@@ -267,4 +237,3 @@ class NotificationType(StrEnum):
     AJUSTE_SUGERIDO = "ajuste_sugerido"
     HABITO_VERIFICADO = "habito_verificado"
     PROPUESTA_RESUELTA = "propuesta_resuelta"
-    INTEGRACION_CADUCADA = "integracion_caducada"

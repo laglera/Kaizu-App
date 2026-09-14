@@ -104,17 +104,6 @@ export default async function PerfilPage({ searchParams }: PageProps<"/perfil">)
       </Card>
 
       <Card>
-        <h2>Conexiones</h2>
-        <p className="text-texto-suave mt-2 text-sm">
-          Conecta Strava y tus carreras darán por hechos los hábitos que configures, sin foto. Solo
-          guardamos deporte, duración y distancia: nunca el recorrido.
-        </p>
-        <ButtonLink href="/conexiones" variante="secundario" className="mt-3">
-          Ver conexiones
-        </ButtonLink>
-      </Card>
-
-      <Card>
         <h2>Insignias</h2>
         <p className="text-texto-suave mt-2 text-sm">
           Lo que has ido consiguiendo. No dan monedas ni ventajas: son el recuerdo de algo que

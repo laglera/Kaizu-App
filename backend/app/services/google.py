@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 Proposito = Literal["entrar", "vincular", "confirmar"]
 
 # Dónde aterriza el navegador al volver de Google, por propósito. Son pantallas del
-# frontend y no de la API, por lo mismo que en Strava: el navegador está en el frontend y
+# frontend y no de la API: el navegador está en el frontend y
 # la sesión vive en sus cookies (ADR-010). Cada una hay que declararla en la consola de
 # Google, que solo acepta redirecciones exactas.
 #

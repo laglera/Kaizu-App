@@ -1,12 +1,12 @@
 /**
  * Donde aterriza el navegador al volver de Google (Fase 7, ADR-035).
  *
- * Es un Route Handler y no una pantalla, a diferencia del callback de Strava, por una
+ * Es un Route Handler y no una pantalla, por una
  * razón concreta: aquí hay que **escribir** cookies —la sesión, o el registro a medias— y
  * un Server Component no puede hacerlo durante el render. Lo que se pinta después es la
  * pantalla de acceso o la de completar el alta, con el resultado ya guardado.
  *
- * El código se canjea en el servidor de Next y no en el navegador, igual que en Strava: el
+ * El código se canjea en el servidor de Next y no en el navegador: el
  * `id_token` de Google no pasa nunca por el JavaScript de la página (ADR-010).
  */
 
