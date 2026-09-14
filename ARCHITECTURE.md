@@ -839,6 +839,12 @@ para hábitos propios, y un test lo comprueba sobre las 49 entradas sembradas.
 
 ## ADR-029 · Premium no compra ventaja de juego
 
+**Retirado (14 de septiembre de 2026).** Kaizu ya no cobra: la suscripción, la
+pasarela y todo lo que se desbloqueaba pagando se han eliminado del producto. Este ADR
+se conserva porque explica por qué el juego nunca estuvo en venta, que sigue siendo
+cierto — ahora porque no hay nada en venta.
+
+
 **Contexto.** La tarea 1 de la Fase 5 pide definir el tier premium, y PROJECT.md deja una
 lista de candidatos: clanes ilimitados o más grandes, analítica avanzada, escudos de racha
 extra, personalización visual y soporte prioritario. Cuatro de esos cinco tocan el juego.
@@ -879,6 +885,12 @@ vistazo y un semántico que cambia de color deja de ser una señal.
 
 ## ADR-030 · El pago ocurre en Stripe, y el precio lo dice Stripe
 
+**Retirado (14 de septiembre de 2026).** Kaizu ya no cobra: la suscripción, la
+pasarela y todo lo que se desbloqueaba pagando se han eliminado del producto. Este ADR
+se conserva porque explica por qué el juego nunca estuvo en venta, que sigue siendo
+cierto — ahora porque no hay nada en venta.
+
+
 **Contexto.** La tarea 2 pide integrar una pasarela. Hay dos decisiones dentro: dónde se
 introduce la tarjeta y quién es la fuente de verdad del importe.
 
@@ -918,6 +930,12 @@ que conoce la forma de sus objetos, y ahí es donde se absorben esos cambios.
 
 ## ADR-031 · El webhook es la única fuente que enciende premium
 
+**Retirado (14 de septiembre de 2026).** Kaizu ya no cobra: la suscripción, la
+pasarela y todo lo que se desbloqueaba pagando se han eliminado del producto. Este ADR
+se conserva porque explica por qué el juego nunca estuvo en venta, que sigue siendo
+cierto — ahora porque no hay nada en venta.
+
+
 **Contexto.** Tras pagar, el navegador vuelve a `/premium?pago=ok`. Es la ocasión evidente
 de marcar la cuenta como premium, y es exactamente donde no hay que hacerlo.
 
@@ -955,6 +973,12 @@ encendido para siempre no lo nota nadie.
 ---
 
 ## ADR-032 · La conversión se mide contra la base de datos, además de en PostHog
+
+**Retirado (14 de septiembre de 2026).** Kaizu ya no cobra: la suscripción, la
+pasarela y todo lo que se desbloqueaba pagando se han eliminado del producto. Este ADR
+se conserva porque explica por qué el juego nunca estuvo en venta, que sigue siendo
+cierto — ahora porque no hay nada en venta.
+
 
 **Contexto.** La tarea 4 pide métricas de conversión y ajustar la propuesta con datos
 reales de uso. El embudo bueno —cuánta gente vio la oferta y no pulsó— es de PostHog, que

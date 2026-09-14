@@ -48,7 +48,7 @@ RESPUESTA_NEUTRA = "Si ese correo tiene una cuenta, recibirás un mensaje en uno
 )
 def signup(datos: SignupRequest, session: SessionDep) -> UserMe:
     user = auth_service.signup(session, datos)
-    return users_service.a_privado(session, user)
+    return users_service.a_privado(user)
 
 
 @router.post("/login", response_model=TokenPair, dependencies=[Depends(limite("login"))])
@@ -77,7 +77,7 @@ def logout_all(user: CurrentUser, session: SessionDep) -> MessageResponse:
 @router.post("/verify-email", response_model=UserMe, dependencies=[Depends(limite("verify_email"))])
 def verify_email(datos: VerifyEmailRequest, session: SessionDep) -> UserMe:
     user = auth_service.verificar_email(session, datos.token)
-    return users_service.a_privado(session, user)
+    return users_service.a_privado(user)
 
 
 @router.post(
@@ -209,7 +209,7 @@ def google_vincular(datos: GoogleCallbackRequest, user: CurrentUser, session: Se
     vinculado = google_service.vincular(
         session, user, datos.code, datos.state, datos.state_esperado
     )
-    return users_service.a_privado(session, vinculado)
+    return users_service.a_privado(vinculado)
 
 
 @router.get("/google/confirmar", response_model=GoogleInicioResponse)
@@ -227,7 +227,7 @@ def google_inicio_confirmar(user: CurrentUser) -> GoogleInicioResponse:
 
 @router.delete("/google", response_model=UserMe)
 def google_desvincular(user: CurrentUser, session: SessionDep) -> UserMe:
-    return users_service.a_privado(session, google_service.desvincular(session, user))
+    return users_service.a_privado(google_service.desvincular(session, user))
 
 
 @router.get("/password-policy", response_model=dict)

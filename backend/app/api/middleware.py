@@ -18,11 +18,10 @@ from app.core import ratelimit
 from app.core.config import settings
 from app.core.errors import TooManyRequestsError
 
-# Rutas que no cuentan contra el techo general. Las dos son tráfico automático y legítimo
-# de alta frecuencia: el balanceador pregunta por la salud cada pocos segundos, y el
-# webhook de la pasarela puede llegar a ráfagas y reintenta lo que se le rechaza. Un 429
-# ahí no protege de nada y sí apaga la aplicación o regala una suscripción.
-_SIN_TECHO = ("/health", f"{settings.API_V1_PREFIX}/stripe/webhook")
+# Rutas que no cuentan contra el techo general: tráfico automático y legítimo de alta
+# frecuencia. El balanceador pregunta por la salud cada pocos segundos y un 429 ahí no
+# protege de nada, solo apaga la aplicación.
+_SIN_TECHO = ("/health",)
 
 # Cabeceras que se ponen siempre. La API devuelve JSON y no ejecuta nada en el navegador,
 # así que la lista es corta a propósito: la que importa de verdad —la CSP— la pone el

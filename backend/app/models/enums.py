@@ -121,46 +121,6 @@ class MetricaExterna(StrEnum):
     DISTANCIA = "distancia"  # kilómetros
 
 
-class PlanPremium(StrEnum):
-    """Los dos plazos de la suscripción (Fase 5).
-
-    Dos y no cuatro: mensual para probar y anual para quien ya sabe que se queda. Un plan
-    trimestral o semestral no cambia la decisión de nadie y multiplica los precios que hay
-    que mantener en Stripe, en la interfaz y en los tests.
-    """
-
-    MENSUAL = "mensual"
-    ANUAL = "anual"
-
-
-class EstadoSuscripcion(StrEnum):
-    """En qué punto está la suscripción de alguien.
-
-    `IMPAGADA` no es lo mismo que `CANCELADA` y por eso existe: cuando el cobro de la
-    renovación falla, Stripe reintenta durante días. Apagar premium en el primer intento
-    fallido castigaría una tarjeta caducada como si fuera una baja, así que el estado se
-    distingue y el acceso se conserva hasta `periodo_fin`.
-    """
-
-    ACTIVA = "activa"
-    IMPAGADA = "impagada"
-    CANCELADA = "cancelada"
-
-
-class TemaInterfaz(StrEnum):
-    """El color de la interfaz (Fase 5, beneficio premium).
-
-    Solo el color de marca cambia: los semánticos del juego —HP, XP, racha— son los
-    mismos en los cuatro temas. Si el naranja de la racha pudiera ser otro, el HUD dejaría
-    de leerse de un vistazo, que es lo único que se le pide.
-    """
-
-    KAIZU = "kaizu"
-    INDIGO = "indigo"
-    CIRUELA = "ciruela"
-    PIZARRA = "pizarra"
-
-
 class TokenPurpose(StrEnum):
     VERIFICAR_EMAIL = "verificar_email"
     RESET_PASSWORD = "reset_password"
@@ -309,7 +269,3 @@ class NotificationType(StrEnum):
     HABITO_VERIFICADO = "habito_verificado"
     PROPUESTA_RESUELTA = "propuesta_resuelta"
     INTEGRACION_CADUCADA = "integracion_caducada"
-    # --- Fase 5 ---
-    PREMIUM_ACTIVADO = "premium_activado"
-    PREMIUM_TERMINADO = "premium_terminado"
-    PAGO_FALLIDO = "pago_fallido"

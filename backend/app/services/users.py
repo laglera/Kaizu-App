@@ -13,7 +13,6 @@ from app.models.user import User
 from app.schemas.user import AccountDeleteRequest, UserMe, UserPublic, UserUpdate
 from app.services import auth as auth_service
 from app.services import google as google_service
-from app.services import premium as premium_service
 from app.storage import client as storage
 
 logger = logging.getLogger(__name__)
@@ -34,10 +33,7 @@ def avatar_url(user: User) -> str | None:
         return None
 
 
-def a_publico(user: User, premium: bool = False) -> UserPublic:
-    """`premium` llega de fuera y no se consulta aquí: esta función se llama en bucle para
-    los miembros de un clan, y una consulta escondida dentro sería una por fila. Quien
-    necesita el distintivo pide el conjunto de una vez (`premium_service.premium_ids`)."""
+def a_publico(user: User) -> UserPublic:
     return UserPublic(
         id=user.id,
         username=user.username,
@@ -46,14 +42,12 @@ def a_publico(user: User, premium: bool = False) -> UserPublic:
         bio=user.bio,
         nivel=user.nivel,
         racha_actual=user.racha_actual,
-        premium=premium,
     )
 
 
-def a_privado(session: Session, user: User) -> UserMe:
-    premium = premium_service.es_premium(session, user)
+def a_privado(user: User) -> UserMe:
     return UserMe(
-        **a_publico(user, premium).model_dump(),
+        **a_publico(user).model_dump(),
         email=user.email,
         email_verificado=user.email_verificado,
         tiene_password=user.tiene_password,
@@ -70,7 +64,6 @@ def a_privado(session: Session, user: User) -> UserMe:
         es_admin=user.es_admin,
         consent_evidencia=user.consent_evidencia_en is not None,
         consent_ia=user.consent_ia_en is not None,
-        tema=premium_service.tema_efectivo(user, premium),
         creado_en=user.creado_en,
     )
 

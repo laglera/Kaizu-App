@@ -10,14 +10,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  almacenDeCookies,
-  apiCaida,
-  contesta,
-  esperarRedireccion,
-  llamadas,
-  redirect,
-} from "../dobles";
+import { almacenDeCookies, contesta, esperarRedireccion, llamadas, redirect } from "../dobles";
 
 let store: ReturnType<typeof almacenDeCookies>;
 
@@ -103,51 +96,6 @@ describe("con la sesión caducada entre el proxy y la llamada", () => {
   });
 });
 
-describe("el tema del layout raíz", () => {
-  it("cae en el tema libre sin sesión, sin redirigir", async () => {
-    const { getTema } = await dal();
-
-    // Este layout envuelve también las pantallas sin sesión y la boleta pública: si
-    // redirigiera, no se podría abrir ninguna.
-    await expect(getTema()).resolves.toEqual("kaizu");
-    expect(redirect).not.toHaveBeenCalled();
-  });
-
-  it("cae en el tema libre si la API no contesta", async () => {
-    await conSesion();
-    const { getTema } = await dal();
-    apiCaida();
-
-    await expect(getTema()).resolves.toEqual("kaizu");
-  });
-
-  it("usa el tema del perfil cuando lo hay", async () => {
-    await conSesion();
-    const { getTema } = await dal();
-    contesta({ tema: "ciruela" });
-
-    await expect(getTema()).resolves.toEqual("ciruela");
-  });
-
-  it("pide exactamente lo mismo que el perfil, que es lo que permite deduplicarlo", async () => {
-    await conSesion();
-    const { getTema, getUsuario } = await dal();
-    contesta({ tema: "indigo", username: "ana" });
-
-    await Promise.all([getTema(), getUsuario()]);
-
-    // El layout raíz y el de la aplicación piden el perfil por separado, y `cache()` los
-    // funde en una sola llamada al backend. La fusión no se puede afirmar desde aquí
-    // —`cache()` solo memoriza dentro del render de Next, y esto no es un render— pero
-    // sí su condición: que las dos pidan la misma URL con el mismo token. En cuanto una
-    // de las dos deje de hacerlo, dejarán de compartir respuesta sin que nada falle.
-    const [primera, segunda] = llamadas();
-    expect(String(primera[0])).toMatch(/\/users\/me$/);
-    expect(String(segunda[0])).toEqual(String(primera[0]));
-    expect(segunda[1]?.headers).toEqual(primera[1]?.headers);
-  });
-});
-
 describe("los estados que no son errores", () => {
   it("no tener compañero es null, no una excepción", async () => {
     await conSesion();
@@ -219,14 +167,14 @@ describe("los parámetros de las ventanas de tiempo", () => {
     expect(String(llamadas()[1][0])).toContain("/boleta?dias=90");
   });
 
-  it("la analítica pide 90 por defecto", async () => {
+  it("la analítica no manda ventana: solo hay una", async () => {
     await conSesion();
     const { getAnalitica } = await dal();
     contesta({});
 
     await getAnalitica();
 
-    expect(String(llamadas()[0][0])).toContain("/analitica?dias=90");
+    expect(String(llamadas()[0][0])).toMatch(/\/analitica$/);
   });
 
   it("los hábitos no traen los archivados salvo que se pidan", async () => {

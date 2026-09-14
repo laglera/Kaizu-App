@@ -42,7 +42,6 @@ const USUARIO = {
   bio: null,
   nivel: 4,
   racha_actual: 12,
-  premium: false,
   email: "ana@ejemplo.es",
   email_verificado: true,
   timezone: "Europe/Madrid",
@@ -59,7 +58,6 @@ const USUARIO = {
   google_vinculado: false,
   consent_evidencia: true,
   consent_ia: false,
-  tema: "kaizu",
   creado_en: "2026-01-01T00:00:00Z",
 };
 

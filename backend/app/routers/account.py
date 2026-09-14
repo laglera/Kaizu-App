@@ -72,4 +72,4 @@ def catalogo(user: UnblockedUser) -> list[ArticuloOut]:
 def comprar(datos: CompraRequest, session: SessionDep, user: UnblockedUser) -> UserMe:
     """Devuelve el perfil entero y no solo el saldo: el HUD lo repinta de una vez."""
     actualizado = shop_service.comprar(session, user, datos.codigo)
-    return users_service.a_privado(session, actualizado)
+    return users_service.a_privado(actualizado)

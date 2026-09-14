@@ -36,7 +36,10 @@ from app.models.habit import Habit
 from app.models.habit_log import HabitLog
 from app.models.user import User
 
-VENTANAS_VALIDAS = (30, 90, 365)
+# La única ventana de la analítica: el mes, la misma que la boleta. Las de 90 días y un
+# año existieron mientras hubo suscripción que las vendiera; sin ella, tres ventanas eran
+# tres formas de mirar lo mismo y una pregunta más que contestar al entrar.
+VENTANA_DIAS = 30
 
 # Días de la semana en el orden en que se leen, 0 = lunes como en `date.weekday()`.
 DIAS_SEMANA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
@@ -140,7 +143,7 @@ class Analitica:
         return min(candidatos, key=lambda d: d.porcentaje) if candidatos else None
 
 
-def analitica(session: Session, user: User, dias: int = 90) -> Analitica:
+def analitica(session: Session, user: User, dias: int = VENTANA_DIAS) -> Analitica:
     hoy = local_today(user.timezone)
     # Hasta ayer, como la boleta: el día en curso no está cerrado, y contarlo como fallado
     # a media mañana haría que la tendencia empeorase sola cada vez que se abre.

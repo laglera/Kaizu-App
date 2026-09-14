@@ -6,7 +6,7 @@ from decimal import Decimal
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.time import is_valid_timezone
-from app.models.enums import AccountStatus, TemaInterfaz
+from app.models.enums import AccountStatus
 
 
 class UserPublic(BaseModel):
@@ -24,9 +24,6 @@ class UserPublic(BaseModel):
     bio: str | None
     nivel: int
     racha_actual: int
-    # Fase 5: el distintivo de quien paga la factura. Se enseña a los compañeros de clan y
-    # no da nada —ni monedas, ni XP, ni voto extra— igual que una insignia (ADR-029).
-    premium: bool = False
 
 
 class UserMe(UserPublic):
@@ -56,9 +53,6 @@ class UserMe(UserPublic):
     # Tercer consentimiento (Fase 4): mandar la foto a un modelo de visión para que
     # opine si es coherente con el hábito. Apagado por defecto.
     consent_ia: bool
-    # El tema que hay que pintar, que no siempre es el guardado: quien deja de ser premium
-    # conserva su elección y ve el tema libre (`services/premium.tema_efectivo`).
-    tema: TemaInterfaz
     creado_en: datetime
 
 

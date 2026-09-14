@@ -5,7 +5,7 @@ Existe para los despliegues sin proceso en segundo plano, donde la alternativa n
 worker peor sino ninguno.
 
 **Sin `CRON_SECRET_KEY` responde 404**, indistinguible de una ruta que no existe. Es la
-misma postura que con Stripe o Google —sin credencial, la función no se ofrece— y aquí
+misma postura que con Google —sin credencial, la función no se ofrece— y aquí
 además evita anunciar a quien pasa por delante que hay un endpoint esperando una clave
 detrás del cual está el cierre de día.
 

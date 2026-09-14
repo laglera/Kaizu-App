@@ -74,8 +74,7 @@ export function politica(nonce: string, desarrollo: boolean): string {
     // no tiene a dónde mandar lo que robe.
     `connect-src 'self' ${API_URL}`,
 
-    // El pago ocurre navegando a Stripe, no dentro de un marco (ADR-030). Nada de lo que
-    // hace Kaizu necesita empotrar una página ajena.
+    // Nada de lo que hace Kaizu necesita empotrar una página ajena.
     `frame-src 'none'`,
     // Y Kaizu tampoco se deja empotrar: es la versión moderna de `X-Frame-Options`, y la
     // que impide montar una copia de la pantalla de acceso dentro de otra web.

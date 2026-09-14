@@ -9,8 +9,6 @@ endpoint que alguien puede llamar por error o forzar; el coste de no tenerlo es 
 sentencia SQL las dos veces al año que haga falta.
 """
 
-from dataclasses import asdict
-
 from fastapi import APIRouter, Query
 
 from app.api.deps import AdminUser, SessionDep
@@ -24,9 +22,7 @@ from app.schemas.moderation import (
     ReporteOut,
     SuspensionRequest,
 )
-from app.schemas.premium import ConversionOut
 from app.schemas.user import UserPublic
-from app.services import conversion as conversion_service
 from app.services import logs as logs_service
 from app.services import moderation as moderation_service
 from app.services import users as users_service
@@ -89,21 +85,6 @@ def rechazar(
     """Retira la evidencia: borra el objeto del bucket, revierte el XP y avisa al autor."""
     log = moderation_service.get_log(session, log_id)
     return _en_cola(session, moderation_service.rechazar(session, admin, log, datos.nota))
-
-
-@router.get("/conversion", response_model=ConversionOut)
-def conversion(session: SessionDep, admin: AdminUser) -> ConversionOut:
-    """Cuánta gente hay, cuánta paga y cuánta se ha ido en los últimos treinta días.
-
-    Se calcula contra la base de datos y no contra PostHog: la analítica está apagada por
-    defecto y puede estarlo el día en que haga falta mirar, y esta pregunta tiene que
-    tener respuesta en cualquier despliegue.
-
-    Detrás de `AdminUser` porque son cifras del negocio, no de nadie en particular: no
-    hace falta que las vea quien no modera, y una ruta que las expone sin permiso es una
-    ruta que acaba en una captura de pantalla.
-    """
-    return ConversionOut(**asdict(conversion_service.conversion(session)))
 
 
 @router.post("/usuarios/{username}/suspender", response_model=UserPublic)

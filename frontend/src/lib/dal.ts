@@ -43,10 +43,6 @@ import type {
   Integraciones,
   Analitica,
   Propuestas,
-  Conversion,
-  Factura,
-  Premium,
-  TemaInterfaz,
   UserMe,
 } from "./types";
 
@@ -67,10 +63,9 @@ async function conSesion<T>(path: string, opciones: Parameters<typeof apiFetch>[
 /**
  * El perfil, cacheado por token.
  *
- * Existe aparte de `getUsuario` para que el tema del layout raíz y el perfil del layout
- * de la aplicación compartan la misma llamada: `cache()` deduplica por función y
- * argumentos, así que dos envoltorios sobre esta comparten respuesta y el backend la
- * sirve una vez.
+ * Existe aparte de `getUsuario` para que los envoltorios que lo necesiten compartan la
+ * misma llamada: `cache()` deduplica por función y argumentos, así que dos envoltorios
+ * sobre esta comparten respuesta y el backend la sirve una vez.
  */
 const perfil = cache(async (token: string): Promise<UserMe> => {
   return apiFetch<UserMe>(`${PREFIJO}/users/me`, { token });
@@ -84,23 +79,6 @@ export const getUsuario = cache(async (): Promise<UserMe> => {
   } catch (error) {
     if (error instanceof ApiError && error.esNoAutorizado) redirect("/entrar");
     throw error;
-  }
-});
-
-/**
- * El tema con el que pintar la interfaz, para el layout raíz.
- *
- * No redirige y no falla: este layout envuelve también las pantallas sin sesión y la
- * pública de la boleta compartida. Sin sesión —o si la API no contesta— se pinta el tema
- * libre, que es el de siempre.
- */
-export const getTema = cache(async (): Promise<TemaInterfaz> => {
-  const token = await getAccessToken();
-  if (!token) return "kaizu";
-  try {
-    return (await perfil(token)).tema;
-  } catch {
-    return "kaizu";
   }
 });
 
@@ -249,32 +227,12 @@ export const getIntegraciones = cache(async (): Promise<Integraciones> => {
   return conSesion<Integraciones>(`${PREFIJO}/integraciones`);
 });
 
-/** La analítica de un periodo. `dias` es la ventana: 30, 90 o 365. */
-export const getAnalitica = cache(async (dias = 90): Promise<Analitica> => {
-  return conSesion<Analitica>(`${PREFIJO}/analitica?dias=${dias}`);
+/** La analítica del mes, que es la única ventana que hay. */
+export const getAnalitica = cache(async (): Promise<Analitica> => {
+  return conSesion<Analitica>(`${PREFIJO}/analitica`);
 });
 
 /** Lo que la comunidad propone para el catálogo, con lo ya resuelto detrás. */
 export const getPropuestas = cache(async (): Promise<Propuestas> => {
   return conSesion<Propuestas>(`${PREFIJO}/propuestas`);
-});
-
-// --- Fase 5 ---
-
-/** El estado de la suscripción, lo que incluye y lo que no. */
-export const getPremium = cache(async (): Promise<Premium> => {
-  return conSesion<Premium>(`${PREFIJO}/premium`);
-});
-
-/**
- * El historial de cobros. Lista vacía si no hay suscripción o si Stripe no responde:
- * para esta pantalla, "todavía no te hemos cobrado nada" es un estado normal.
- */
-export const getFacturas = cache(async (): Promise<Factura[]> => {
-  return conSesion<Factura[]>(`${PREFIJO}/premium/facturas`);
-});
-
-/** El embudo de conversión. Exige permiso de moderación en el backend. */
-export const getConversion = cache(async (): Promise<Conversion> => {
-  return conSesion<Conversion>(`${PREFIJO}/admin/conversion`);
 });

@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from app.core.time import local_today
 from app.services import analitica as analitica_service
-from tests.factories import crear_habito, crear_log, hacer_premium
+from tests.factories import crear_habito, crear_log
 
 
 def cerrar_dia(session, user, dia, programados=2, cumplidos=2, xp_bonus=0, en_descanso=False):  # noqa: ANN001, PLR0913
@@ -152,10 +152,10 @@ class TestEndpoint:
         assert cuerpo["cumplimiento"] == 0
         assert cuerpo["semanas"] == []
 
-    def test_la_ventana_se_puede_elegir(self, auth_client, session, user):
-        """Las ventanas de más de un mes son premium desde la Fase 5 (ADR-029)."""
-        hacer_premium(session, user)
-        assert auth_client.get("/api/v1/analitica?dias=365").status_code == 200
+    def test_la_ventana_no_pasa_del_mes(self, auth_client):
+        """Una sola ventana desde que no hay suscripción que venda las largas."""
+        assert auth_client.get("/api/v1/analitica?dias=30").status_code == 200
+        assert auth_client.get("/api/v1/analitica?dias=365").status_code == 422
         assert auth_client.get("/api/v1/analitica?dias=3").status_code == 422
 
     def test_el_csv_semanal_se_descarga_con_bom(self, auth_client, session, user):
