@@ -24,15 +24,9 @@ class HabitLogOut(BaseModel):
     valor_metrica: Decimal | None
     nota: str | None
     xp_otorgado: int
-    aplausos: int
-    # Si *quien pregunta* ya aplaudió: sin este campo la interfaz no puede pintar el botón
-    # en su estado correcto sin pedir aparte la lista de reacciones.
-    he_aplaudido: bool = False
 
     @classmethod
-    def desde_modelo(
-        cls, log, evidencia_url: str | None = None, he_aplaudido: bool = False
-    ) -> Self:  # noqa: ANN001
+    def desde_modelo(cls, log, evidencia_url: str | None = None) -> Self:  # noqa: ANN001
         return cls(
             id=log.id,
             habit_id=log.habit_id,
@@ -47,8 +41,6 @@ class HabitLogOut(BaseModel):
             valor_metrica=log.valor_metrica,
             nota=log.nota,
             xp_otorgado=log.xp_otorgado,
-            aplausos=len(log.reacciones),
-            he_aplaudido=he_aplaudido,
         )
 
 

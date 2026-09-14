@@ -104,14 +104,6 @@ describe("los estados que no son errores", () => {
     await expect(getDiaDelCompanero()).resolves.toBeNull();
   });
 
-  it("no estar en ningún clan es null", async () => {
-    await conSesion();
-    const { getDiaDelClan } = await dal();
-    contesta({ detail: "Sin clan" }, { status: 404 });
-
-    await expect(getDiaDelClan()).resolves.toBeNull();
-  });
-
   it("no tener tablón es null", async () => {
     await conSesion();
     const { getTablon } = await dal();
@@ -120,12 +112,12 @@ describe("los estados que no son errores", () => {
     await expect(getTablon()).resolves.toBeNull();
   });
 
-  it("pero un 404 en el clan no se traga un 500 del mismo endpoint", async () => {
+  it("pero un 404 en el tablón no se traga un 500 del mismo endpoint", async () => {
     await conSesion();
-    const { getDiaDelClan } = await dal();
+    const { getTablon } = await dal();
     contesta({ detail: "Boom" }, { status: 500 });
 
-    await expect(getDiaDelClan()).rejects.toThrow("Boom");
+    await expect(getTablon()).rejects.toThrow("Boom");
   });
 });
 

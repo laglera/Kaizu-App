@@ -303,21 +303,9 @@ def buddy_dia_completo(session: Session, destinatario: User, companero: User, di
         destinatario.id,
         NotificationType.BUDDY_DIA_COMPLETO,
         f"{companero.display_name or companero.username} ha completado su día",
-        "Pásate a verlo y déjale un aplauso.",
+        "Pásate a verlo.",
         {"companero": companero.username, "fecha": dia.isoformat()},
         dedupe_key=f"buddy_dia:{companero.id}:{dia.isoformat()}",
-    )
-
-
-def buddy_reaccion(session: Session, destinatario: User, autor: User, log_id: int) -> None:
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.BUDDY_REACCION,
-        f"{autor.display_name or autor.username} te ha aplaudido",
-        "Alguien ha visto lo que hiciste hoy.",
-        {"autor": autor.username, "habit_log_id": log_id},
-        dedupe_key=f"reaccion:{log_id}:{autor.id}",
     )
 
 

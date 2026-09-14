@@ -1,4 +1,4 @@
-"""Compañero: invitación, aceptación, visibilidad y reacciones (DECISIONS.md §5).
+"""Compañero: invitación, aceptación y visibilidad (DECISIONS.md §5).
 
 Lo que más importa aquí no es el camino feliz sino la frontera: quién puede ver la
 evidencia de quién. Es la primera vez en el producto que los datos de una persona los ve
@@ -160,45 +160,3 @@ class TestVisibilidad:
 
         with pytest.raises(ForbiddenError):
             buddy_service.exigir_companeros(session, user, otro)
-
-
-class TestAplausos:
-    def test_aplaudir_cuenta_una_vez_por_persona(self, session, user, otro):
-        emparejar(session, user, otro)
-        hoy = local_today(otro.timezone)
-        habit = crear_habito(session, otro, activo=True, activo_desde=hoy)
-        log = crear_log(session, otro, habit, fecha_local=hoy)
-
-        assert buddy_service.aplaudir(session, user, log) == 1
-        assert buddy_service.aplaudir(session, user, log) == 1
-
-    def test_se_puede_retirar_el_aplauso(self, session, user, otro):
-        emparejar(session, user, otro)
-        hoy = local_today(otro.timezone)
-        habit = crear_habito(session, otro, activo=True, activo_desde=hoy)
-        log = crear_log(session, otro, habit, fecha_local=hoy)
-
-        buddy_service.aplaudir(session, user, log)
-        assert buddy_service.quitar_aplauso(session, user, log) == 0
-
-    def test_no_se_aplaude_a_quien_no_es_tu_companero(self, session, user, otro):
-        hoy = local_today(otro.timezone)
-        habit = crear_habito(session, otro, activo=True, activo_desde=hoy)
-        log = crear_log(session, otro, habit, fecha_local=hoy)
-
-        with pytest.raises(ForbiddenError):
-            buddy_service.aplaudir(session, user, log)
-
-    def test_el_aplauso_avisa_al_autor(self, session, user, otro):
-        from app.models.enums import NotificationType
-        from app.services import notifications
-
-        emparejar(session, user, otro)
-        hoy = local_today(otro.timezone)
-        habit = crear_habito(session, otro, activo=True, activo_desde=hoy)
-        log = crear_log(session, otro, habit, fecha_local=hoy)
-
-        buddy_service.aplaudir(session, user, log)
-
-        avisos = notifications.listar(session, otro)
-        assert avisos[0].tipo is NotificationType.BUDDY_REACCION

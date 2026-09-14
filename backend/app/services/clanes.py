@@ -1,4 +1,4 @@
-"""Clanes: crear, entrar por enlace, salir y ver el día del grupo (PROJECT.md §7, Fase 3).
+"""Clanes: crear, entrar por enlace y salir (PROJECT.md §7, Fase 3).
 
 Es la pieza de la que cuelga el resto de la fase: la liga necesita a quién compararse y
 los retos necesitan a quién retar. Por eso se
@@ -18,7 +18,6 @@ sostiene la puerta.
 from __future__ import annotations
 
 import logging
-from datetime import date
 
 from sqlmodel import Session, col, func, select
 
@@ -26,7 +25,6 @@ from app.analytics.client import capture
 from app.analytics.events import Event
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.core.security import generate_opaque_token, hash_token
-from app.core.time import local_today
 from app.db.types import utcnow
 from app.models.clan import Clan, ClanMember
 from app.models.enums import ClanRole
@@ -240,7 +238,7 @@ def exigir_mismo_clan(session: Session, user: User, otro: User) -> Clan:
     """Nadie ve la evidencia de quien no comparte clan con él.
 
     Vive en el servicio y no en el router porque la responden varios endpoints —el día del
-    clan, el aplauso, el tablón— y repartida acabaría olvidada en uno de ellos.
+    tablón y la expulsión— y repartida acabaría olvidada en uno de ellos.
     """
     clan = clan_de(session, user)
     if clan is None:
@@ -249,33 +247,6 @@ def exigir_mismo_clan(session: Session, user: User, otro: User) -> Clan:
     if otro_clan is None or otro_clan.id != clan.id:
         raise ForbiddenError("Esa persona no está en tu clan", code="no_es_companero_de_clan")
     return clan
-
-
-def dia_del_clan(session: Session, user: User, dia: date | None = None):
-    """El día de cada miembro del clan: qué le tocaba, qué ha cumplido y su evidencia.
-
-    Una llamada para la pantalla entera. El día es el *de cada uno*: dos miembros en husos
-    distintos no comparten "hoy", y enseñar el día equivocado de alguien hace que la
-    pantalla parezca rota (mismo criterio que en el compañero).
-    """
-    from app.services import logs as logs_service
-
-    clan = clan_de(session, user)
-    if clan is None:
-        raise NotFoundError("No perteneces a ningún clan", code="sin_clan")
-
-    resultado = []
-    for miembro in usuarios_del_clan(session, clan):
-        suyo = dia or local_today(miembro.timezone)
-        resultado.append(
-            (
-                miembro,
-                suyo,
-                logs_service.habitos_del_dia(session, miembro, suyo),
-                logs_service.logs_del_dia(session, miembro, suyo),
-            )
-        )
-    return clan, resultado
 
 
 # --- Internos ---

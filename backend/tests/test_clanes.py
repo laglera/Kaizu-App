@@ -12,7 +12,7 @@ from app.core import game
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from app.models.enums import ClanRole
 from app.services import clanes as clanes_service
-from tests.factories import crear_clan, crear_habito, crear_log, crear_usuario, meter_en_clan
+from tests.factories import crear_clan, crear_usuario, meter_en_clan
 
 
 @pytest.fixture(name="otro")
@@ -190,23 +190,6 @@ class TestVisibilidad:
         with pytest.raises(NotFoundError):
             clanes_service.exigir_mismo_clan(session, otro, user)
 
-    def test_el_dia_del_clan_trae_a_todos_con_su_evidencia(self, session, user, otro):
-        clan = crear_clan(session, user)
-        meter_en_clan(session, clan, otro)
-        habito = crear_habito(session, otro, activo=True)
-        crear_log(session, otro, habito)
-
-        _, filas = clanes_service.dia_del_clan(session, user)
-
-        assert {miembro.id for miembro, _, _, _ in filas} == {user.id, otro.id}
-        del_otro = next(f for f in filas if f[0].id == otro.id)
-        assert del_otro[3][habito.id].habit_id == habito.id
-
-    def test_sin_clan_no_hay_dia_que_ver(self, session, user):
-        with pytest.raises(NotFoundError) as error:
-            clanes_service.dia_del_clan(session, user)
-        assert error.value.code == "sin_clan"
-
 
 class TestApi:
     """El contrato HTTP. El resto de la suite llama a los servicios; esto comprueba que
@@ -235,58 +218,3 @@ class TestApi:
 
     def test_hace_falta_sesion(self, client):
         assert client.get("/api/v1/clanes").status_code == 401
-
-    def test_el_dia_del_clan_pide_pertenecer_a_uno(self, auth_client):
-        respuesta = auth_client.get("/api/v1/clanes/dia")
-        assert respuesta.status_code == 404
-        assert respuesta.json()["code"] == "sin_clan"
-
-    def test_el_dia_del_clan_dice_cuándo_empieza_quien_acaba_de_elegir(
-        self, session, auth_client, user
-    ):
-        """El primer día, el clan no puede leer «hoy no le toca» de quien acaba de entrar."""
-        from datetime import timedelta
-
-        from app.core.time import local_today
-
-        clan = crear_clan(session, user)
-        nuevo = crear_usuario(session)
-        meter_en_clan(session, clan, nuevo)
-        manana = local_today(nuevo.timezone) + timedelta(days=1)
-        crear_habito(session, nuevo, activo=True, activo_desde=manana)
-
-        miembros = auth_client.get("/api/v1/clanes/dia").json()["miembros"]
-
-        suyo = next(m for m in miembros if m["usuario"]["id"] == nuevo.id)
-        assert suyo["habitos"] == []
-        assert suyo["habitos_activos"] == 1
-        assert suyo["empiezan_el"] == manana.isoformat()
-        mio = next(m for m in miembros if m["usuario"]["id"] == user.id)
-        assert (mio["habitos_activos"], mio["empiezan_el"]) == (0, None)
-
-    def test_aplaudir_evidencia_de_fuera_del_clan_es_un_404(self, session, auth_client, user):
-        """404 y no 403: un 403 confirmaría que el registro existe."""
-        extrano = crear_usuario(session)
-        habito = crear_habito(session, extrano, activo=True)
-        log = crear_log(session, extrano, habito)
-
-        respuesta = auth_client.post(f"/api/v1/clanes/aplausos/{log.id}")
-        assert respuesta.status_code == 404
-        assert respuesta.json()["code"] == "log_no_encontrado"
-
-    def test_aplaudir_a_alguien_del_clan(self, session, auth_client, user):
-        companero = crear_usuario(session)
-        clan = crear_clan(session, user)
-        meter_en_clan(session, clan, companero)
-        habito = crear_habito(session, companero, activo=True)
-        log = crear_log(session, companero, habito)
-
-        aplauso = auth_client.post(f"/api/v1/clanes/aplausos/{log.id}")
-        assert aplauso.status_code == 200
-        assert aplauso.json() == {"habit_log_id": log.id, "aplausos": 1, "he_aplaudido": True}
-
-        # Aplaudir dos veces no aplaude más fuerte.
-        assert auth_client.post(f"/api/v1/clanes/aplausos/{log.id}").json()["aplausos"] == 1
-
-        quitado = auth_client.delete(f"/api/v1/clanes/aplausos/{log.id}")
-        assert quitado.json() == {"habit_log_id": log.id, "aplausos": 0, "he_aplaudido": False}

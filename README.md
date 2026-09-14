@@ -41,9 +41,9 @@ contraseña a quien entró con Google.
 | Día a día | Completar con foto, vídeo o texto; métrica y objetivo opcionales; un solo hábito puede marcarse sin prueba, a mitad de XP; deshacer lo de hoy |
 | Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
-| Compañero | Invitación por enlace, su día y su evidencia, aplauso, avisos |
+| Compañero | Invitación por enlace, su día y su evidencia, avisos |
 | Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
-| Comunidad | Clanes de 3 a 6, ligas semanales, retos, insignias, tablón y avisos push |
+| Comunidad | Clanes de 3 a 6 con tablón, ligas semanales, retos, insignias y avisos push |
 | Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
 | Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior. Un mes, para todo el mundo |
 | Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |

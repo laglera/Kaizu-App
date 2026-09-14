@@ -17,9 +17,9 @@ goteo, y obligar al líder a regenerar el enlace para invitar al quinto miembro 
 fricción sin ganancia de seguridad: quien tenga el código puede entrar mientras haya
 hueco, y el líder lo rota si se filtra.
 
-*La membresía se archiva, no se borra.* `salido_en` en vez de un `DELETE`: la evidencia
-que alguien aplaudió mientras estaba dentro sigue existiendo, y una fila borrada dejaría
-esas reacciones apuntando a una pertenencia que el sistema ya no puede explicar.
+*La membresía se archiva, no se borra.* `salido_en` en vez de un `DELETE`: lo que alguien
+escribió en el tablón mientras estaba dentro sigue existiendo, y una fila borrada dejaría
+esos mensajes apuntando a una pertenencia que el sistema ya no puede explicar.
 """
 
 from datetime import datetime

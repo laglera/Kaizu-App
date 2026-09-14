@@ -370,7 +370,7 @@ estaba correctamente pospuesto en PROJECT.md.
 
 | # | Decisión | Opciones | Estado |
 |---|---|---|---|
-| A1 | ¿Sube el compañero a la Fase 2? | Sí (recomendado) / No | **Cerrada: sí.** Implementado en Fase 2: invitación por enlace con código hasheado, pantalla del día ajeno, aplauso y aviso in-app |
+| A1 | ¿Sube el compañero a la Fase 2? | Sí (recomendado) / No | **Cerrada: sí.** Implementado en Fase 2: invitación por enlace con código hasheado, pantalla del día ajeno y aviso in-app. El aplauso se retiró el 14 de septiembre de 2026 |
 | A2 | Coins en Fase 2 | Economía mínima (recomendado) / fuera del HUD hasta Fase 3 | **Cerrada: economía mínima.** +10 por día perfecto, +50 por nivel; escudo de racha a 500, con tope de 3 acumulables |
 | A3 | Edad mínima | 14 (mínimo legal en España) / 16 (recomendado) | **Cerrada en Fase 1: 16**, validada en el registro contra la fecha de nacimiento. Sigue siendo configurable (`MIN_SIGNUP_AGE`) por si el análisis del público objetivo la mueve |
 | A4 | Retención de evidencia | 90 días (recomendado) / histórico permanente | **Cerrada: 90 días**, y con job que lo ejecuta (`purge_evidence`). Se apuntó como candidato al premium de Fase 5 y **se ha descartado ahí**: cobrar por conservar fotos personales más tiempo invierte el principio de retención en vez de respetarlo ([ADR-029](ARCHITECTURE.md#adr-029--premium-no-compra-ventaja-de-juego)) |

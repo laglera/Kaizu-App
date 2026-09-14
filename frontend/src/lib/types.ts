@@ -182,8 +182,6 @@ export type HabitLog = {
   valor_metrica: string | null;
   nota: string | null;
   xp_otorgado: number;
-  aplausos: number;
-  he_aplaudido: boolean;
 };
 
 export type HabitoDelDia = {
@@ -317,20 +315,6 @@ export type PreviewClan = {
   lleno: boolean;
 };
 
-export type DiaDeMiembro = {
-  usuario: UserPublic;
-  /** Su día local: dos miembros en husos distintos no comparten "hoy". */
-  fecha: string;
-  nivel: number;
-  racha_actual: number;
-  hp_actual: string;
-  hp_max: number;
-  habitos: HabitoDelDia[];
-  /** Para explicar un día vacío: sin hábitos elegidos, elegidos hoy o con el día libre. */
-  habitos_activos: number;
-  empiezan_el: string | null;
-};
-
 /** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
 export type MensajeClan = {
   id: number;
@@ -460,12 +444,6 @@ export type ResultadoTemporada = {
   movimiento: MovimientoDivision | null;
 };
 
-export type DiaDelClan = {
-  clan_id: number;
-  nombre: string;
-  miembros: DiaDeMiembro[];
-};
-
 export type NotificationType =
   | "habito_pendiente"
   | "dia_cerrado"
@@ -478,7 +456,6 @@ export type NotificationType =
   | "buddy_invitacion"
   | "buddy_aceptado"
   | "buddy_dia_completo"
-  | "buddy_reaccion"
   | "clan_miembro_nuevo"
   | "clan_miembro_salio"
   | "clan_expulsado"

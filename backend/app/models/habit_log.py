@@ -22,7 +22,6 @@ from app.db.types import StrEnumType, TZDateTime, utcnow
 from app.models.enums import EvidenceType, LogStatus, ModerationFlag, VeredictoIA
 
 if TYPE_CHECKING:  # pragma: no cover
-    from app.models.reaction import Reaction
     from app.models.report import EvidenceReport
 
 
@@ -109,11 +108,6 @@ class HabitLog(SQLModel, table=True):
     # lo que mantiene el histórico y las métricas agregadas.
     evidencia_purgada_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
 
-    reacciones: list["Reaction"] = Relationship(
-        back_populates="log",
-        cascade_delete=True,
-        sa_relationship_kwargs={"lazy": "selectin"},
-    )
     reportes: list["EvidenceReport"] = Relationship(back_populates="log", cascade_delete=True)
 
     @property

@@ -49,8 +49,7 @@ export default async function InvitacionPage({ params }: { params: Promise<{ cod
       <Card className="flex flex-col gap-4">
         <p className="text-sm">
           Si aceptáis, cada uno verá los hábitos del otro, si los ha cumplido y la evidencia que ha
-          subido. Podréis aplaudiros, y cualquiera de los dos puede deshacer la pareja cuando
-          quiera.
+          subido. Cualquiera de los dos puede deshacer la pareja cuando quiera.
         </p>
         <p className="text-texto-suave text-sm">
           Lo que <strong>no</strong> se comparte: tu correo, tu fecha de nacimiento ni tu histórico.

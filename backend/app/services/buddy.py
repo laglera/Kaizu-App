@@ -1,4 +1,4 @@
-"""Compañero: invitar, aceptar, ver su día y aplaudir (DECISIONS.md §5).
+"""Compañero: invitar, aceptar y ver su día (DECISIONS.md §5).
 
 Una relación 1:1 y por invitación con enlace, no un buscador de gente. La diferencia
 importa: un directorio donde cualquiera te puede emparejar convierte la pieza social en
@@ -26,9 +26,8 @@ from app.core.time import local_today
 from app.db.types import utcnow
 from app.models.buddy import Buddy
 from app.models.enums import BuddyStatus
-from app.models.habit_log import HabitLog
 from app.models.user import User
-from app.services import notifications, reacciones
+from app.services import notifications
 
 logger = logging.getLogger(__name__)
 
@@ -190,35 +189,18 @@ def _buscar_invitacion(session: Session, codigo: str) -> Buddy:
     return invitacion
 
 
-# --- Reacciones ---
+# --- Su día ---
 
 
 def exigir_companeros(session: Session, user: User, otro: User) -> None:
-    """Nadie ve ni reacciona a la evidencia de quien no es su compañero.
+    """Nadie ve la evidencia de quien no es su compañero.
 
     La comprobación está en el servicio y no en el router porque la responden dos
-    endpoints distintos —ver el día y aplaudir— y una de las dos acabaría olvidándola.
+    endpoints distintos —ver el día y reportar— y una de las dos acabaría olvidándola.
     """
     companero = companero_actual(session, user)
     if companero is None or companero.id != otro.id:
         raise ForbiddenError("Solo puedes ver el día de tu compañero", code="no_es_companero")
-
-
-def aplaudir(session: Session, user: User, log: HabitLog) -> int:
-    """Aplaude una evidencia del compañero. Devuelve el total de aplausos.
-
-    La comprobación de que son compañeros se queda aquí; escribir la reacción es de
-    `reacciones`, que comparte con el clan (Fase 3).
-    """
-    autor = session.get(User, log.user_id)
-    if autor is None:
-        raise NotFoundError("Ese registro no existe", code="log_no_encontrado")
-    exigir_companeros(session, user, autor)
-    return reacciones.aplaudir(session, user, log, autor)
-
-
-def quitar_aplauso(session: Session, user: User, log: HabitLog) -> int:
-    return reacciones.quitar_aplauso(session, user, log)
 
 
 def dia_del_companero(session: Session, user: User, dia: date | None = None):

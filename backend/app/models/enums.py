@@ -199,7 +199,6 @@ class NotificationType(StrEnum):
     BUDDY_INVITACION = "buddy_invitacion"
     BUDDY_ACEPTADO = "buddy_aceptado"
     BUDDY_DIA_COMPLETO = "buddy_dia_completo"
-    BUDDY_REACCION = "buddy_reaccion"
     # --- Clan (Fase 3) ---
     CLAN_MIEMBRO_NUEVO = "clan_miembro_nuevo"
     CLAN_MIEMBRO_SALIO = "clan_miembro_salio"
