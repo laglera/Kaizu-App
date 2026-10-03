@@ -46,10 +46,26 @@ export const ESCENAS: readonly Escena[] = [
 /**
  * Una escena al azar.
  *
- * Se elige en el servidor y en cada visita. Hacerlo en el cliente pintaría primero una y
- * luego otra, y fijarla por usuario obligaría a guardar algo que no aporta nada: lo que
- * se busca es que entrar no sea siempre la misma postal.
+ * Se elige en el servidor —en el cliente se pintaría primero una y luego otra— una vez
+ * por sesión: la sortea `proxy.ts` y la guarda en una cookie hasta que se sale.
  */
 export function escenaAlAzar(aleatorio: () => number = Math.random): Escena {
   return ESCENAS[Math.floor(aleatorio() * ESCENAS.length)] ?? ESCENAS[0];
+}
+
+/** La escena con ese id, o `undefined` si no es ninguna de las cuatro. */
+export function escenaPorId(id: string | undefined): Escena | undefined {
+  return ESCENAS.find((escena) => escena.id === id);
+}
+
+/**
+ * Una escena al azar que no sea `actual`. Es la de salir de la sesión: el fondo tiene que
+ * cambiar al cerrarla, y con cuatro, sortear entre todas repetiría una de cada cuatro veces.
+ */
+export function escenaDistinta(
+  actual: string | undefined,
+  aleatorio: () => number = Math.random,
+): Escena {
+  const otras = ESCENAS.filter((escena) => escena.id !== actual);
+  return otras[Math.floor(aleatorio() * otras.length)] ?? ESCENAS[0];
 }

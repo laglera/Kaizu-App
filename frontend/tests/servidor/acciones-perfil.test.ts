@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   almacenDeCookies,
+  cookiesDeSesion,
   contesta,
   cuerpoEnviado,
   esperarRedireccion,
@@ -81,7 +82,7 @@ describe("borrar la cuenta con contraseña", () => {
 
     expect(llamadas()[0][1]?.method).toEqual("DELETE");
     expect(cuerpoEnviado()).toEqual({ password: "s3cr3ta" });
-    expect(store.cookies.size).toEqual(0);
+    expect(cookiesDeSesion(store)).toEqual([]);
   });
 
   it("exige la palabra escrita en mayúsculas y nada parecido", async () => {

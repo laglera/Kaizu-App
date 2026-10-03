@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   almacenDeCookies,
+  cookiesDeSesion,
   apiCaida,
   contesta,
   contestaPorTurnos,
@@ -117,7 +118,7 @@ describe("entrar", () => {
     expect(estado).toEqual({ error: "Credenciales incorrectas" });
     expect(redirect).not.toHaveBeenCalled();
     // Un login fallido no puede dejar media sesión escrita.
-    expect(store.cookies.size).toEqual(0);
+    expect(cookiesDeSesion(store)).toEqual([]);
   });
 
   it("no se traga el error de red como si fuera un fallo de credenciales", async () => {
@@ -251,7 +252,7 @@ describe("crear cuenta", () => {
     const estado = await crearCuenta({}, formulario(ALTA));
 
     expect(estado).toEqual({ error: "Cuenta bloqueada" });
-    expect(store.cookies.size).toEqual(0);
+    expect(cookiesDeSesion(store)).toEqual([]);
   });
 });
 
@@ -267,7 +268,7 @@ describe("salir", () => {
     // Borrar la cookie sin revocar dejaría el refresh válido 30 días para quien lo tenga.
     expect(String(llamadas()[0][0])).toContain("/auth/logout");
     expect(cuerpoEnviado()).toEqual({ refresh_token: "refresh-xyz" });
-    expect(store.cookies.size).toEqual(0);
+    expect(cookiesDeSesion(store)).toEqual([]);
   });
 
   it("cierra la sesión local aunque la API no conteste", async () => {
@@ -278,7 +279,20 @@ describe("salir", () => {
 
     await esperarRedireccion(salir(), "/entrar");
 
-    expect(store.cookies.size).toEqual(0);
+    expect(cookiesDeSesion(store)).toEqual([]);
+  });
+
+  it("cambia la escena de fondo por otra distinta (ADR-044)", async () => {
+    const { salir } = await import("@/lib/actions/auth");
+    const { guardarSesion } = await import("@/lib/session");
+    await guardarSesion(TOKENS);
+    store.set("kaizu_escena", "cielo");
+    contesta(undefined, { status: 204 });
+
+    await esperarRedireccion(salir(), "/entrar");
+
+    const nueva = store.get("kaizu_escena")?.value;
+    expect(["asfalto", "santorini", "verano"]).toContain(nueva);
   });
 
   it("no llama al backend si ya no había refresh", async () => {

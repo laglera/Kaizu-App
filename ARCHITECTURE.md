@@ -1648,9 +1648,11 @@ pantalla de acceso con cuatro fondos pintados y un panel de cristal.
   de Google sigue en `/perfil/google` porque es la URI declarada en la consola de Google; ahora
   devuelve al panel.
 - **Sistema visual: cristal sobre escena.** Cuatro imágenes (`public/escenas/`), cada una con
-  su velo de color medido para que el texto blanco se lea encima. La escena se elige al azar
-  en el servidor, en el layout raíz: así acompaña a todas las pantallas y no cambia al pasar
-  del acceso al panel, que es navegación del cliente. No hay modo claro ni oscuro; los tokens
+  su velo de color medido para que el texto blanco se lea encima. La escena es una por sesión:
+  `proxy.ts` la sortea cuando no hay ninguna y la guarda en la cookie `kaizu_escena` (30
+  días, como el refresh), el layout raíz la lee, y salir la cambia por otra distinta. Al
+  principio se sorteaba en cada render, y como añadir una tarea refresca la página, cada
+  tarea nueva cambiaba el fondo. No hay modo claro ni oscuro; los tokens
   de `globals.css` conservan sus nombres y cambian de valor, de modo que los componentes no
   se han enterado del cambio.
 - **La pantalla sin red sigue siendo una** (ADR-034), pero ya no va sola: el service worker

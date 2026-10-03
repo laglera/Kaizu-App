@@ -15,10 +15,18 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
+import { escenaDistinta } from "./escenas";
+
 import type { TokenPair } from "./types";
 
 export const COOKIE_ACCESS = "kaizu_access";
 export const COOKIE_REFRESH = "kaizu_refresh";
+/**
+ * La escena de fondo de esta sesión (ADR-044). La pone `proxy.ts` cuando no hay ninguna y
+ * `borrarSesion` la cambia por otra: así el fondo no cambia al añadir una tarea —cada
+ * refresco vuelve a pintar el layout raíz— y sí cambia al salir.
+ */
+export const COOKIE_ESCENA = "kaizu_escena";
 /**
  * El `state` del vaivén con Google (Fase 7). Se guarda aquí, en una cookie que el
  * JavaScript de la página no puede leer, y se compara con el que trae la URL de vuelta.
@@ -59,6 +67,13 @@ export async function borrarSesion(): Promise<void> {
   const store = await cookies();
   store.delete(COOKIE_ACCESS);
   store.delete(COOKIE_REFRESH);
+  // Con la sesión se va la escena, y se sortea ya otra distinta en vez de solo borrarla:
+  // la pantalla de acceso a la que se vuelve se pinta en esta misma respuesta, sin pasar
+  // por el proxy, y sin cookie saldría una escena al azar que nadie habría guardado.
+  store.set(COOKIE_ESCENA, escenaDistinta(store.get(COOKIE_ESCENA)?.value).id, {
+    ...opcionesCookie,
+    maxAge: DIAS_30,
+  });
 }
 
 export async function getAccessToken(): Promise<string | null> {
