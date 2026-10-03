@@ -1,6 +1,6 @@
 /**
- * Las piezas del panel con estado propio: las tareas de hoy, añadir una y el calendario
- * (ADR-044).
+ * Las piezas del panel con estado propio: las tareas de hoy, añadir una, la agenda y el
+ * día elegido en el calendario (ADR-044, ADR-045).
  *
  * Las Server Actions se sustituyen por dobles. Lo que se prueba es la mitad de cliente:
  * qué se manda, qué se abre y qué se lee en pantalla.
@@ -10,20 +10,24 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { HabitoDelDia } from "@/lib/types";
+import type { HabitoDelDia, ResumenHoy, TareaAgendada } from "@/lib/types";
 
 const acciones = vi.hoisted(() => ({
   completarHabito: vi.fn(async (..._args: unknown[]) => ({})),
   deshacerRegistro: vi.fn(async (..._args: unknown[]) => ({})),
   crearTarea: vi.fn(async (..._args: unknown[]) => ({ exito: "«Leer» empieza a contar mañana" })),
+  agendarTarea: vi.fn(async (..._args: unknown[]) => ({ exito: "«Dentista» agendada" })),
+  marcarTareaAgendada: vi.fn(async (..._args: unknown[]) => ({})),
+  quitarTareaAgendada: vi.fn(async (..._args: unknown[]) => ({})),
 }));
 
 vi.mock("@/lib/actions/logs", () => acciones);
 vi.mock("@/lib/actions/habits", () => acciones);
+vi.mock("@/lib/actions/agenda", () => acciones);
 
 const { Tarea } = await import("@/components/Tarea");
 const { NuevaTarea } = await import("@/components/NuevaTarea");
-const { Calendario } = await import("@/components/Calendario");
+const { PanelDia } = await import("@/components/PanelDia");
 
 function tarea(cambios: Partial<HabitoDelDia> = {}): HabitoDelDia {
   return {
@@ -107,84 +111,146 @@ describe("una tarea de hoy", () => {
 
 describe("añadir una tarea", () => {
   it("está abierta de entrada cuando no hay ninguna", () => {
-    render(<NuevaTarea abiertaDeInicio sinEvidenciaLibre puedeSubirEvidencia />);
+    render(<NuevaTarea fecha="2026-10-03" esHoy abiertaDeInicio puedeSubirEvidencia />);
 
     expect(screen.getByLabelText("Nueva tarea")).toBeVisible();
   });
 
-  it("propone «Solo marcarla» si queda hueco, y una nota si no", () => {
-    const { rerender } = render(
-      <NuevaTarea abiertaDeInicio sinEvidenciaLibre puedeSubirEvidencia />,
-    );
-    expect(screen.getByLabelText("Cómo se demuestra")).toHaveValue("checkbox");
+  it("por defecto la agenda solo para ese día", async () => {
+    render(<NuevaTarea fecha="2026-10-03" esHoy abiertaDeInicio puedeSubirEvidencia />);
 
-    rerender(
-      <NuevaTarea key="otra" abiertaDeInicio sinEvidenciaLibre={false} puedeSubirEvidencia />,
-    );
-    expect(screen.getByLabelText("Cómo se demuestra")).toHaveValue("texto");
+    await userEvent.type(screen.getByLabelText("Nueva tarea"), "Dentista");
+    await userEvent.click(screen.getByRole("button", { name: "Añadir" }));
+
+    await waitFor(() => expect(acciones.agendarTarea).toHaveBeenCalled());
+    expect(acciones.agendarTarea.mock.calls[0].slice(0, 2)).toEqual(["2026-10-03", true]);
+    expect(acciones.crearTarea).not.toHaveBeenCalled();
   });
 
-  it("no deja elegir foto ni vídeo sin consentimiento", () => {
-    render(<NuevaTarea abiertaDeInicio sinEvidenciaLibre puedeSubirEvidencia={false} />);
+  it("hoy deja elegir que sea de cada día, con su forma de demostrarse", async () => {
+    render(<NuevaTarea fecha="2026-10-03" esHoy abiertaDeInicio puedeSubirEvidencia />);
 
-    expect(screen.getByRole("option", { name: "Con una foto" })).toBeDisabled();
-    expect(screen.getByRole("option", { name: "Con un vídeo" })).toBeDisabled();
-  });
-
-  it("manda el nombre y el tipo, y dice cuándo empieza", async () => {
-    render(<NuevaTarea abiertaDeInicio={false} sinEvidenciaLibre puedeSubirEvidencia />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Añadir tarea" }));
     await userEvent.type(screen.getByLabelText("Nueva tarea"), "Leer");
+    await userEvent.selectOptions(screen.getByLabelText("Cuándo toca"), "texto");
     await userEvent.click(screen.getByRole("button", { name: "Añadir" }));
 
     await waitFor(() => expect(acciones.crearTarea).toHaveBeenCalled());
     const datos = acciones.crearTarea.mock.calls[0][1] as unknown as FormData;
     expect(datos.get("nombre")).toBe("Leer");
-    expect(datos.get("tipo_evidencia")).toBe("checkbox");
+    expect(datos.get("tipo_evidencia")).toBe("texto");
     expect(await screen.findByText("«Leer» empieza a contar mañana")).toBeInTheDocument();
+  });
+
+  it("otro día solo agenda: las de cada día empiezan mañana, no ese día", () => {
+    render(<NuevaTarea fecha="2026-10-09" esHoy={false} abiertaDeInicio puedeSubirEvidencia />);
+
+    const opciones = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(opciones).toEqual(["Solo el 9 de octubre"]);
+  });
+
+  it("no deja elegir foto ni vídeo sin consentimiento", () => {
+    render(<NuevaTarea fecha="2026-10-03" esHoy abiertaDeInicio puedeSubirEvidencia={false} />);
+
+    expect(screen.getByRole("option", { name: "Cada día · con una foto" })).toBeDisabled();
+    expect(screen.getByRole("option", { name: "Cada día · con un vídeo" })).toBeDisabled();
   });
 });
 
-describe("el calendario", () => {
+describe("el día elegido en el calendario", () => {
+  const HOY: ResumenHoy = {
+    fecha: "2026-10-03",
+    programados: 1,
+    cumplidos: 0,
+    pendientes: 1,
+    dia_completo: false,
+    delta_hp_previsto: "-4",
+    delta_hp_si_completo: "5",
+  };
   const HISTORIAL = {
     "2026-10-01": { programados: 3, cumplidos: 3 },
     "2026-10-02": { programados: 3, cumplidos: 1 },
-    "2026-10-03": { programados: 3, cumplidos: 0 },
+    "2026-10-03": { programados: 1, cumplidos: 0 },
   };
+  const AGENDA: TareaAgendada[] = [
+    { id: 1, fecha: "2026-10-03", texto: "Comprar pan", hecha: false },
+    { id: 2, fecha: "2026-10-09", texto: "Llamar al dentista", hecha: false },
+  ];
 
-  it("abre en el mes de hoy y lo describe debajo", () => {
-    render(<Calendario historial={HISTORIAL} hoy="2026-10-03" />);
+  function panel() {
+    return render(
+      <PanelDia
+        hoy={HOY}
+        historial={HISTORIAL}
+        deHoy={[tarea({ tipo_evidencia: "checkbox" })]}
+        agenda={AGENDA}
+        porEmpezar={null}
+        sinTareas={false}
+        puedeSubirEvidencia
+        bloqueada={false}
+      />,
+    );
+  }
 
-    expect(screen.getByRole("heading", { name: "octubre de 2026" })).toBeInTheDocument();
-    expect(screen.getByText(/0 de 3 tareas, de momento/)).toBeInTheDocument();
+  it("abre en hoy, con las de cada día y las agendadas juntas", () => {
+    panel();
+
+    expect(screen.getByRole("heading", { name: "Tareas de hoy" })).toBeInTheDocument();
+    expect(screen.getByText("Leer 10 páginas")).toBeInTheDocument();
+    expect(screen.getByText("Comprar pan")).toBeInTheDocument();
+    expect(screen.getByText("0/2")).toBeInTheDocument();
+    expect(screen.queryByText("Llamar al dentista")).not.toBeInTheDocument();
   });
 
-  it("dice cómo fue un día al tocarlo", async () => {
-    render(<Calendario historial={HISTORIAL} hoy="2026-10-03" />);
+  it("al tocar un día futuro enseña lo que tiene agendado y deja agendar más", async () => {
+    panel();
 
-    await userEvent.click(screen.getByRole("button", { name: "1 de octubre: día completo" }));
-    expect(screen.getByRole("button", { name: "1 de octubre: día completo" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await userEvent.click(
+      screen.getByRole("button", { name: "9 de octubre: aún no ha llegado, 1 agendada" }),
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "2 de octubre: 1 de 3 tareas" }));
-    expect(screen.getByText(/viernes, 2 de octubre/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tareas del día" })).toBeInTheDocument();
+    expect(screen.getByText("Llamar al dentista")).toBeInTheDocument();
+    expect(screen.queryByText("Leer 10 páginas")).not.toBeInTheDocument();
+    // Lo futuro no se tacha: no hay botón para hacerlo.
+    expect(screen.queryByRole("button", { name: /Tachar «Llamar al dentista»/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Agendar tarea" })).toBeInTheDocument();
   });
 
-  it("cambia de mes y vuelve a hoy", async () => {
-    render(<Calendario historial={HISTORIAL} hoy="2026-10-03" />);
+  it("un día pasado dice cómo fue y no deja agendar", async () => {
+    panel();
+
+    await userEvent.click(screen.getByRole("button", { name: "2 de octubre: 1 de 3 tareas" }));
+
+    expect(screen.getByText("Ese día hiciste 1 de 3 de las de cada día.")).toBeInTheDocument();
+    expect(screen.getByText("No había nada agendado.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Agendar tarea|Añadir tarea/ })).toBeNull();
+  });
+
+  it("vuelve a hoy desde el panel y desde el calendario", async () => {
+    panel();
 
     await userEvent.click(screen.getByRole("button", { name: "Mes anterior" }));
     expect(screen.getByRole("heading", { name: "septiembre de 2026" })).toBeInTheDocument();
-
     await userEvent.click(screen.getByRole("button", { name: "Hoy" }));
     expect(screen.getByRole("heading", { name: "octubre de 2026" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /^9 de octubre/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Volver a hoy" }));
+    expect(screen.getByRole("heading", { name: "Tareas de hoy" })).toBeInTheDocument();
+  });
+
+  it("tacha una agendada de hoy y la puede quitar", async () => {
+    panel();
+
+    await userEvent.click(screen.getByRole("button", { name: "Tachar «Comprar pan»" }));
+    await waitFor(() => expect(acciones.marcarTareaAgendada).toHaveBeenCalledWith(1, true));
+
+    await userEvent.click(screen.getByRole("button", { name: "Quitar «Comprar pan»" }));
+    await waitFor(() => expect(acciones.quitarTareaAgendada).toHaveBeenCalledWith(1));
   });
 
   it("no deja ir más allá de un trimestre hacia delante", async () => {
-    render(<Calendario historial={HISTORIAL} hoy="2026-10-03" />);
+    panel();
 
     for (let i = 0; i < 3; i++) {
       await userEvent.click(screen.getByRole("button", { name: "Mes siguiente" }));

@@ -621,3 +621,14 @@ export type Analitica = {
   calendario: DiaCalendario[];
   por_habito: TendenciaHabito[];
 };
+
+// --- Agenda por días (ADR-045) ---
+
+/** Una tarea suelta con fecha. No entra en el juego: ni XP, ni vida, ni racha. */
+export type TareaAgendada = {
+  id: number;
+  /** Día local en ISO: `2026-10-05`. */
+  fecha: string;
+  texto: string;
+  hecha: boolean;
+};

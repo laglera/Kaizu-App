@@ -16,6 +16,7 @@ from app.core.logging import setup_logging
 from app.observability import init_sentry
 from app.routers import (
     admin,
+    agenda,
     auth,
     buddy,
     clanes,
@@ -95,6 +96,7 @@ app.include_router(meta.router, prefix=settings.API_V1_PREFIX)
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(users.router, prefix=settings.API_V1_PREFIX)
 app.include_router(habits.router, prefix=settings.API_V1_PREFIX)
+app.include_router(agenda.router, prefix=settings.API_V1_PREFIX)
 app.include_router(logs.router, prefix=settings.API_V1_PREFIX)
 app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
 app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)

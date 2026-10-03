@@ -27,6 +27,7 @@ from sqlmodel import Session, col, select
 
 from app.core import scoring
 from app.db.types import utcnow
+from app.models.agenda import TareaAgendada
 from app.models.day_close import DayClose
 from app.models.habit import Habit
 from app.models.habit_log import HabitLog
@@ -52,6 +53,13 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
     cierres = list(
         session.exec(
             select(DayClose).where(DayClose.user_id == user.id).order_by(col(DayClose.fecha_local))
+        )
+    )
+    agenda = list(
+        session.exec(
+            select(TareaAgendada)
+            .where(TareaAgendada.user_id == user.id)
+            .order_by(col(TareaAgendada.fecha), col(TareaAgendada.creada_en))
         )
     )
     nombres = {h.id: h.nombre for h in habitos}
@@ -133,6 +141,17 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "xp_bonus": c.xp_bonus,
             }
             for c in cierres
+        ],
+        # Clave nueva y no un cambio de las que había: lo exportado antes sigue leyéndose
+        # igual, así que la versión no sube (ADR-045).
+        "agenda": [
+            {
+                "fecha": t.fecha.isoformat(),
+                "texto": t.texto,
+                "hecha_en": _iso(t.hecha_en),
+                "creada_en": t.creada_en.isoformat(),
+            }
+            for t in agenda
         ],
     }
 

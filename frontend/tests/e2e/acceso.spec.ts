@@ -92,3 +92,22 @@ test("sin nada que renovar, se acaba en la pantalla de acceso", async ({ page })
 
   await expect(page).toHaveURL(/\/entrar/);
 });
+
+test("tocar un día del calendario lo abre al lado, con lo que tiene agendado", async ({ page }) => {
+  await entrar(page);
+  await expect(page.getByText("Comprar pan")).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "10 de septiembre: aún no ha llegado, 1 agendada" })
+    .click();
+
+  await expect(page.getByRole("heading", { name: "Tareas del día" })).toBeVisible();
+  await expect(page.getByText("Llamar al dentista")).toBeVisible();
+  await expect(page.getByText("Comprar pan")).toBeHidden();
+
+  await page.getByRole("button", { name: "Agendar tarea" }).click();
+  await expect(page.getByLabel("Nueva tarea")).toHaveAttribute(
+    "placeholder",
+    "Tarea para el 10 de septiembre",
+  );
+});

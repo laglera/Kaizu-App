@@ -10,7 +10,7 @@
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 045.
+> El siguiente ADR es el 046.
 
 ---
 
@@ -1669,6 +1669,42 @@ precachear un megabyte al instalar el service worker. El cielo, además, está r
 torii caiga en el centro exacto de la imagen: en el original estaba al 47,6 % y quedaba
 descolgado detrás del panel, que sí está centrado. Las páginas que Next compila como estáticas
 (recuperar la contraseña, el 404) llevan la escena que tocó al compilar.
+
+---
+
+## ADR-045 · Agenda por días: tareas sueltas con fecha, fuera del juego
+
+**Contexto.** El panel enseñaba el calendario, pero tocar un día solo decía cómo había ido.
+Se pide poder elegir un día y agendar en él tareas que aparezcan en el panel de al lado. Lo
+único que existía eran las tareas de cada día —hábitos—, que se repiten a diario, empiezan
+a contar mañana y piden evidencia.
+
+**Decisión.**
+
+- **Una tabla nueva, `tarea_agendada`**: persona, fecha, texto (120 caracteres) y cuándo se
+  tachó. Nada de recurrencia, evidencia ni dificultad: es una agenda.
+- **No entra en el juego.** Ni XP, ni vida, ni racha, ni el resumen del día que cierra el
+  worker. El juego descansa en la evidencia y en que la lista no se cambie a última hora
+  (DECISIONS.md §2.4); una tarea que se escribe y se tacha en el mismo minuto, para el día
+  que se quiera, rompería las dos cosas. Por lo mismo, quedarse sin vida no la bloquea.
+- **Reglas mínimas, todas del backend y con el día de juego (ADR-043)**: no se agenda en un
+  día pasado ni a más de un año, no se tacha lo que aún no ha llegado, veinte por día como
+  mucho, y quitar se puede siempre.
+- **En el panel, el día elegido manda.** `PanelDia` guarda el día y el mes del calendario y
+  los comparte con el panel de la izquierda, que enseña la fecha, las tareas agendadas y el
+  formulario. Hoy enseña además las de cada día y cuenta las dos clases juntas. El
+  formulario es uno solo: «solo este día» agenda; las opciones de «cada día» crean un
+  hábito y solo se ofrecen mirando hoy, porque empiezan mañana sea cual sea el día elegido.
+  La agenda llega entera en la carga (un año atrás y un trimestre adelante, lo que el
+  calendario deja recorrer), así que cambiar de día no pide nada al servidor.
+- **Es de la persona**: se borra con la cuenta (`ON DELETE CASCADE`) y sale en la
+  exportación JSON bajo `agenda`. Es una clave nueva, no un cambio de las existentes, así que
+  la versión del formato no sube.
+
+**Lo que cuesta.** Dos clases de tarea con reglas distintas en la misma lista: una pide
+evidencia y cuenta para la vida, la otra se tacha con un toque y no cuenta. La interfaz lo
+dice con una línea bajo cada una («Con una foto», «Agendada»), pero la diferencia existe.
+Las agendadas no se pueden editar ni mover de día: se quitan y se agendan otra vez.
 
 ---
 

@@ -162,6 +162,11 @@ const RUTAS = {
     ],
     por_habito: [],
   },
+  // La agenda por días (ADR-045): una tarea para hoy y otra para dentro de dos días.
+  "GET /agenda": [
+    { id: 1, fecha: "2026-09-08", texto: "Comprar pan", hecha: false },
+    { id: 2, fecha: "2026-09-10", texto: "Llamar al dentista", hecha: false },
+  ],
   "GET /progreso": {
     nivel: 4,
     liga: "Bronce",

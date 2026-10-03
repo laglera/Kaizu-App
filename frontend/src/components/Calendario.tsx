@@ -1,32 +1,44 @@
 "use client";
 
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { useState } from "react";
-
 import { CLASE_NIVEL } from "@/components/ResumenAnual";
 import { fechaDia } from "@/lib/fechas";
-import { type Historial, nivel, rejillaDelMes } from "@/lib/historial";
+import { type Historial, MESES_ADELANTE, MESES_ATRAS, nivel, rejillaDelMes } from "@/lib/historial";
 
 const CABECERA = ["L", "M", "X", "J", "V", "S", "D"];
 
-/** Hasta dónde se puede ir: el año del resumen hacia atrás, un trimestre hacia delante. */
-const MESES_ATRAS = 12;
-const MESES_ADELANTE = 3;
+/** Cuántas tareas agendadas tiene cada día, para marcarlo en la rejilla. */
+export type AgendaPorDia = Record<string, number>;
 
 /**
  * El mes, con cada día pintado según lo que se hizo (ADR-044).
  *
- * Es cliente por dos estados que no merecen un viaje al servidor: qué mes se mira y qué
- * día se ha tocado. El historial ya llega entero en la carga —el mismo del resumen
- * anual—, así que cambiar de mes es solo volver a pintar.
+ * Es controlado: qué día está elegido y qué mes se mira los lleva `PanelDia`, porque el
+ * día elegido es también el que enseña el panel de al lado (ADR-045). El historial y la
+ * agenda llegan enteros en la carga, así que cambiar de mes es solo volver a pintar.
  *
- * Los días son botones: tocar uno dice debajo cómo fue. Con el color solo, "dos de tres"
- * y "uno de tres" se distinguen por un matiz de blanco, y eso no se puede pedir.
+ * Los días son botones: tocar uno lo abre en el panel de al lado, con lo que se hizo y lo
+ * que hay agendado. Los que tienen algo agendado llevan un punto.
  */
-export function Calendario({ historial, hoy }: { historial: Historial; hoy: string }) {
+export function Calendario({
+  historial,
+  agenda,
+  hoy,
+  elegido,
+  desfase,
+  onElegir,
+  onDesfase,
+}: {
+  historial: Historial;
+  agenda: AgendaPorDia;
+  hoy: string;
+  elegido: string;
+  /** Meses de distancia entre el que se mira y el de hoy. */
+  desfase: number;
+  onElegir: (fecha: string) => void;
+  onDesfase: (desfase: number) => void;
+}) {
   const [anioHoy, mesHoy] = [Number(hoy.slice(0, 4)), Number(hoy.slice(5, 7)) - 1];
-  const [desfase, setDesfase] = useState(0);
-  const [elegido, setElegido] = useState(hoy);
 
   const visible = new Date(Date.UTC(anioHoy, mesHoy + desfase, 1));
   const anio = visible.getUTCFullYear();
@@ -48,8 +60,8 @@ export function Calendario({ historial, hoy }: { historial: Historial; hoy: stri
             <button
               type="button"
               onClick={() => {
-                setDesfase(0);
-                setElegido(hoy);
+                onDesfase(0);
+                onElegir(hoy);
               }}
               className="text-texto-suave hover:text-texto mr-2 text-sm"
             >
@@ -59,14 +71,14 @@ export function Calendario({ historial, hoy }: { historial: Historial; hoy: stri
           <BotonMes
             etiqueta="Mes anterior"
             disabled={desfase <= -MESES_ATRAS}
-            onClick={() => setDesfase((d) => d - 1)}
+            onClick={() => onDesfase(desfase - 1)}
           >
             <CaretLeftIcon weight="bold" />
           </BotonMes>
           <BotonMes
             etiqueta="Mes siguiente"
             disabled={desfase >= MESES_ADELANTE}
-            onClick={() => setDesfase((d) => d + 1)}
+            onClick={() => onDesfase(desfase + 1)}
           >
             <CaretRightIcon weight="bold" />
           </BotonMes>
@@ -93,20 +105,13 @@ export function Calendario({ historial, hoy }: { historial: Historial; hoy: stri
               fecha={fecha}
               hoy={hoy}
               historial={historial}
+              agendadas={agenda[fecha] ?? 0}
               elegido={fecha === elegido}
-              onElegir={() => setElegido(fecha)}
+              onElegir={() => onElegir(fecha)}
             />
           ),
         )}
       </div>
-
-      <p className="text-texto-suave mt-5 text-sm" aria-live="polite">
-        <span className="text-texto font-medium first-letter:uppercase">
-          {fechaDia(elegido, { weekday: "long", day: "numeric", month: "long" })}
-        </span>
-        {" · "}
-        {describir(elegido, hoy, historial)}
-      </p>
     </section>
   );
 }
@@ -115,12 +120,14 @@ function Dia({
   fecha,
   hoy,
   historial,
+  agendadas,
   elegido,
   onElegir,
 }: {
   fecha: string;
   hoy: string;
   historial: Historial;
+  agendadas: number;
   elegido: boolean;
   onElegir: () => void;
 }) {
@@ -134,7 +141,9 @@ function Dia({
       type="button"
       onClick={onElegir}
       aria-pressed={elegido}
-      aria-label={`${fechaDia(fecha)}: ${describir(fecha, hoy, historial)}`}
+      aria-label={`${fechaDia(fecha)}: ${describir(fecha, hoy, historial)}${
+        agendadas > 0 ? `, ${agendadas} ${agendadas === 1 ? "agendada" : "agendadas"}` : ""
+      }`}
       className={`relative flex h-11 items-start justify-start rounded-xl p-1.5 text-left text-xs font-semibold transition-[background-color,transform] duration-150 active:scale-95 sm:h-14 sm:p-2 sm:text-sm ${
         n === null ? "bg-white/6 hover:bg-white/12" : CLASE_NIVEL[n]
       } ${oscuro ? "text-marca-contraste [text-shadow:none]" : ""} ${
@@ -144,11 +153,19 @@ function Dia({
       }`}
     >
       {Number(fecha.slice(8, 10))}
+      {/* `bg-current`: el punto toma el color del número, así se ve igual sobre el día
+          vacío que sobre el blanco del día completo. */}
+      {agendadas > 0 ? (
+        <span
+          aria-hidden="true"
+          className="absolute right-1.5 bottom-1.5 h-1.5 w-1.5 rounded-full bg-current sm:right-2 sm:bottom-2"
+        />
+      ) : null}
     </button>
   );
 }
 
-function describir(fecha: string, hoy: string, historial: Historial): string {
+export function describir(fecha: string, hoy: string, historial: Historial): string {
   if (fecha > hoy) return "aún no ha llegado";
   const dia = historial[fecha];
   if (!dia || dia.programados === 0) return "sin tareas";

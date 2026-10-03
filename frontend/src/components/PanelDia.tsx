@@ -1,0 +1,202 @@
+"use client";
+
+import { useRef, useState } from "react";
+
+import { Agendada } from "@/components/Agendada";
+import { type AgendaPorDia, Calendario } from "@/components/Calendario";
+import { NuevaTarea } from "@/components/NuevaTarea";
+import { Tarea } from "@/components/Tarea";
+import { Alert } from "@/components/ui";
+import { cuandoEmpieza, fechaDia } from "@/lib/fechas";
+import type { Historial } from "@/lib/historial";
+import type { HabitoDelDia, ResumenHoy, TareaAgendada } from "@/lib/types";
+
+/**
+ * El día elegido y el calendario, que comparten estado (ADR-045).
+ *
+ * Tocar un día del calendario lo abre en el panel de al lado: su fecha, lo que hay
+ * agendado y el formulario para agendar más. Hoy enseña además las tareas de cada día,
+ * que son las que cuentan para el juego. El día elegido y el mes del calendario viven
+ * aquí porque los dos lados los leen; la agenda del año llega entera en la carga, así que
+ * cambiar de día no pide nada al servidor.
+ *
+ * En el móvil el panel va encima del calendario, y tocar un día lo deja fuera de la vista:
+ * por eso al elegir se sube hasta él. En escritorio están lado a lado y no hace falta.
+ */
+export function PanelDia({
+  hoy,
+  historial,
+  deHoy,
+  agenda,
+  porEmpezar,
+  sinTareas,
+  puedeSubirEvidencia,
+  bloqueada,
+}: {
+  hoy: ResumenHoy;
+  historial: Historial;
+  deHoy: HabitoDelDia[];
+  agenda: TareaAgendada[];
+  /** Las tareas de cada día que aún no cuentan y desde cuándo lo harán. */
+  porEmpezar: { nombres: string[]; desde: string } | null;
+  /** No hay ninguna tarea de cada día activa: el formulario se abre solo. */
+  sinTareas: boolean;
+  puedeSubirEvidencia: boolean;
+  bloqueada: boolean;
+}) {
+  const [elegido, setElegido] = useState(hoy.fecha);
+  const [desfase, setDesfase] = useState(0);
+  const panel = useRef<HTMLElement>(null);
+
+  const esHoy = elegido === hoy.fecha;
+  const pasado = elegido < hoy.fecha;
+  const delDia = agenda.filter((t) => t.fecha === elegido);
+  const porDia: AgendaPorDia = {};
+  for (const t of agenda) porDia[t.fecha] = (porDia[t.fecha] ?? 0) + 1;
+
+  function elegir(fecha: string) {
+    setElegido(fecha);
+    if (window.matchMedia?.("(max-width: 1023px)").matches) {
+      panel.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function volverAHoy() {
+    setElegido(hoy.fecha);
+    setDesfase(0);
+  }
+
+  const pendientes = deHoy.filter((h) => h.log === null);
+  const hechas = deHoy.filter((h) => h.log !== null);
+  const total = (esHoy ? hoy.programados : 0) + delDia.length;
+  const cumplidas = (esHoy ? hoy.cumplidos : 0) + delDia.filter((t) => t.hecha).length;
+  const nada = (esHoy ? deHoy.length : 0) + delDia.length === 0;
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
+      <section
+        ref={panel}
+        aria-labelledby="titulo-dia"
+        className="cristal flex scroll-mt-4 flex-col p-5 sm:p-6"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-texto-tenue text-xs font-semibold tracking-[0.14em] uppercase">
+            {fechaDia(elegido, { weekday: "long" })}
+          </p>
+          {!esHoy ? (
+            <button
+              type="button"
+              onClick={volverAHoy}
+              className="text-texto-suave hover:text-texto -mt-0.5 text-sm font-medium"
+            >
+              Volver a hoy
+            </button>
+          ) : null}
+        </div>
+        <p className="mt-1 text-7xl leading-none font-bold tracking-tight">
+          {Number(elegido.slice(8, 10))}
+        </p>
+        <p className="text-texto-suave mt-1 font-medium first-letter:uppercase">
+          {fechaDia(elegido, { month: "long", year: "numeric" })}
+        </p>
+
+        <div className="border-borde mt-5 flex flex-col gap-4 border-t pt-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 id="titulo-dia">{esHoy ? "Tareas de hoy" : "Tareas del día"}</h2>
+            {total > 0 && !(elegido > hoy.fecha) ? (
+              <span className="text-texto-suave font-mono text-sm">
+                {cumplidas}/{total}
+              </span>
+            ) : null}
+          </div>
+
+          {pasado ? (
+            <p className="text-texto-suave text-sm">{resumenPasado(historial[elegido])}</p>
+          ) : null}
+
+          {esHoy && bloqueada ? (
+            <Alert tipo="aviso">
+              Te has quedado sin vida. Completa todas las tareas de hoy y al cerrarse el día la
+              recuperas.
+            </Alert>
+          ) : null}
+
+          {!nada ? (
+            <ul className="flex flex-col gap-3.5">
+              {esHoy
+                ? pendientes.map((habito) => (
+                    <Tarea
+                      key={habito.habit_id}
+                      habito={habito}
+                      puedeSubirEvidencia={puedeSubirEvidencia}
+                    />
+                  ))
+                : null}
+              {delDia.map((tarea) => (
+                <Agendada key={tarea.id} tarea={tarea} futura={elegido > hoy.fecha} />
+              ))}
+              {esHoy
+                ? hechas.map((habito) => (
+                    <Tarea
+                      key={habito.habit_id}
+                      habito={habito}
+                      puedeSubirEvidencia={puedeSubirEvidencia}
+                    />
+                  ))
+                : null}
+            </ul>
+          ) : (
+            <p className="text-texto-suave text-sm">
+              {esHoy
+                ? sinTareas
+                  ? "Aún no tienes tareas. Añade la primera: solo para hoy, o para cada día."
+                  : porEmpezar
+                    ? "Hoy no toca nada todavía."
+                    : "Hoy no toca ninguna tarea. Descansa."
+                : pasado
+                  ? "No había nada agendado."
+                  : "Nada agendado todavía."}
+            </p>
+          )}
+
+          {esHoy && porEmpezar ? (
+            <p className="text-texto-tenue text-sm">
+              {porEmpezar.nombres.join(", ")}{" "}
+              {porEmpezar.nombres.length === 1 ? "empieza" : "empiezan"} a contar{" "}
+              {cuandoEmpieza(hoy.fecha, porEmpezar.desde)}.
+            </p>
+          ) : null}
+
+          {!pasado ? (
+            <NuevaTarea
+              // Un formulario por día: cambiar de día lo vacía y lo pliega, en vez de
+              // arrastrar a otro día lo que se estaba escribiendo para este.
+              key={elegido}
+              fecha={elegido}
+              esHoy={esHoy}
+              abiertaDeInicio={esHoy && sinTareas}
+              puedeSubirEvidencia={puedeSubirEvidencia}
+            />
+          ) : null}
+        </div>
+      </section>
+
+      <Calendario
+        historial={historial}
+        agenda={porDia}
+        hoy={hoy.fecha}
+        elegido={elegido}
+        desfase={desfase}
+        onElegir={elegir}
+        onDesfase={setDesfase}
+      />
+    </div>
+  );
+}
+
+/** Cómo fue un día ya pasado con las tareas de cada día, que son las que guarda el historial. */
+function resumenPasado(dia: Historial[string] | undefined): string {
+  if (!dia || dia.programados === 0) return "Ese día no tocaba ninguna tarea de cada día.";
+  if (dia.cumplidos >= dia.programados) return "Ese día hiciste todas las de cada día.";
+  return `Ese día hiciste ${dia.cumplidos} de ${dia.programados} de las de cada día.`;
+}
