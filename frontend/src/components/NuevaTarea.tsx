@@ -4,31 +4,49 @@ import { PlusIcon } from "@phosphor-icons/react";
 import { useActionState, useState } from "react";
 
 import { Alert, Button, Input, Select } from "@/components/ui";
-import { crearTarea, type EstadoHabito } from "@/lib/actions/habits";
+import { agendarTarea, type EstadoAgenda } from "@/lib/actions/agenda";
+import { crearTarea } from "@/lib/actions/habits";
+import { fechaDia } from "@/lib/fechas";
 
 /**
- * Añadir una tarea sin salir del panel (ADR-044): un nombre y cómo se demuestra.
+ * Añadir una tarea al día que se está mirando (ADR-044, ADR-045).
+ *
+ * Un solo formulario para las dos clases de tarea, porque para quien escribe son lo
+ * mismo y lo que cambia es cuándo toca. «Solo este día» la agenda en esa fecha; las
+ * opciones de «cada día» crean una tarea diaria, que entra en el juego y pide su forma
+ * de demostrarse. Esas solo se ofrecen mirando hoy: empiezan a contar mañana, y
+ * ofrecerlas desde el jueves de la semana que viene haría creer que empiezan ese jueves.
  *
  * Plegado hasta que se pide, salvo que no haya ninguna tarea: entonces es lo único que
  * se puede hacer en la pantalla y esconderlo detrás de un botón sería hacer adivinar.
  *
- * «Solo marcarla» viene elegida si queda hueco para ella. El backend deja una sola tarea
- * sin evidencia (DECISIONS.md §2.4); si ya está cogido, la opción se ofrece pero no por
- * defecto, para que el primer intento no acabe en un error.
+ * De las diarias, «solo marcarla» se ofrece pero el backend deja una sola sin evidencia
+ * (DECISIONS.md §2.4); si ya está cogida, lo dirá al intentarlo.
  */
 export function NuevaTarea({
+  fecha,
+  esHoy,
   abiertaDeInicio,
-  sinEvidenciaLibre,
   puedeSubirEvidencia,
 }: {
+  /** El día al que se añade, en ISO. */
+  fecha: string;
+  esHoy: boolean;
   abiertaDeInicio: boolean;
-  sinEvidenciaLibre: boolean;
   puedeSubirEvidencia: boolean;
 }) {
   const [abierta, setAbierta] = useState(abiertaDeInicio);
-  const [estado, accion, pendiente] = useActionState<EstadoHabito, FormData>(
+  const [estado, accion, pendiente] = useActionState<EstadoAgenda, FormData>(
     async (previo, datos) => {
-      const resultado = await crearTarea(previo, datos);
+      const cuando = String(datos.get("cuando") ?? "dia");
+      let resultado: EstadoAgenda;
+      if (cuando === "dia") {
+        resultado = await agendarTarea(fecha, esHoy, previo, datos);
+      } else {
+        // El resto de valores son la forma de demostrar la tarea diaria.
+        datos.set("tipo_evidencia", cuando);
+        resultado = await crearTarea(previo, datos);
+      }
       if (resultado.exito && !abiertaDeInicio) setAbierta(false);
       return resultado;
     },
@@ -45,7 +63,7 @@ export function NuevaTarea({
           className="text-texto-suave hover:text-texto flex items-center gap-2 self-start text-sm font-medium transition-colors"
         >
           <PlusIcon weight="bold" aria-hidden="true" />
-          Añadir tarea
+          {esHoy ? "Añadir tarea" : "Agendar tarea"}
         </button>
       </div>
     );
@@ -62,29 +80,30 @@ export function NuevaTarea({
       <Input
         id="nueva-tarea"
         name="nombre"
-        placeholder="Nueva tarea"
+        placeholder={esHoy ? "Nueva tarea" : `Tarea para el ${fechaDia(fecha)}`}
         required
         minLength={3}
         maxLength={80}
         autoFocus={!abiertaDeInicio}
       />
 
-      <label htmlFor="como-se-demuestra" className="sr-only">
-        Cómo se demuestra
+      <label htmlFor="cuando" className="sr-only">
+        Cuándo toca
       </label>
-      <Select
-        id="como-se-demuestra"
-        name="tipo_evidencia"
-        defaultValue={sinEvidenciaLibre ? "checkbox" : "texto"}
-      >
-        <option value="checkbox">Solo marcarla</option>
-        <option value="texto">Con una nota</option>
-        <option value="foto" disabled={!puedeSubirEvidencia}>
-          Con una foto
-        </option>
-        <option value="video" disabled={!puedeSubirEvidencia}>
-          Con un vídeo
-        </option>
+      <Select id="cuando" name="cuando" defaultValue="dia">
+        <option value="dia">{esHoy ? "Solo hoy" : `Solo el ${fechaDia(fecha)}`}</option>
+        {esHoy ? (
+          <optgroup label="Cada día, desde mañana">
+            <option value="checkbox">Cada día · solo marcarla</option>
+            <option value="texto">Cada día · con una nota</option>
+            <option value="foto" disabled={!puedeSubirEvidencia}>
+              Cada día · con una foto
+            </option>
+            <option value="video" disabled={!puedeSubirEvidencia}>
+              Cada día · con un vídeo
+            </option>
+          </optgroup>
+        ) : null}
       </Select>
 
       <div className="flex items-center gap-3">

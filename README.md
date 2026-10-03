@@ -45,7 +45,8 @@ que cambia en cada visita. Las capturas están en [`capturas/`](capturas/).
 | Acceso | Entrar, crear cuenta, recuperar la contraseña, verificar el correo y entrar con Google |
 | Tareas de hoy | Marcarlas (con un toque, una nota, una foto o un vídeo), deshacer, añadir una nueva —nombre y cómo se demuestra—, que cuenta desde mañana |
 | Resumen anual | 53 semanas de días pintados según lo hecho, con racha, mejor racha, vida y nivel |
-| Calendario | El mes, navegable un año hacia atrás, con lo que se hizo cada día |
+| Calendario | El mes, navegable un año hacia atrás, con lo que se hizo cada día. Tocar un día lo abre al lado |
+| Agenda | Tareas sueltas para un día concreto: se agendan desde el día elegido, se tachan y se quitan. No cuentan para el juego ([ADR-045](ARCHITECTURE.md#adr-045--agenda-por-días-tareas-sueltas-con-fecha-fuera-del-juego)) |
 | Cuenta | Un desplegable: consentimiento de evidencia, descargar los datos, borrar la cuenta (con contraseña o con Google, [ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)) y salir |
 | En el móvil | Se instala desde el navegador y se abre como una app, con su pantalla para cuando no hay red |
 

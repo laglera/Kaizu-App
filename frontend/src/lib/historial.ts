@@ -14,6 +14,15 @@ import type { PuntoDiario, ResumenHoy } from "./types";
 export type DiaHistorial = { programados: number; cumplidos: number };
 export type Historial = Record<string, DiaHistorial>;
 
+/**
+ * Hasta dónde deja ir el calendario: el año del resumen hacia atrás, un trimestre hacia
+ * delante. Viven aquí y no en el componente porque el servidor también las necesita, para
+ * pedir la agenda de ese tramo, y una constante exportada desde un módulo `"use client"`
+ * no llega al servidor como número sino como referencia de cliente.
+ */
+export const MESES_ATRAS = 12;
+export const MESES_ADELANTE = 3;
+
 /** 0 = tocaba y no se hizo nada; 4 = todo hecho. `null` = ese día no tocaba nada. */
 export type Nivel = 0 | 1 | 2 | 3 | 4;
 

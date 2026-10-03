@@ -8,6 +8,7 @@ su causa. Importando aquí, tocar cualquier modelo los registra todos.
 """
 
 from app.models.achievement import UserAchievement
+from app.models.agenda import TareaAgendada
 from app.models.buddy import Buddy
 from app.models.challenge import Challenge
 from app.models.clan import Clan, ClanMember
@@ -46,5 +47,6 @@ __all__ = [
     "SeasonEntry",
     "SharedCard",
     "SchedulerRun",
+    "TareaAgendada",
     "User",
 ]

@@ -16,7 +16,7 @@ import { cache } from "react";
 
 import { ApiError, PREFIJO, apiFetch } from "./api";
 import { getAccessToken } from "./session";
-import type { Boleta, Dia, Habit, UserMe } from "./types";
+import type { Boleta, Dia, Habit, TareaAgendada, UserMe } from "./types";
 
 async function conSesion<T>(path: string, opciones: Parameters<typeof apiFetch>[1] = {}) {
   const token = await getAccessToken();
@@ -65,4 +65,9 @@ export const getDia = cache(async (): Promise<Dia> => {
 
 export const getBoleta = cache(async (dias = 30): Promise<Boleta> => {
   return conSesion<Boleta>(`${PREFIJO}/boleta?dias=${dias}`);
+});
+
+/** Las tareas agendadas entre dos días, ambos incluidos (ADR-045). */
+export const getAgenda = cache(async (desde: string, hasta: string): Promise<TareaAgendada[]> => {
+  return conSesion<TareaAgendada[]>(`${PREFIJO}/agenda?desde=${desde}&hasta=${hasta}`);
 });
