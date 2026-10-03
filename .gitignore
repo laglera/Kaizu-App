@@ -34,3 +34,7 @@ Thumbs.db
 .idea/
 .vscode/
 !.vscode/extensions.json
+
+# `uv run` lo genera solo, pero el proyecto instala con `uv pip` desde pyproject.toml
+# (Makefile y CI) y no versiona un lockfile.
+backend/uv.lock
