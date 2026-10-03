@@ -12,9 +12,11 @@ import type { Escena } from "@/lib/escenas";
  * `preload` porque es lo más grande de la pantalla y lo primero que se ve; sin él, el
  * navegador lo pide tarde y la página aparece un instante sobre negro.
  *
- * `unoptimized` porque las escenas ya son pequeñas (735–960 px) y en pantalla se amplían:
- * el optimizador las volvía a comprimir a calidad 75 y la pérdida se notaba al estirarlas.
- * Se sirve el original tal cual, que pesa entre 45 y 115 KB.
+ * Las escenas están a 2560 px, escaladas con Real-ESRGAN desde unos originales de
+ * 735–960 px que en pantalla se veían borrosos (ADR-044). Así nunca se amplían: el
+ * optimizador solo las reduce al ancho de cada dispositivo, que es lo que evita mandarle
+ * un megabyte a un móvil. Calidad 85 y no la 75 por defecto, porque son pinturas con
+ * textura fina y a 75 se empastaban los trazos.
  */
 export function Fondo({ escena }: { escena: Escena }) {
   return (
@@ -24,7 +26,7 @@ export function Fondo({ escena }: { escena: Escena }) {
         alt=""
         fill
         preload
-        unoptimized
+        quality={85}
         sizes="100vw"
         className="object-cover"
         style={{ objectPosition: escena.encuadre }}
