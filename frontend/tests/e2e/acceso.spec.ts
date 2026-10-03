@@ -133,6 +133,14 @@ test("el fondo es el mismo toda la sesión y cambia al salir", async ({ page }) 
     expect(await fondo()).toContain(`${alEntrar}.jpg`);
   }
 
+  // Y la tarea nueva de verdad: la Server Action refresca el layout raíz sin recargar, que
+  // es un camino distinto del de arriba.
+  await page.getByRole("button", { name: "Añadir tarea" }).click();
+  await page.getByLabel("Nueva tarea").fill("Regar las plantas");
+  await page.getByRole("button", { name: "Añadir", exact: true }).click();
+  await expect(page.getByText("«Regar las plantas» está en hoy")).toBeVisible();
+  expect(await fondo()).toContain(`${alEntrar}.jpg`);
+
   await page.getByText("Cuenta", { exact: true }).click();
   await page.getByRole("button", { name: "Salir" }).click();
   await page.waitForURL(/\/entrar/);

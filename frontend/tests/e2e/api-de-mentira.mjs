@@ -156,6 +156,9 @@ const RUTAS = {
     { id: 1, fecha: "2026-09-08", texto: "Comprar pan", hecha: false },
     { id: 2, fecha: "2026-09-10", texto: "Llamar al dentista", hecha: false },
   ],
+  // Se contesta con la tarea y no se guarda: lo que se prueba es lo que pasa en la
+  // pantalla al añadirla, no que vuelva en la lista.
+  "POST /agenda": (cuerpo) => ({ id: 3, hecha: false, ...cuerpo }),
   // La lista completa, que «Hoy» pide para saber si un día vacío es de hábitos que
   // empiezan mañana. Los dos de siempre, activos desde antes del día del test.
   "GET /habits": HABITOS.map(({ habit_id, log: _log, ...resto }) => ({
