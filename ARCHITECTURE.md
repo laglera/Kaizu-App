@@ -1665,7 +1665,9 @@ son pequeños (735–960 px de ancho) y a pantalla completa se veían borrosos. 
 en manchas) y se guardan a 2560 px; el optimizador de Next las reduce a cada pantalla a
 calidad 85. Son detalle reconstruido, no fotografiado: si aparecen los originales a más
 resolución, sustituyen a estos. La pantalla sin red lleva su propia copia a 1280 px, para no
-precachear un megabyte al instalar el service worker. Las páginas que Next compila como estáticas
+precachear un megabyte al instalar el service worker. El cielo, además, está recortado por la derecha para que el
+torii caiga en el centro exacto de la imagen: en el original estaba al 47,6 % y quedaba
+descolgado detrás del panel, que sí está centrado. Las páginas que Next compila como estáticas
 (recuperar la contraseña, el 404) llevan la escena que tocó al compilar.
 
 ---
