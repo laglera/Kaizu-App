@@ -107,6 +107,21 @@ export function PanelDia({
             ) : null}
           </div>
 
+          {!pasado ? (
+            <NuevaTarea
+              // Arriba, pegado al título: debajo de la lista obligaba a bajar hasta el
+              // final cada vez que se quería añadir una.
+              //
+              // Un formulario por día: cambiar de día lo vacía y lo pliega, en vez de
+              // arrastrar a otro día lo que se estaba escribiendo para este.
+              key={elegido}
+              fecha={elegido}
+              esHoy={esHoy}
+              abiertaDeInicio={esHoy && sinTareas}
+              puedeSubirEvidencia={puedeSubirEvidencia}
+            />
+          ) : null}
+
           {pasado ? (
             <p className="text-texto-suave text-sm">{resumenPasado(historial[elegido])}</p>
           ) : null}
@@ -155,18 +170,6 @@ export function PanelDia({
               {porEmpezar.nombres.length === 1 ? "empieza" : "empiezan"} a contar{" "}
               {cuandoEmpieza(hoy.fecha, porEmpezar.desde)}.
             </p>
-          ) : null}
-
-          {!pasado ? (
-            <NuevaTarea
-              // Un formulario por día: cambiar de día lo vacía y lo pliega, en vez de
-              // arrastrar a otro día lo que se estaba escribiendo para este.
-              key={elegido}
-              fecha={elegido}
-              esHoy={esHoy}
-              abiertaDeInicio={esHoy && sinTareas}
-              puedeSubirEvidencia={puedeSubirEvidencia}
-            />
           ) : null}
         </div>
       </section>
