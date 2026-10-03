@@ -43,6 +43,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  images: {
+    // 85 es la de las escenas de fondo (ver `components/Fondo.tsx`); 75 se queda como la de
+    // siempre. La lista es cerrada a propósito: Next 16 la exige para que nadie pueda
+    // pedirle al optimizador cualquier calidad y gastarle CPU.
+    qualities: [75, 85],
+  },
   async headers() {
     return [{ source: "/:path*", headers: CABECERAS }];
   },

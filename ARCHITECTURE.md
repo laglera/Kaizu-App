@@ -1654,14 +1654,18 @@ pantalla de acceso con cuatro fondos pintados y un panel de cristal.
   de `globals.css` conservan sus nombres y cambian de valor, de modo que los componentes no
   se han enterado del cambio.
 - **La pantalla sin red sigue siendo una** (ADR-034), pero ya no va sola: el service worker
-  guarda también la escena del cielo, que es su fondo, y la sirve desde la caché cuando la
+  guarda también una copia ligera de la escena del cielo, que es su fondo, y la sirve desde la caché cuando la
   red falla. Es la única petición que no es una navegación y que contesta él.
 
 **Lo que cuesta.** Lo que el backend sabe hacer y ya no tiene pantalla: editar o desactivar una
 tarea, el catálogo, la métrica, la boleta imprimible y compartida, la analítica, toda la capa
-social, cambiar la zona horaria o la contraseña y vincular Google. Las imágenes de las escenas
-son pequeñas (735–960 px de ancho) y en una pantalla grande se ven ampliadas; su textura de
-óleo lo disimula, pero si se cambian, mejor a 1920 px. Las páginas que Next compila como estáticas
+social, cambiar la zona horaria o la contraseña y vincular Google. Los originales de las escenas
+son pequeños (735–960 px de ancho) y a pantalla completa se veían borrosos. Se han escalado
+×4 con Real-ESRGAN (modelo general `x4plus`: el de ilustración aplanaba la textura de óleo
+en manchas) y se guardan a 2560 px; el optimizador de Next las reduce a cada pantalla a
+calidad 85. Son detalle reconstruido, no fotografiado: si aparecen los originales a más
+resolución, sustituyen a estos. La pantalla sin red lleva su propia copia a 1280 px, para no
+precachear un megabyte al instalar el service worker. Las páginas que Next compila como estáticas
 (recuperar la contraseña, el 404) llevan la escena que tocó al compilar.
 
 ---

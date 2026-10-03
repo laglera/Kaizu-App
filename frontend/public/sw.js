@@ -15,10 +15,10 @@
  */
 
 // Al subir de versión, `activate` borra todo lo anterior. Súbela si cambia `PRECACHE`.
-const CACHE = "kaizu-v3";
+const CACHE = "kaizu-v4";
 
 const RUTA_OFFLINE = "/offline.html";
-const FONDO_OFFLINE = "/escenas/cielo.jpg";
+const FONDO_OFFLINE = "/escenas/cielo-sin-conexion.jpg";
 
 // La pantalla sin red, su icono y su fondo. `offline.html` es HTML con los estilos dentro a
 // propósito: es lo único que tiene que poder pintarse sin conexión, y no puede depender de
