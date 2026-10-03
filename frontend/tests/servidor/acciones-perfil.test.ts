@@ -1,5 +1,5 @@
 /**
- * El perfil y el borrado de cuenta (ADR-038).
+ * El consentimiento de evidencia y el borrado de cuenta (ADR-038, ADR-044).
  *
  * El borrado tiene dos caminos porque una cuenta abierta con Google no tiene contraseña
  * que pedir, y la Fase 7 la dejó sin salida: un derecho del RGPD detrás de un trámite
@@ -48,77 +48,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("guardar el perfil", () => {
-  it("manda las casillas como booleanos y los textos vacíos como null", async () => {
-    const { guardarPerfil } = await import("@/lib/actions/profile");
+describe("el consentimiento de evidencia", () => {
+  it("manda solo ese campo, para no pisar el resto del perfil", async () => {
+    const { cambiarConsentimientoEvidencia } = await import("@/lib/actions/profile");
     await conSesion();
-    contesta({ id: 1 });
+    contesta({});
 
-    const estado = await guardarPerfil(
-      {},
-      formulario({
-        display_name: "  Ana  ",
-        bio: "",
-        timezone: "Europe/Madrid",
-        consiente_evidencia: "on",
-      }),
-    );
+    await expect(cambiarConsentimientoEvidencia(false)).resolves.toEqual({});
 
-    expect(estado).toEqual({ exito: "Perfil guardado" });
-    expect(cuerpoEnviado()).toEqual({
-      display_name: "Ana",
-      // Una bio vacía es no tener bio, no tener una bio que es la cadena vacía.
-      bio: null,
-      timezone: "Europe/Madrid",
-      consiente_evidencia: true,
-      // Una casilla sin marcar no aparece en el FormData: llega como `false`, que es
-      // retirar el consentimiento, y no como `undefined`, que el backend ignoraría.
-      consiente_ia: false,
-    });
+    expect(llamadas()[0][1]?.method).toBe("PATCH");
+    expect(cuerpoEnviado()).toEqual({ consiente_evidencia: false });
   });
 
-  it("va con el token de la sesión", async () => {
-    const { guardarPerfil } = await import("@/lib/actions/profile");
+  it("enseña el error del backend en vez de reventar", async () => {
+    const { cambiarConsentimientoEvidencia } = await import("@/lib/actions/profile");
     await conSesion();
-    contesta({ id: 1 });
+    contesta({ detail: "No se pudo" }, { status: 400 });
 
-    await guardarPerfil({}, formulario({ timezone: "Europe/Madrid" }));
-
-    expect(llamadas()[0][1]?.headers).toMatchObject({ Authorization: "Bearer access-abc" });
-  });
-});
-
-describe("subir el avatar", () => {
-  it("no viaja con un fichero vacío", async () => {
-    const { subirAvatar } = await import("@/lib/actions/profile");
-    const datos = new FormData();
-    datos.append("file", new File([], "vacio.jpg"));
-
-    expect(await subirAvatar({}, datos)).toEqual({ error: "Elige una imagen" });
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
-
-  it("no viaja sin fichero ninguno", async () => {
-    const { subirAvatar } = await import("@/lib/actions/profile");
-
-    expect(await subirAvatar({}, formulario({ file: "no-soy-un-fichero" }))).toEqual({
-      error: "Elige una imagen",
-    });
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
-
-  it("manda el fichero como FormData, sin cabecera JSON", async () => {
-    const { subirAvatar } = await import("@/lib/actions/profile");
-    await conSesion();
-    contesta({ id: 1 });
-    const datos = new FormData();
-    datos.append("file", new File(["contenido"], "foto.jpg", { type: "image/jpeg" }));
-
-    expect(await subirAvatar({}, datos)).toEqual({ exito: "Avatar actualizado" });
-
-    const opciones = llamadas()[0][1];
-    expect(opciones?.body).toBeInstanceOf(FormData);
-    expect(opciones?.headers).not.toHaveProperty("Content-Type");
+    await expect(cambiarConsentimientoEvidencia(true)).resolves.toEqual({ error: "No se pudo" });
   });
 });
 

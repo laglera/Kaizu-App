@@ -18,7 +18,7 @@ export async function entrar(page: Page, cuenta = CUENTA): Promise<void> {
   await page.goto("/entrar");
   await page.getByLabel("Correo o usuario").fill(cuenta.identificador);
   await page.getByLabel("Contraseña").fill(cuenta.password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "iniciar sesión", exact: true }).click();
   await page.waitForURL("**/dashboard");
 }
 
@@ -45,4 +45,16 @@ export async function htmlDe(page: Page, ruta: string): Promise<{ html: string; 
     html: await respuesta!.text(),
     csp: respuesta!.headers()["content-security-policy"] ?? "",
   };
+}
+
+/**
+ * Abre el borrado de cuenta desde el menú de la cuenta, que es donde vive desde que el
+ * panel es la única pantalla (ADR-044). Son tres desplegables: el menú, la sección de
+ * borrar, y el botón que enseña el formulario.
+ */
+export async function abrirElBorrado(page: Page): Promise<void> {
+  await page.goto("/dashboard");
+  await page.getByText("Cuenta", { exact: true }).click();
+  await page.getByText("Borrar mi cuenta", { exact: true }).click();
+  await page.getByRole("button", { name: "Quiero borrar mi cuenta" }).click();
 }

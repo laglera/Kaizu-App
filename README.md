@@ -31,23 +31,38 @@ que abrirlo no sea imprudente: hay límite de peticiones donde se entra sin cred
 cabeceras de seguridad en las dos mitades, y borrarse la cuenta ya no exige inventarse una
 contraseña a quien entró con Google.
 
-### Qué hace la app hoy
+### Qué se ve
+
+**Una pantalla**
+([ADR-044](ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)).
+Desde el 3 de octubre de 2026 la web con sesión es solo el panel: arriba el último año, como el
+resumen de contribuciones de GitHub; debajo, la fecha y las tareas de hoy a un lado y el
+calendario del mes al otro. Todo en paneles de cristal sobre una de cuatro escenas pintadas,
+que cambia en cada visita. Las capturas están en [`capturas/`](capturas/).
+
+| Pieza | Qué incluye |
+|---|---|
+| Acceso | Entrar, crear cuenta, recuperar la contraseña, verificar el correo y entrar con Google |
+| Tareas de hoy | Marcarlas (con un toque, una nota, una foto o un vídeo), deshacer, añadir una nueva —nombre y cómo se demuestra—, que cuenta desde mañana |
+| Resumen anual | 53 semanas de días pintados según lo hecho, con racha, mejor racha, vida y nivel |
+| Calendario | El mes, navegable un año hacia atrás, con lo que se hizo cada día |
+| Cuenta | Un desplegable: consentimiento de evidencia, descargar los datos, borrar la cuenta (con contraseña o con Google, [ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)) y salir |
+| En el móvil | Se instala desde el navegador y se abre como una app, con su pantalla para cuando no hay red |
+
+### Qué hace el backend
+
+Más de lo que se ve. Lo que no tiene pantalla sigue vivo y probado, a la espera de que se le
+vuelva a dar una:
 
 | Bloque | Qué incluye |
 |---|---|
-| Cuenta | Registro, sesión con rotación de refresh, verificación de correo, recuperación de contraseña, borrado en cascada real — confirmado con la contraseña o, si no hay ninguna, con Google ([ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)) |
-| Entrar con Google | Identidad y nada más: no se guarda ninguna credencial de Google. Vincular y desvincular desde el perfil, y ponerse la primera contraseña. Inerte sin credenciales ([ADR-035](ARCHITECTURE.md#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)) |
-| Hábitos | Catálogo de 49 predefinidos y hábitos propios, los que quieras activos, cooldown de 7 días, archivado en vez de borrado |
-| Día a día | Completar con foto, vídeo o texto; métrica y objetivo opcionales; un solo hábito puede marcarse sin prueba, a mitad de XP; deshacer lo de hoy |
+| Cuenta | Sesión con rotación de refresh, borrado en cascada real, vincular y desvincular Google, cambiar o poner contraseña |
+| Hábitos | Catálogo de 49 predefinidos, días concretos, métrica y objetivo, dificultad, cooldown de 7 días, archivado en vez de borrado |
 | Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
-| Compañero | Invitación por enlace, su día y su evidencia, avisos |
-| Integridad | Huella perceptual de cada foto, cola de revisión, reporte, panel de moderación y suspensión |
-| Comunidad | Clanes de 3 a 6 con tablón, ligas semanales, retos, insignias y avisos push |
-| Se adapta | Propuestas de ajuste del listón según tus últimos 21 días: tú decides si se aplican |
-| Analítica | Tendencia por semanas, calendario, qué día se te cae y hábito a hábito, contra el periodo anterior. Un mes, para todo el mundo |
-| Datos | Boleta de 30 días, exportación en JSON y CSV, versión imprimible para PDF, retención de 90 días |
-| En el móvil | Se instala desde el navegador y se abre como una app: pantalla completa, cámara, avisos push y una pantalla propia para cuando no hay red |
+| Social | Compañero, clanes de 3 a 6 con tablón, ligas semanales, retos, insignias y avisos push |
+| Integridad | Huella perceptual de cada foto, cola de revisión, reporte, moderación y suspensión |
+| Datos | Boleta, analítica, exportación en JSON y CSV, retención de 90 días |
 | Aguanta abierta | Límite de peticiones donde se entra sin credenciales, cabeceras de seguridad y una política de contenido con nonce en cada respuesta ([ADR-036](ARCHITECTURE.md#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo), [ADR-037](ARCHITECTURE.md#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)) |
 
 ---
@@ -107,7 +122,8 @@ with Session(engine) as s:
 "
 ```
 
-**Para entrar en el panel de moderación**, concédete el permiso —no hay endpoint que lo haga, a
+**Para moderar** —desde la API; el panel de moderación ya no tiene pantalla (ADR-044)—,
+concédete el permiso: no hay endpoint que lo haga, a
 propósito ([ADR-018](ARCHITECTURE.md#adr-018--el-permiso-de-moderación-se-concede-desde-la-base-de-datos)):
 
 ```bash
@@ -121,12 +137,12 @@ probarlas en local:
 make push-keys   # imprime el par VAPID; pégalo en tu .env y reinicia la API
 ```
 
-Después, el botón de activar avisos aparece en la pantalla de avisos. En Chrome y Firefox funciona
-en `localhost`; en Safari hay que añadir la aplicación a la pantalla de inicio primero.
+El backend está listo para mandarlos, pero la pantalla de avisos desde la que se activaban se
+retiró con el resto (ADR-044): hasta que vuelva, no hay botón para suscribirse.
 
 **La verificación con IA viene apagada.** Es opcional y la app funciona igual sin ella: se
 enciende con `PLAUSIBILITY_BACKEND=claude` y `ANTHROPIC_API_KEY`, y solo mira las fotos de
-quien lo haya consentido expresamente desde su perfil
+quien lo haya consentido expresamente (un consentimiento que hoy solo se puede dar por la API)
 ([ADR-026](ARCHITECTURE.md#adr-026--la-ia-juzga-plausibilidad-no-identidad-y-nunca-decide-sola)).
 
 **El correo no sale a ningún sitio en local**: con `EMAIL_BACKEND=console`, los mensajes de

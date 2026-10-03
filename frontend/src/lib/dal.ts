@@ -16,29 +16,7 @@ import { cache } from "react";
 
 import { ApiError, PREFIJO, apiFetch } from "./api";
 import { getAccessToken } from "./session";
-import type {
-  ActiveHabitsSummary,
-  Boleta,
-  BuddyEstado,
-  ClavePush,
-  Tablon,
-  EstadoCompartir,
-  EstadoRetos,
-  Logros,
-  Clasificacion,
-  ResultadoTemporada,
-  EstadoClan,
-  ColaModeracion,
-  Dia,
-  DiaDelCompanero,
-  Habit,
-  HabitTemplate,
-  Notificaciones,
-  ProgresoNivel,
-  Sugerencias,
-  Analitica,
-  UserMe,
-} from "./types";
+import type { Boleta, Dia, Habit, UserMe } from "./types";
 
 async function conSesion<T>(path: string, opciones: Parameters<typeof apiFetch>[1] = {}) {
   const token = await getAccessToken();
@@ -81,103 +59,10 @@ export const getHabitos = cache(async (incluirArchivados = false): Promise<Habit
   return conSesion<Habit[]>(`${PREFIJO}/habits${query}`);
 });
 
-export const getResumenHabitos = cache(async (): Promise<ActiveHabitsSummary> => {
-  return conSesion<ActiveHabitsSummary>(`${PREFIJO}/habits/resumen`);
-});
-
-export const getCatalogo = cache(async (): Promise<HabitTemplate[]> => {
-  return conSesion<HabitTemplate[]>(`${PREFIJO}/habit-templates`);
-});
-
-// --- Fase 2 ---
-
 export const getDia = cache(async (): Promise<Dia> => {
   return conSesion<Dia>(`${PREFIJO}/dia`);
 });
 
-export const getProgreso = cache(async (): Promise<ProgresoNivel> => {
-  return conSesion<ProgresoNivel>(`${PREFIJO}/progreso`);
-});
-
 export const getBoleta = cache(async (dias = 30): Promise<Boleta> => {
   return conSesion<Boleta>(`${PREFIJO}/boleta?dias=${dias}`);
-});
-
-export const getNotificaciones = cache(async (): Promise<Notificaciones> => {
-  return conSesion<Notificaciones>(`${PREFIJO}/notificaciones`);
-});
-
-export const getBuddy = cache(async (): Promise<BuddyEstado> => {
-  return conSesion<BuddyEstado>(`${PREFIJO}/buddy`);
-});
-
-/**
- * El día del compañero. Devuelve `null` en lugar de propagar cuando no hay pareja: para
- * la pantalla, "aún no tienes compañero" es un estado normal y no un error.
- */
-export const getDiaDelCompanero = cache(async (): Promise<DiaDelCompanero | null> => {
-  try {
-    return await conSesion<DiaDelCompanero>(`${PREFIJO}/buddy/dia`);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-});
-
-export const getColaModeracion = cache(async (): Promise<ColaModeracion> => {
-  return conSesion<ColaModeracion>(`${PREFIJO}/admin/cola`);
-});
-
-// --- Fase 3 ---
-
-export const getClan = cache(async (): Promise<EstadoClan> => {
-  return conSesion<EstadoClan>(`${PREFIJO}/clanes`);
-});
-
-/** La clasificación de la división de esta persona. Entrar inscribe en la temporada. */
-export const getClasificacion = cache(async (): Promise<Clasificacion> => {
-  return conSesion<Clasificacion>(`${PREFIJO}/liga`);
-});
-
-export const getTemporadaAnterior = cache(async (): Promise<ResultadoTemporada | null> => {
-  return conSesion<ResultadoTemporada | null>(`${PREFIJO}/liga/anterior`);
-});
-
-export const getRetos = cache(async (): Promise<EstadoRetos> => {
-  return conSesion<EstadoRetos>(`${PREFIJO}/retos`);
-});
-
-export const getLogros = cache(async (): Promise<Logros> => {
-  return conSesion<Logros>(`${PREFIJO}/logros`);
-});
-
-export const getBoletaCompartida = cache(async (): Promise<EstadoCompartir> => {
-  return conSesion<EstadoCompartir>(`${PREFIJO}/boleta/compartir`);
-});
-
-/** La clave VAPID pública. No necesita sesión: va incrustada en el bundle del navegador. */
-export const getClavePush = cache(async (): Promise<ClavePush> => {
-  return apiFetch<ClavePush>(`${PREFIJO}/push/clave`);
-});
-
-/** El tablón del clan. `null` si no está en ninguno, que es un estado normal. */
-export const getTablon = cache(async (): Promise<Tablon | null> => {
-  try {
-    return await conSesion<Tablon>(`${PREFIJO}/clanes/tablon`);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-});
-
-// --- Fase 4 ---
-
-/** Lo que el sistema propone ajustar. Vacío es el estado normal, no un fallo. */
-export const getSugerencias = cache(async (): Promise<Sugerencias> => {
-  return conSesion<Sugerencias>(`${PREFIJO}/sugerencias`);
-});
-
-/** La analítica del mes, que es la única ventana que hay. */
-export const getAnalitica = cache(async (): Promise<Analitica> => {
-  return conSesion<Analitica>(`${PREFIJO}/analitica`);
 });

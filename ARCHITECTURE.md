@@ -4,13 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 8 cerrada · **Última revisión**: 2026-09-07
+> **Estado**: Fase 8 cerrada · **Última revisión**: 2026-10-03
 
 > **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 039.
+> El siguiente ADR es el 045.
 
 ---
 
@@ -1621,6 +1621,51 @@ suite se ha pasado con el reloj congelado a varias horas de madrugada.
 
 ---
 
+## ADR-044 · Una sola pantalla con sesión, y todo en cristal sobre una escena
+
+**Contexto.** Tras ir retirando piezas (pago, economía, Strava, catálogo comunitario, jurado,
+aplausos), la web seguía teniendo diecisiete pantallas con sesión para algo que se usa de una
+forma: abrirla, ver qué toca hoy, marcarlo y ver cómo va el año. El diseño nuevo pide eso y nada
+más —un resumen anual como el de GitHub, la fecha y las tareas de hoy, y un calendario— y una
+pantalla de acceso con cuatro fondos pintados y un panel de cristal.
+
+**Decisión.**
+
+- **El panel (`/dashboard`) es la única pantalla con sesión.** Se borran del frontend hábitos,
+  catálogo, boleta, analítica, compañero, clan, liga, retos, logros, avisos, moderación, perfil,
+  la boleta pública `/b/<slug>` y la pantalla de bloqueo. **El backend no se toca**: sus rutas
+  siguen vivas y probadas, y volver a poner una pantalla no exige rehacer nada debajo.
+- **Las tareas se crean en el propio panel** con dos datos: nombre y cómo se demuestra (solo
+  marcarla, nota, foto o vídeo). El criterio de éxito que el backend exige se deduce de eso, y
+  el resto —días, métrica, dificultad— va con los valores por defecto. Cuentan desde mañana,
+  como siempre, y el panel lo dice.
+- **El historial sale de la boleta de 365 días más `/dia`.** La serie de la boleta solo tiene
+  días cerrados; hoy se añade en vivo para que marcar una tarea mueva el resumen y el
+  calendario sin esperar al cierre. Si la boleta falla, el panel se pinta con hoy solo.
+- **Lo que no se puede quitar sin dejar a alguien atrapado vive en un desplegable de cuenta**:
+  salir, descargar los datos, borrar la cuenta (ADR-038, mismas dos rutas) y dar o retirar el
+  consentimiento de evidencia, que sin él una tarea con foto no se puede completar. La vuelta
+  de Google sigue en `/perfil/google` porque es la URI declarada en la consola de Google; ahora
+  devuelve al panel.
+- **Sistema visual: cristal sobre escena.** Cuatro imágenes (`public/escenas/`), cada una con
+  su velo de color medido para que el texto blanco se lea encima. La escena se elige al azar
+  en el servidor, en el layout raíz: así acompaña a todas las pantallas y no cambia al pasar
+  del acceso al panel, que es navegación del cliente. No hay modo claro ni oscuro; los tokens
+  de `globals.css` conservan sus nombres y cambian de valor, de modo que los componentes no
+  se han enterado del cambio.
+- **La pantalla sin red sigue siendo una** (ADR-034), pero ya no va sola: el service worker
+  guarda también la escena del cielo, que es su fondo, y la sirve desde la caché cuando la
+  red falla. Es la única petición que no es una navegación y que contesta él.
+
+**Lo que cuesta.** Lo que el backend sabe hacer y ya no tiene pantalla: editar o desactivar una
+tarea, el catálogo, la métrica, la boleta imprimible y compartida, la analítica, toda la capa
+social, cambiar la zona horaria o la contraseña y vincular Google. Las imágenes de las escenas
+son pequeñas (735–960 px de ancho) y en una pantalla grande se ven ampliadas; su textura de
+óleo lo disimula, pero si se cambian, mejor a 1920 px. Las páginas que Next compila como estáticas
+(recuperar la contraseña, el 404) llevan la escena que tocó al compilar.
+
+---
+
 ## Decisiones que siguen abiertas
 
 Las de producto siguen en [DECISIONS.md §9](DECISIONS.md#9-decisiones-abiertas). Técnicas
@@ -1692,11 +1737,11 @@ pendientes tras la Fase 8:
   fija Stripe. La conversación que falta es cuánto vale un tier que no vende ventaja
   ([ADR-029](#adr-029--premium-no-compra-ventaja-de-juego)), y no se puede tener sin
   usuarios a los que preguntar.
-- **Dominio y marca "Kaizu"** — el sistema visual sigue siendo deliberadamente neutro
-  (tokens en `frontend/src/app/globals.css`): estructura y semánticos de juego, sin personalidad de
-  marca. Cuando la marca se cierre, se cambian esas variables y no los componentes. Los
-  cuatro temas de la Fase 5 no adelantan esa decisión: redefinen la misma familia de
-  tokens, así que cerrar la marca sigue siendo cambiar valores en ese fichero.
+- **Dominio y marca "Kaizu"** — la identidad visual ya tiene forma: cristal sobre cuatro
+  escenas y el símbolo de los cuatro sellos
+  ([ADR-044](#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)).
+  Lo que sigue abierto es el registro del nombre y el dominio. Los tokens de
+  `frontend/src/app/globals.css` siguen siendo el único sitio donde se toca el color.
 - **Credenciales de Google** — el OAuth de Google **ya está implementado** (Fase 7,
   [ADR-035](#adr-035--entrar-con-google-solo-identidad-y-la-cuenta-sigue-siendo-de-kaizu)) y
   probado contra un proveedor de mentira, e inerte sin configurar. Falta crear el ID de

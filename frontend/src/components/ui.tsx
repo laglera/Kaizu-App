@@ -2,8 +2,8 @@
  * Piezas de interfaz compartidas.
  *
  * Sin librería de componentes: son nueve elementos, y una dependencia externa aquí
- * costaría más en configuración y en peso que lo que ahorra. Cuando la identidad visual
- * se cierre, este archivo es el único sitio donde hay que tocar.
+ * costaría más en configuración y en peso que lo que ahorra. El aspecto de cristal sale
+ * de los tokens de `globals.css` (ADR-044); aquí solo se decide qué token usa cada pieza.
  *
  * Los radios salen de la escala de `globals.css` y no de números sueltos: `caja` para lo
  * que contiene, `control` para lo que se pulsa o se escribe, `pastilla` para lo que
@@ -14,11 +14,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`bg-superficie border-borde rounded-caja border p-5 ${className}`}>
-      {children}
-    </div>
-  );
+  return <div className={`cristal p-5 ${className}`}>{children}</div>;
 }
 
 export function Alert({
@@ -30,8 +26,8 @@ export function Alert({
 }) {
   const estilos = {
     info: "border-borde text-texto-suave",
-    error: "border-peligro/40 bg-peligro-suave text-peligro",
-    exito: "border-marca/40 bg-marca-suave text-marca-fuerte",
+    error: "border-peligro/40 bg-peligro-suave text-white",
+    exito: "border-borde-fuerte bg-marca-suave text-white",
     aviso: "border-hp/40 bg-aviso-suave text-texto",
   }[tipo];
   return (
@@ -47,14 +43,14 @@ export function Alert({
 type VarianteBoton = "primario" | "secundario" | "peligro" | "fantasma";
 
 /**
- * El primario lleva `text-marca-contraste` y no `text-white`: en modo oscuro la marca es
- * un verde claro y el texto blanco encima se queda en 2,9:1, por debajo del mínimo AA.
- * El token cambia a casi negro ahí y el botón vuelve a leerse.
+ * Los botones son pastillas de cristal, como los de la pantalla de acceso. El primario se
+ * distingue por ser más opaco, no por un color: sobre cuatro fondos distintos, un color
+ * de marca choca con alguno, y el blanco más denso se lee en los cuatro.
  */
 const BOTON: Record<VarianteBoton, string> = {
-  primario: "bg-marca text-marca-contraste hover:bg-marca-fuerte",
-  secundario: "border-borde-fuerte bg-superficie hover:bg-marca-suave border",
-  peligro: "border-peligro/50 text-peligro hover:bg-peligro-suave border",
+  primario: "border border-white/40 bg-white/28 font-semibold text-white hover:bg-white/38",
+  secundario: "border-borde-fuerte bg-superficie border hover:bg-white/20",
+  peligro: "border-peligro/60 text-peligro hover:bg-peligro-suave border",
   fantasma: "text-texto-suave hover:text-texto",
 };
 
@@ -110,12 +106,11 @@ export function Field({
 }
 
 /**
- * El borde del control es `--borde-fuerte` y no `--borde`: el mismo gris que separa
- * tarjetas es demasiado tenue para decir "aquí se escribe". El marcador de posición usa
- * su propio token en vez de una opacidad sobre el texto suave, que caía a 2,4:1.
+ * El borde del control es `--borde-fuerte` y no `--borde`: el mismo blanco tenue que
+ * separa paneles es demasiado flojo para decir "aquí se escribe".
  */
 const CONTROL =
-  "border-borde-fuerte bg-superficie placeholder:text-texto-tenue rounded-control w-full border px-3 py-2 text-sm transition-colors duration-150";
+  "border-borde-fuerte bg-superficie placeholder:text-texto-tenue rounded-control w-full border px-4 py-2 text-sm transition-colors duration-150 focus:bg-white/20";
 
 export function Input({ className = "", ...props }: ComponentProps<"input">) {
   return <input className={`${CONTROL} ${className}`} {...props} />;
@@ -138,7 +133,7 @@ export function Badge({
 }) {
   const estilos = {
     neutro: "border-borde text-texto-suave",
-    marca: "border-marca/40 bg-marca-suave text-marca-fuerte",
+    marca: "border-borde-fuerte bg-marca-suave text-white",
     aviso: "border-hp/40 bg-aviso-suave text-texto",
   }[tono];
   return (
@@ -158,7 +153,7 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-borde rounded-caja flex flex-col items-center gap-3 border border-dashed px-6 py-12 text-center">
+    <div className="border-borde-fuerte rounded-caja flex flex-col items-center gap-3 border border-dashed px-6 py-10 text-center">
       <p className="font-medium">{titulo}</p>
       <p className="text-texto-suave max-w-sm text-sm">{descripcion}</p>
       {children}

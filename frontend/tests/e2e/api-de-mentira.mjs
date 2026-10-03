@@ -152,6 +152,16 @@ const RUTAS = {
     },
     habitos: HABITOS,
   },
+  // El historial del panel (ADR-044): solo se lee la serie. Dos días completos y uno a
+  // medias antes del día del test, para que el resumen y el calendario tengan qué pintar.
+  "GET /boleta": {
+    serie: [
+      { fecha: "2026-09-05", programados: 2, cumplidos: 2, hp: "70", racha: 10 },
+      { fecha: "2026-09-06", programados: 2, cumplidos: 2, hp: "75", racha: 11 },
+      { fecha: "2026-09-07", programados: 2, cumplidos: 1, hp: "72", racha: 12 },
+    ],
+    por_habito: [],
+  },
   "GET /progreso": {
     nivel: 4,
     liga: "Bronce",

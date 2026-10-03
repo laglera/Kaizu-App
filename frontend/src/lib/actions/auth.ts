@@ -12,7 +12,6 @@
  * negocio en el cliente es garantizarse que un día dejen de coincidir.
  */
 
-import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ApiError, PREFIJO, apiFetch } from "@/lib/api";
@@ -172,7 +171,7 @@ export async function completarRegistroGoogle(
     return comoError(error);
   }
 
-  redirect("/habitos/elegir");
+  redirect("/dashboard");
 }
 
 export async function crearCuenta(
@@ -211,11 +210,9 @@ export async function crearCuenta(
     return comoError(error);
   }
 
-  // Directo a elegir hábitos: una cuenta sin hábitos no es nada, y mandar al usuario a
-  // un dashboard vacío es pedirle que adivine cuál es el siguiente paso. Salvo que
-  // viniera de una invitación: es la razón por la que se ha registrado, y «Hoy» le
-  // pedirá los hábitos en cuanto la acepte.
-  redirect(destinoInterno(texto(datos, "volver_a"), "/habitos/elegir"));
+  // Al panel, que con la lista vacía ya pide la primera tarea en el mismo sitio donde se
+  // van a ir marcando (ADR-044).
+  redirect(destinoInterno(texto(datos, "volver_a"), "/dashboard"));
 }
 
 export async function salir(): Promise<void> {
@@ -294,90 +291,4 @@ export async function reenviarVerificacion(): Promise<EstadoFormulario> {
   } catch (error) {
     return comoError(error);
   }
-}
-
-/**
- * Primera contraseña de una cuenta abierta con Google (Fase 7).
- *
- * Acción distinta de `cambiarPassword` y no un caso suyo, igual que en el backend: aquella
- * pide la contraseña actual, y aquí la gracia es que no hay ninguna.
- */
-export async function ponerPassword(
-  _previo: EstadoFormulario,
-  datos: FormData,
-): Promise<EstadoFormulario> {
-  const password = String(datos.get("password") ?? "");
-  if (password !== String(datos.get("password_repetida") ?? "")) {
-    return { error: "Las dos contraseñas no coinciden" };
-  }
-  try {
-    const { detail } = await apiFetch<{ detail: string }>(`${PREFIJO}/auth/set-password`, {
-      method: "POST",
-      token: await getAccessToken(),
-      body: { password },
-    });
-    // No se cierra la sesión, al revés que al cambiarla: aquí no hay ninguna contraseña
-    // anterior de la que sospechar.
-    refresh();
-    return { exito: detail };
-  } catch (error) {
-    return comoError(error);
-  }
-}
-
-/** Empieza el vaivén para vincular Google a la sesión abierta, desde el perfil. */
-export async function vincularGoogle(
-  _previo: EstadoFormulario,
-  _datos: FormData,
-): Promise<EstadoFormulario> {
-  let url: string;
-  try {
-    const inicio = await apiFetch<{ url: string; state: string }>(
-      `${PREFIJO}/auth/google/vincular`,
-      { token: await getAccessToken() },
-    );
-    await guardarOAuthState(inicio.state, "vincular");
-    url = inicio.url;
-  } catch (error) {
-    return comoError(error);
-  }
-  redirect(url);
-}
-
-export async function desvincularGoogle(
-  _previo: EstadoFormulario,
-  _datos: FormData,
-): Promise<EstadoFormulario> {
-  try {
-    await apiFetch<UserMe>(`${PREFIJO}/auth/google`, {
-      method: "DELETE",
-      token: await getAccessToken(),
-    });
-  } catch (error) {
-    return comoError(error);
-  }
-  refresh();
-  return { exito: "Google desvinculado" };
-}
-
-export async function cambiarPassword(
-  _previo: EstadoFormulario,
-  datos: FormData,
-): Promise<EstadoFormulario> {
-  const password = String(datos.get("password") ?? "");
-  if (password !== String(datos.get("password_repetida") ?? "")) {
-    return { error: "Las dos contraseñas no coinciden" };
-  }
-  try {
-    await apiFetch(`${PREFIJO}/auth/change-password`, {
-      method: "POST",
-      token: await getAccessToken(),
-      body: { password_actual: String(datos.get("password_actual") ?? ""), password },
-    });
-  } catch (error) {
-    return comoError(error);
-  }
-  // Cambiar la contraseña cierra todas las sesiones, incluida esta.
-  await borrarSesion();
-  redirect("/entrar?password_cambiada=1");
 }

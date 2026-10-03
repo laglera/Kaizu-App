@@ -9,14 +9,9 @@
  * eso es la diferencia entre vincular una cuenta y borrarla.
  */
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { CUENTA_GOOGLE, entrar, esperarAviso } from "./ayudas";
-
-async function abrirElBorrado(page: Page) {
-  await page.goto("/perfil");
-  await page.getByRole("button", { name: "Quiero borrar mi cuenta" }).click();
-}
+import { CUENTA_GOOGLE, abrirElBorrado, entrar, esperarAviso } from "./ayudas";
 
 test("la pantalla de acceso ofrece Google cuando el servidor lo tiene", async ({ page }) => {
   await page.goto("/entrar");
@@ -43,16 +38,6 @@ test("entrar con Google guarda el state en una cookie que la página no puede le
   expect(await page.evaluate(() => document.cookie)).not.toContain("kaizu_oauth_state");
 });
 
-test("sin contraseña, el perfil no ofrece cambiarla", async ({ page }) => {
-  await entrar(page, CUENTA_GOOGLE);
-  await page.goto("/perfil");
-
-  // Cambiar la contraseña solo tiene sentido si hay una: quien entró con Google se pone
-  // la primera desde la tarjeta de acceso.
-  await expect(page.getByRole("heading", { name: "Tu perfil" })).toBeVisible();
-  await expect(page.getByLabel("Contraseña actual")).toBeHidden();
-});
-
 test("sin contraseña, el borrado no la pide y explica a dónde va", async ({ page }) => {
   await entrar(page, CUENTA_GOOGLE);
   await abrirElBorrado(page);
@@ -71,7 +56,7 @@ test("la confirmación escrita se exige antes de salir hacia Google", async ({ p
 
   // Al volver de Google ya no habría formulario donde pedirla.
   await esperarAviso(page, "Escribe BORRAR en mayúsculas para confirmar");
-  await expect(page).toHaveURL(/\/perfil$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   expect(
     (await page.context().cookies()).find((c) => c.name === "kaizu_oauth_state"),
   ).toBeUndefined();

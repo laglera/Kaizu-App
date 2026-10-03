@@ -172,12 +172,12 @@ describe("crear cuenta", () => {
     acepta_terminos: "on",
   };
 
-  it("da de alta, entra y manda a elegir hábitos", async () => {
+  it("da de alta, entra y manda al panel", async () => {
     const { crearCuenta } = await import("@/lib/actions/auth");
     contestaPorTurnos({ cuerpo: { id: 1 } }, { cuerpo: TOKENS });
 
     // A un dashboard vacío, no: una cuenta sin hábitos no es nada.
-    await esperarRedireccion(crearCuenta({}, formulario(ALTA)), "/habitos/elegir");
+    await esperarRedireccion(crearCuenta({}, formulario(ALTA)), "/dashboard");
 
     expect(store.cookies.get("kaizu_access")!.value).toEqual("access-abc");
   });
@@ -198,7 +198,7 @@ describe("crear cuenta", () => {
 
     await esperarRedireccion(
       crearCuenta({}, formulario({ ...ALTA, volver_a: "https://otra.web" })),
-      "/habitos/elegir",
+      "/dashboard",
     );
   });
 
@@ -206,7 +206,7 @@ describe("crear cuenta", () => {
     const { crearCuenta } = await import("@/lib/actions/auth");
     contestaPorTurnos({ cuerpo: { id: 1 } }, { cuerpo: TOKENS });
 
-    await esperarRedireccion(crearCuenta({}, formulario(ALTA)), "/habitos/elegir");
+    await esperarRedireccion(crearCuenta({}, formulario(ALTA)), "/dashboard");
 
     expect(cuerpoEnviado()).toMatchObject({ username: "ana" });
   });
@@ -215,10 +215,7 @@ describe("crear cuenta", () => {
     const { crearCuenta } = await import("@/lib/actions/auth");
     contestaPorTurnos({ cuerpo: { id: 1 } }, { cuerpo: TOKENS });
 
-    await esperarRedireccion(
-      crearCuenta({}, formulario({ ...ALTA, timezone: "" })),
-      "/habitos/elegir",
-    );
+    await esperarRedireccion(crearCuenta({}, formulario({ ...ALTA, timezone: "" })), "/dashboard");
 
     // Sin zona horaria el juego no tiene concepto de "día".
     expect(cuerpoEnviado()).toMatchObject({ timezone: "Europe/Madrid" });
@@ -293,59 +290,6 @@ describe("salir", () => {
   });
 });
 
-describe("cambiar la contraseña", () => {
-  it("cierra la sesión al terminar, porque el backend cierra todas", async () => {
-    const { cambiarPassword } = await import("@/lib/actions/auth");
-    const { guardarSesion } = await import("@/lib/session");
-    await guardarSesion(TOKENS);
-    contesta(undefined, { status: 204 });
-
-    await esperarRedireccion(
-      cambiarPassword(
-        {},
-        formulario({ password_actual: "vieja", password: "nueva-1", password_repetida: "nueva-1" }),
-      ),
-      "/entrar?password_cambiada=1",
-    );
-
-    // Quedarse dentro con una sesión que el backend ya ha invalidado es enseñar una
-    // pantalla que fallará en la siguiente petición.
-    expect(store.cookies.size).toEqual(0);
-  });
-
-  it("no cierra nada si la contraseña actual no era la buena", async () => {
-    const { cambiarPassword } = await import("@/lib/actions/auth");
-    const { guardarSesion } = await import("@/lib/session");
-    await guardarSesion(TOKENS);
-    contesta({ detail: "La contraseña actual no es correcta" }, { status: 400 });
-
-    const estado = await cambiarPassword(
-      {},
-      formulario({ password_actual: "mal", password: "nueva-1", password_repetida: "nueva-1" }),
-    );
-
-    expect(estado.error).toEqual("La contraseña actual no es correcta");
-    expect(store.cookies.get("kaizu_access")).toBeDefined();
-  });
-});
-
-describe("poner la primera contraseña de una cuenta de Google", () => {
-  it("deja la sesión abierta: aquí no hay ninguna anterior de la que sospechar", async () => {
-    const { ponerPassword } = await import("@/lib/actions/auth");
-    const { guardarSesion } = await import("@/lib/session");
-    await guardarSesion(TOKENS);
-    contesta({ detail: "Contraseña establecida" });
-
-    const estado = await ponerPassword(
-      {},
-      formulario({ password: "nueva-larga", password_repetida: "nueva-larga" }),
-    );
-
-    expect(estado).toEqual({ exito: "Contraseña establecida" });
-    expect(store.cookies.get("kaizu_access")).toBeDefined();
-  });
-});
-
 describe("el vaivén con Google", () => {
   it("guarda el state antes de salir y se va a donde diga el backend", async () => {
     const { entrarConGoogle } = await import("@/lib/actions/auth");
@@ -359,15 +303,6 @@ describe("el vaivén con Google", () => {
     // Sin la cookie escrita antes de salir, la vuelta no tendría contra qué comparar y
     // un enlace preparado por otra persona dejaría *su* cuenta conectada a esta sesión.
     expect(store.cookies.get("kaizu_oauth_state")!.value).toEqual("entrar:s-123");
-  });
-
-  it("distingue vincular de entrar en la misma cookie", async () => {
-    const { vincularGoogle } = await import("@/lib/actions/auth");
-    contesta({ url: "https://accounts.google.com/x", state: "s-456" });
-
-    await esperarRedireccion(vincularGoogle({}, formulario({})), "https://accounts.google.com/x");
-
-    expect(store.cookies.get("kaizu_oauth_state")!.value).toEqual("vincular:s-456");
   });
 
   it("no sale hacia Google si el backend no da la URL", async () => {
@@ -405,7 +340,7 @@ describe("completar el alta de quien vino de Google", () => {
           acepta_terminos: "on",
         }),
       ),
-      "/habitos/elegir",
+      "/dashboard",
     );
 
     const cuerpo = cuerpoEnviado();
