@@ -10,7 +10,7 @@ import Link from "next/link";
 export default function NoEncontrado() {
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-12">
-      <div className="w-full max-w-md text-center">
+      <div className="cristal w-full max-w-md px-6 py-8 text-center">
         <p className="text-texto-suave font-mono text-sm">404</p>
         <h1 className="mt-2">Esta página no existe</h1>
         <p className="text-texto-suave mt-2 text-sm">
@@ -18,7 +18,7 @@ export default function NoEncontrado() {
         </p>
         <Link
           href="/dashboard"
-          className="bg-marca text-marca-contraste rounded-control hover:bg-marca-fuerte mt-6 inline-flex items-center justify-center px-4 py-2 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.98]"
+          className="rounded-control mt-6 inline-flex items-center justify-center border border-white/40 bg-white/28 px-5 py-2 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/38 active:scale-[0.98]"
         >
           Volver a Kaizu
         </Link>

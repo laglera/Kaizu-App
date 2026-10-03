@@ -95,32 +95,6 @@ describe("con la sesión caducada entre el proxy y la llamada", () => {
   });
 });
 
-describe("los estados que no son errores", () => {
-  it("no tener compañero es null, no una excepción", async () => {
-    await conSesion();
-    const { getDiaDelCompanero } = await dal();
-    contesta({ detail: "Sin compañero" }, { status: 404 });
-
-    await expect(getDiaDelCompanero()).resolves.toBeNull();
-  });
-
-  it("no tener tablón es null", async () => {
-    await conSesion();
-    const { getTablon } = await dal();
-    contesta({ detail: "Sin clan" }, { status: 404 });
-
-    await expect(getTablon()).resolves.toBeNull();
-  });
-
-  it("pero un 404 en el tablón no se traga un 500 del mismo endpoint", async () => {
-    await conSesion();
-    const { getTablon } = await dal();
-    contesta({ detail: "Boom" }, { status: 500 });
-
-    await expect(getTablon()).rejects.toThrow("Boom");
-  });
-});
-
 describe("los parámetros de las ventanas de tiempo", () => {
   it("la boleta pide 30 días por defecto y los que le pidan si no", async () => {
     await conSesion();
@@ -134,16 +108,6 @@ describe("los parámetros de las ventanas de tiempo", () => {
     expect(String(llamadas()[1][0])).toContain("/boleta?dias=90");
   });
 
-  it("la analítica no manda ventana: solo hay una", async () => {
-    await conSesion();
-    const { getAnalitica } = await dal();
-    contesta({});
-
-    await getAnalitica();
-
-    expect(String(llamadas()[0][0])).toMatch(/\/analitica$/);
-  });
-
   it("los hábitos no traen los archivados salvo que se pidan", async () => {
     await conSesion();
     const { getHabitos } = await dal();
@@ -154,15 +118,5 @@ describe("los parámetros de las ventanas de tiempo", () => {
 
     expect(String(llamadas()[0][0])).toMatch(/\/habits$/);
     expect(String(llamadas()[1][0])).toContain("incluir_archivados=true");
-  });
-});
-
-describe("la clave de push", () => {
-  it("se pide sin sesión: va incrustada en el bundle del navegador", async () => {
-    const { getClavePush } = await dal();
-    contesta({ clave: "BPabc" });
-
-    await expect(getClavePush()).resolves.toEqual({ clave: "BPabc" });
-    expect(llamadas()[0][1]?.headers).not.toHaveProperty("Authorization");
   });
 });

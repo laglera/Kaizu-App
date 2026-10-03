@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Sin conexión · Kaizu</title>
     <link rel="icon" href="/icono-192.png" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181b1a" />
+    <meta name="theme-color" content="#0e0f12" />
     <!--
       Esta pantalla la sirve el service worker cuando una navegación se queda sin red, y
       tiene que poder pintarse con la red caída. Por eso todo va dentro del fichero: los
       colores están copiados de `globals.css` en vez de importados, y la tipografía es la
       del sistema y no la de la aplicación, que es un fichero que habría que descargar.
+      La escena del cielo sí se usa: el service worker la guarda junto a esta página.
 
       Es la única duplicación de tokens que hay en el proyecto, y es deliberada: la
       alternativa es una pantalla de error sin estilos, o peor, la del navegador dentro de
@@ -19,26 +19,12 @@
     -->
     <style>
       :root {
-        color-scheme: light dark;
-        --fondo: #fbfbfa;
-        --superficie: #ffffff;
-        --borde: #e4e4e2;
-        --texto: #1a1a19;
-        --texto-suave: #62625f;
-        --marca: #1b7f5a;
-        --marca-contraste: #ffffff;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --fondo: #101211;
-          --superficie: #181b1a;
-          --borde: #2a2e2c;
-          --texto: #ededec;
-          --texto-suave: #9a9a97;
-          --marca: #34a97b;
-          --marca-contraste: #0b1512;
-        }
+        color-scheme: dark;
+        --fondo: #0e0f12;
+        --superficie: rgb(255 255 255 / 0.12);
+        --borde: rgb(255 255 255 / 0.22);
+        --texto: #ffffff;
+        --texto-suave: rgb(255 255 255 / 0.82);
       }
 
       * {
@@ -53,27 +39,33 @@
         justify-content: center;
         padding: calc(1.5rem + env(safe-area-inset-top)) calc(1.5rem + env(safe-area-inset-right))
           calc(1.5rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left));
-        background: var(--fondo);
+        background:
+          linear-gradient(rgb(8 52 128 / 0.42), rgb(8 52 128 / 0.42)),
+          url("/escenas/cielo.jpg") center / cover no-repeat fixed,
+          var(--fondo);
         color: var(--texto);
         font-family:
           -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         line-height: 1.5;
+        text-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
       }
 
       main {
         width: 100%;
-        max-width: 26rem;
+        max-width: 24rem;
         background: var(--superficie);
         border: 1px solid var(--borde);
-        border-radius: 0.875rem;
+        border-radius: 1.125rem;
         padding: 1.75rem;
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        backdrop-filter: blur(18px) saturate(140%);
       }
 
       h1 {
         margin: 0 0 0.75rem;
         font-size: 1.5rem;
         line-height: 1.15;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: -0.021em;
       }
 
@@ -85,17 +77,18 @@
 
       a {
         display: inline-block;
-        background: var(--marca);
-        color: var(--marca-contraste);
+        background: rgb(255 255 255 / 0.28);
+        border: 1px solid rgb(255 255 255 / 0.4);
+        color: var(--texto);
         text-decoration: none;
         font-size: 0.9375rem;
-        font-weight: 500;
-        padding: 0.625rem 1.125rem;
-        border-radius: 0.625rem;
+        font-weight: 600;
+        padding: 0.5rem 1.25rem;
+        border-radius: 9999px;
       }
 
       a:focus-visible {
-        outline: 2px solid var(--marca);
+        outline: 2px solid #ffffff;
         outline-offset: 2px;
       }
     </style>
@@ -107,8 +100,8 @@
         Kaizu no ha podido llegar al servidor. Suele ser cosa de la red del móvil, no de tu cuenta.
       </p>
       <p>
-        Si estabas registrando un hábito, no se ha guardado nada a medias: vuelve a intentarlo
-        cuando tengas señal y el día sigue siendo el de hoy hasta medianoche.
+        Si estabas marcando una tarea, no se ha guardado nada a medias: vuelve a intentarlo cuando
+        tengas señal y el día sigue siendo el de hoy hasta medianoche.
       </p>
       <a href="/dashboard">Reintentar</a>
     </main>

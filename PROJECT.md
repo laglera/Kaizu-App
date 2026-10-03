@@ -33,6 +33,12 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 
 ## 3. Alcance funcional (resumen ejecutivo)
 
+> **Desde el 3 de octubre de 2026 la web tiene una sola pantalla con sesión**: el panel con el
+> resumen anual, las tareas de hoy y el calendario, sobre el sistema visual de cristal
+> ([ADR-044](ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)).
+> Lo que esta tabla y las fases describen sigue en el backend, pero la mayor parte no tiene
+> pantalla hasta que se decida devolvérsela.
+
 | Bloque | Incluido en MVP | Fase posterior |
 |---|---|---|
 | Auth y perfil | Sí | — |

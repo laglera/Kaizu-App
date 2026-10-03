@@ -1,6 +1,6 @@
 "use server";
 
-/** Acciones del perfil: datos, avatar y borrado de cuenta. */
+/** Acciones de la cuenta: el consentimiento de evidencia y el borrado. */
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
@@ -19,45 +19,25 @@ function comoError(error: unknown): EstadoPerfil {
   throw error;
 }
 
-export async function guardarPerfil(_previo: EstadoPerfil, datos: FormData): Promise<EstadoPerfil> {
-  const cuerpo = {
-    display_name: String(datos.get("display_name") ?? "").trim() || null,
-    bio: String(datos.get("bio") ?? "").trim() || null,
-    timezone: String(datos.get("timezone") ?? "").trim(),
-    consiente_evidencia: datos.get("consiente_evidencia") === "on",
-    consiente_ia: datos.get("consiente_ia") === "on",
-  };
+/**
+ * Dar o retirar el consentimiento para guardar fotos y vídeos de evidencia.
+ *
+ * Es lo único del perfil que sigue teniendo interruptor (ADR-044): sin él, una tarea con
+ * foto no se puede completar, y quien lo retira tiene que poder hacerlo sin borrar la
+ * cuenta (RGPD, art. 7.3).
+ */
+export async function cambiarConsentimientoEvidencia(consiente: boolean): Promise<EstadoPerfil> {
   try {
     await apiFetch<UserMe>(`${PREFIJO}/users/me`, {
       method: "PATCH",
       token: await getAccessToken(),
-      body: cuerpo,
+      body: { consiente_evidencia: consiente },
     });
   } catch (error) {
     return comoError(error);
   }
   refresh();
-  return { exito: "Perfil guardado" };
-}
-
-export async function subirAvatar(_previo: EstadoPerfil, datos: FormData): Promise<EstadoPerfil> {
-  const fichero = datos.get("file");
-  if (!(fichero instanceof File) || fichero.size === 0) {
-    return { error: "Elige una imagen" };
-  }
-  const cuerpo = new FormData();
-  cuerpo.append("file", fichero);
-  try {
-    await apiFetch<UserMe>(`${PREFIJO}/users/me/avatar`, {
-      method: "PUT",
-      token: await getAccessToken(),
-      formData: cuerpo,
-    });
-  } catch (error) {
-    return comoError(error);
-  }
-  refresh();
-  return { exito: "Avatar actualizado" };
+  return {};
 }
 
 export async function borrarCuenta(_previo: EstadoPerfil, datos: FormData): Promise<EstadoPerfil> {

@@ -4,11 +4,21 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { BotonGoogle } from "@/components/forms/BotonGoogle";
-import { SubmitButton } from "@/components/forms/SubmitButton";
-import { Alert, Card, Field, Input } from "@/components/ui";
+import { Alert, Card } from "@/components/ui";
 import { entrar, entrarComoDev, type EstadoFormulario } from "@/lib/actions/auth";
 import { conDestino } from "@/lib/destino";
 
+/**
+ * La pantalla de acceso: un saludo, dos pastillas y un botón (ADR-044).
+ *
+ * Los campos no enseñan etiqueta encima, solo el texto dentro, que es lo que pide el
+ * diseño. La etiqueta sigue existiendo para el lector de pantalla —`sr-only`, no
+ * ausente—, y el marcador no la sustituye: desaparece al escribir, la etiqueta no.
+ *
+ * Lo secundario (crear cuenta, recuperar la contraseña, Google) va fuera del panel y en
+ * pequeño. Dentro solo está lo que hace quien ya tiene cuenta, que es casi todo el mundo
+ * que abre esta pantalla.
+ */
 export function LoginForm({
   volverA,
   aviso,
@@ -32,83 +42,93 @@ export function LoginForm({
   );
 
   return (
-    <Card>
-      <h1>Entrar</h1>
-      <form action={accion} className="mt-5 flex flex-col gap-4">
-        {aviso ? <Alert tipo="exito">{aviso}</Alert> : null}
-        {error ? <Alert tipo="error">{error}</Alert> : null}
-        {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
-        {estadoDev.error ? <Alert tipo="error">{estadoDev.error}</Alert> : null}
+    // Más estrecho que el resto de pantallas de acceso: con dos campos, un panel ancho se
+    // queda vacío por los lados y deja de parecer el del diseño.
+    <div className="mx-auto max-w-76">
+      <Card className="px-6 pt-9 pb-7">
+        <h1 className="text-center text-base tracking-tight uppercase">Bienvenido</h1>
 
-        <input type="hidden" name="volver_a" value={volverA ?? ""} />
+        <form action={accion} className="mt-6 flex flex-col gap-4">
+          {aviso ? <Alert tipo="exito">{aviso}</Alert> : null}
+          {error ? <Alert tipo="error">{error}</Alert> : null}
+          {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
+          {estadoDev.error ? <Alert tipo="error">{estadoDev.error}</Alert> : null}
 
-        <Field label="Correo o usuario" id="identificador">
-          <Input
+          <input type="hidden" name="volver_a" value={volverA ?? ""} />
+
+          <label htmlFor="identificador" className="sr-only">
+            Correo o usuario
+          </label>
+          <input
             id="identificador"
             name="identificador"
             autoComplete="username"
+            placeholder="email"
             autoFocus
             required
+            className={PASTILLA}
           />
-        </Field>
 
-        <Field label="Contraseña" id="password">
-          <Input
+          <label htmlFor="password" className="sr-only">
+            Contraseña
+          </label>
+          <input
             id="password"
             name="password"
             type="password"
             autoComplete="current-password"
+            placeholder="contraseña"
             required
+            className={PASTILLA}
           />
-        </Field>
 
-        <SubmitButton pending={pending}>Entrar</SubmitButton>
-      </form>
-
-      {/* Debajo del formulario y no encima: quien ya tiene contraseña no debería tener
-          que saltarse otra cosa para usarla. */}
-      {google ? (
-        <div className="mt-5 flex flex-col gap-4">
-          <Separador />
-          <BotonGoogle />
-        </div>
-      ) : null}
-
-      {accesoDev ? (
-        <form action={accionDev} className="border-borde mt-5 flex flex-col gap-2 border-t pt-5">
-          <input type="hidden" name="volver_a" value={volverA ?? ""} />
-          <SubmitButton pending={pendingDev} variante="secundario">
-            Entrar como dev
-          </SubmitButton>
-          <p className="text-texto-suave text-xs">
-            Solo en desarrollo: usa la cuenta de <code>make dev-user</code>.
-          </p>
+          <button
+            type="submit"
+            disabled={pending}
+            className={`${PASTILLA} mt-1 cursor-pointer hover:bg-white/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            {pending ? "un momento…" : "iniciar sesión"}
+          </button>
         </form>
-      ) : null}
+      </Card>
 
-      <div className="text-texto-suave mt-5 flex flex-col gap-1 text-sm">
-        <Link href="/recuperar-password" className="hover:text-texto underline underline-offset-4">
+      <div className="text-texto-suave mt-5 flex flex-col items-center gap-2 text-center text-sm">
+        {google ? <BotonGoogle /> : null}
+
+        <Link
+          href={conDestino("/crear-cuenta", volverA)}
+          className="hover:text-texto font-medium underline-offset-4 hover:underline"
+        >
+          Crear una cuenta
+        </Link>
+        <Link
+          href="/recuperar-password"
+          className="hover:text-texto underline-offset-4 hover:underline"
+        >
           He olvidado mi contraseña
         </Link>
-        <span>
-          ¿Aún no tienes cuenta?{" "}
-          <Link
-            href={conDestino("/crear-cuenta", volverA)}
-            className="text-marca underline underline-offset-4"
-          >
-            Crear una
-          </Link>
-        </span>
-      </div>
-    </Card>
-  );
-}
 
-/** Una línea con la palabra "o" centrada, para separar las dos formas de entrar. */
-function Separador() {
-  return (
-    <div className="text-texto-suave flex items-center gap-3 text-xs">
-      <span className="bg-borde h-px flex-1" />o<span className="bg-borde h-px flex-1" />
+        {accesoDev ? (
+          <form action={accionDev}>
+            <input type="hidden" name="volver_a" value={volverA ?? ""} />
+            <button
+              type="submit"
+              disabled={pendingDev}
+              className="text-texto-tenue hover:text-texto text-xs underline-offset-4 hover:underline"
+            >
+              {pendingDev ? "Un momento…" : "Entrar como dev"}
+            </button>
+          </form>
+        ) : null}
+      </div>
     </div>
   );
 }
+
+/**
+ * La pastilla del diseño: cristal más denso que el panel, texto centrado y en negrita.
+ * Los campos y el botón la comparten porque en el diseño son la misma pieza; lo que los
+ * distingue es lo que dicen.
+ */
+const PASTILLA =
+  "w-full rounded-full border border-white/30 bg-white/18 px-5 py-2 text-center text-[0.95rem] font-semibold text-white placeholder:text-white transition-[background-color,transform] duration-150 focus:bg-white/26 focus:placeholder:text-white/60 focus-visible:shadow-none focus-visible:outline-1 focus-visible:outline-offset-0";

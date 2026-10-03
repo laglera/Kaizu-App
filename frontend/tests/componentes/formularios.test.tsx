@@ -25,7 +25,7 @@ const acciones = vi.hoisted(() => ({
 vi.mock("@/lib/actions/auth", () => acciones);
 vi.mock("@/lib/actions/profile", () => acciones);
 
-const { DeleteAccountForm } = await import("@/components/forms/ProfileForms");
+const { BorrarCuenta } = await import("@/components/forms/BorrarCuenta");
 const { LoginForm } = await import("@/components/forms/LoginForm");
 
 /** Los campos que llegaron a la acción en su última llamada. */
@@ -44,7 +44,7 @@ describe("el formulario de entrar", () => {
 
     await userEvent.type(screen.getByLabelText("Correo o usuario"), "ana");
     await userEvent.type(screen.getByLabelText("Contraseña"), "s3cr3ta");
-    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await userEvent.click(screen.getByRole("button", { name: "iniciar sesión" }));
 
     await waitFor(() => expect(acciones.entrar).toHaveBeenCalled());
     expect(enviado(acciones.entrar)).toMatchObject({
@@ -58,16 +58,16 @@ describe("el formulario de entrar", () => {
 
     await userEvent.type(screen.getByLabelText("Correo o usuario"), "ana");
     await userEvent.type(screen.getByLabelText("Contraseña"), "x");
-    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    await userEvent.click(screen.getByRole("button", { name: "iniciar sesión" }));
 
     await waitFor(() => expect(enviado(acciones.entrar)).toMatchObject({ volver_a: "/clan" }));
   });
 
   it("no pierde el destino si la persona aún no tiene cuenta y va a crearla", () => {
-    // El camino de quien abre una invitación sin cuenta: /entrar → «Crear una».
+    // El camino de quien abre un enlace sin cuenta: /entrar → «Crear una cuenta».
     render(<LoginForm volverA="/companero/invitacion/abc" />);
 
-    expect(screen.getByRole("link", { name: "Crear una" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Crear una cuenta" })).toHaveAttribute(
       "href",
       "/crear-cuenta?volver_a=%2Fcompanero%2Finvitacion%2Fabc",
     );
@@ -130,7 +130,7 @@ describe("el formulario de entrar", () => {
       "href",
       "/recuperar-password",
     );
-    expect(screen.getByRole("link", { name: "Crear una" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Crear una cuenta" })).toHaveAttribute(
       "href",
       "/crear-cuenta",
     );
@@ -139,7 +139,7 @@ describe("el formulario de entrar", () => {
 
 describe("borrar la cuenta", () => {
   it("no enseña el formulario hasta que se pide", async () => {
-    render(<DeleteAccountForm tienePassword />);
+    render(<BorrarCuenta tienePassword />);
 
     // Un campo de "escribe BORRAR" visible de entrada en el perfil es una invitación a
     // probarlo.
@@ -151,7 +151,7 @@ describe("borrar la cuenta", () => {
   });
 
   it("se puede cerrar sin borrar nada", async () => {
-    render(<DeleteAccountForm tienePassword />);
+    render(<BorrarCuenta tienePassword />);
     await userEvent.click(screen.getByRole("button", { name: "Quiero borrar mi cuenta" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -161,7 +161,7 @@ describe("borrar la cuenta", () => {
   });
 
   it("pide la contraseña a quien la tiene", async () => {
-    render(<DeleteAccountForm tienePassword />);
+    render(<BorrarCuenta tienePassword />);
     await userEvent.click(screen.getByRole("button", { name: "Quiero borrar mi cuenta" }));
 
     await userEvent.type(screen.getByLabelText("Tu contraseña"), "s3cr3ta");
@@ -176,7 +176,7 @@ describe("borrar la cuenta", () => {
   });
 
   it("no pide contraseña a quien entró con Google, y explica a dónde va", async () => {
-    render(<DeleteAccountForm tienePassword={false} />);
+    render(<BorrarCuenta tienePassword={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Quiero borrar mi cuenta" }));
 
     // Es el arreglo del ADR-038: antes, este grupo tenía que inventarse una contraseña
@@ -186,7 +186,7 @@ describe("borrar la cuenta", () => {
   });
 
   it("exige la confirmación escrita también en el camino de Google", async () => {
-    render(<DeleteAccountForm tienePassword={false} />);
+    render(<BorrarCuenta tienePassword={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Quiero borrar mi cuenta" }));
 
     // Al volver de Google ya no habría dónde pedirla.
@@ -199,7 +199,7 @@ describe("borrar la cuenta", () => {
   });
 
   it("llama a una acción o a la otra, nunca a las dos", async () => {
-    render(<DeleteAccountForm tienePassword />);
+    render(<BorrarCuenta tienePassword />);
     await userEvent.click(screen.getByRole("button", { name: "Quiero borrar mi cuenta" }));
 
     await userEvent.type(screen.getByLabelText("Tu contraseña"), "x");
@@ -214,7 +214,7 @@ describe("borrar la cuenta", () => {
     acciones.borrarCuenta.mockResolvedValueOnce({
       error: "Escribe BORRAR en mayúsculas para confirmar",
     });
-    render(<DeleteAccountForm tienePassword />);
+    render(<BorrarCuenta tienePassword />);
     await userEvent.click(screen.getByRole("button", { name: "Quiero borrar mi cuenta" }));
 
     await userEvent.type(screen.getByLabelText("Tu contraseña"), "x");

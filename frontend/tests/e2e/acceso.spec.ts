@@ -41,7 +41,7 @@ test("una contraseña equivocada no deja pasar y lo dice", async ({ page }) => {
   await page.goto("/entrar");
   await page.getByLabel("Correo o usuario").fill(CUENTA.identificador);
   await page.getByLabel("Contraseña").fill("la-que-no-es");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "iniciar sesión", exact: true }).click();
 
   await esperarAviso(page, "Credenciales incorrectas");
   await expect(page).toHaveURL(/\/entrar/);
@@ -56,13 +56,14 @@ test("con sesión, la pantalla de acceso devuelve al dashboard", async ({ page }
   await expect(page).toHaveURL(/\/dashboard$/);
 });
 
-test("el dashboard pinta el estado del juego", async ({ page }) => {
+test("el panel pinta el año, las tareas de hoy y el mes", async ({ page }) => {
   await entrar(page);
 
-  await expect(page.getByRole("meter", { name: "Puntos de vida" })).toHaveAttribute(
-    "aria-valuenow",
-    "72",
-  );
+  await expect(
+    page.getByRole("img", { name: /Resumen del último año: 2 días completos/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tareas de hoy" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "septiembre de 2026" })).toBeVisible();
   await expect(page.getByText("Correr 20 minutos")).toBeVisible();
   await expect(page.getByText("Leer 10 páginas")).toBeVisible();
 });
@@ -90,13 +91,4 @@ test("sin nada que renovar, se acaba en la pantalla de acceso", async ({ page })
   await page.goto("/dashboard");
 
   await expect(page).toHaveURL(/\/entrar/);
-});
-
-test("la boleta compartida se abre sin sesión", async ({ page }) => {
-  const respuesta = await page.goto("/b/codigo-que-no-existe");
-
-  // Lo que importa es que no redirige a /entrar: que ese código no exista es otra cosa,
-  // y la pantalla que sale es la del 404 de la aplicación.
-  expect(page.url()).not.toContain("/entrar");
-  expect(respuesta!.status()).toBeLessThan(500);
 });

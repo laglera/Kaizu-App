@@ -34,10 +34,10 @@ test("la aplicación se pinta y sus scripts se ejecutan bajo la política", asyn
   // haberse ejecutado los scripts de Next, con su nonce— y la llamada a la Server Action
   // ha salido y ha vuelto sin que `connect-src` la corte. Es la comprobación que
   // distingue "la CSP está puesta" de "la CSP funciona".
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
   await page.getByLabel("Correo o usuario").fill(CUENTA.identificador);
   await page.getByLabel("Contraseña").fill("la-que-no-es");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.getByRole("button", { name: "iniciar sesión", exact: true }).click();
   await esperarAviso(page, "Credenciales incorrectas");
 
   expect(violaciones).toEqual([]);

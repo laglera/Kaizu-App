@@ -8,18 +8,14 @@
  * correcto, es exactamente lo que separa "confirmar para borrar" de "vincular una cuenta".
  */
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { CUENTA, entrar, esperarAviso } from "./ayudas";
+import { CUENTA, abrirElBorrado, entrar, esperarAviso } from "./ayudas";
 
-async function abrirElBorrado(page: Page) {
-  await page.goto("/perfil");
-  await page.getByRole("button", { name: "Quiero borrar mi cuenta" }).click();
-}
-
-test("el formulario de borrado no está abierto al llegar al perfil", async ({ page }) => {
+test("el formulario de borrado no está abierto al abrir el menú de la cuenta", async ({ page }) => {
   await entrar(page);
-  await page.goto("/perfil");
+  await page.getByText("Cuenta", { exact: true }).click();
+  await page.getByText("Borrar mi cuenta", { exact: true }).click();
 
   // Un campo de "escribe BORRAR" a la vista es una invitación a probarlo.
   await expect(page.getByLabel("Escribe BORRAR para confirmar")).toBeHidden();
@@ -34,7 +30,7 @@ test("se abre y se cierra sin borrar nada", async ({ page }) => {
   await page.getByRole("button", { name: "Cancelar" }).click();
 
   await expect(page.getByLabel("Escribe BORRAR para confirmar")).toBeHidden();
-  await expect(page).toHaveURL(/\/perfil$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("con contraseña: borra, cierra la sesión y lo cuenta al volver", async ({ page }) => {
@@ -63,7 +59,7 @@ test("una confirmación mal escrita no borra nada", async ({ page }) => {
   await page.getByRole("button", { name: "Borrar definitivamente" }).click();
 
   await esperarAviso(page, "Escribe BORRAR en mayúsculas para confirmar");
-  await expect(page).toHaveURL(/\/perfil$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
   // El formulario sigue abierto: cerrarlo obligaría a reescribirlo todo por una errata.
   await expect(page.getByLabel("Escribe BORRAR para confirmar")).toBeVisible();
 });

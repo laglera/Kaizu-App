@@ -1,85 +1,51 @@
 @import "tailwindcss";
 
 /**
- * Sistema visual.
+ * Sistema visual: cristal sobre escena (ADR-044).
  *
- * Deliberadamente sobrio: la identidad de marca de Kaizu está sin cerrar (depende del
- * dominio y del registro de marca, ver DECISIONS.md §9), así que esto define la
- * estructura (escala de grises, un color de marca, semánticos de juego) y no la
- * personalidad. Todo son variables: cuando llegue la identidad, se cambian aquí y no en
- * cada componente.
+ * Toda la aplicación se pinta encima de una de las cuatro escenas de `lib/escenas.ts`,
+ * así que no hay modo claro ni oscuro: la luz la pone la imagen y el velo de color que
+ * lleva encima. Las superficies son blanco translúcido con desenfoque detrás, y el texto
+ * es blanco. El fondo de reserva es casi negro: es lo que se ve si la imagen no llega, y
+ * con él el texto blanco sigue leyéndose.
  *
- * Los semánticos de juego (HP, XP, racha) son colores propios y no matices del gris
- * porque el HUD de Fase 2 tiene que leerse de un vistazo: tres barras del mismo color
- * obligan a leer las etiquetas. Forman una rampa deliberada (oro, naranja, rojo) para el
- * estado de la vida, más un azul aparte para el XP, que es progreso y no riesgo.
- *
- * Todos los pares texto/fondo de aquí cumplen WCAG AA (4.5:1), y los rellenos de barra
- * llegan a 3:1 contra su superficie. Los valores están medidos, no estimados.
+ * Los nombres de los tokens son los de antes a propósito. Los componentes no saben si la
+ * superficie es gris o cristal; cambiar de sistema ha sido cambiar los valores de aquí.
  */
 
 :root {
   /* Superficies y texto */
-  --fondo: #fbfbfa;
-  --superficie: #ffffff;
-  --superficie-hundida: #e7e7e4;
-  --borde: #e4e4e2;
-  --borde-fuerte: #c9c9c5;
-  --texto: #1a1a19;
-  --texto-suave: #62625f;
-  --texto-tenue: #76766f;
+  --fondo: #0e0f12;
+  --superficie: rgb(255 255 255 / 0.12);
+  --superficie-hundida: rgb(255 255 255 / 0.08);
+  --borde: rgb(255 255 255 / 0.22);
+  --borde-fuerte: rgb(255 255 255 / 0.34);
+  --texto: #ffffff;
+  --texto-suave: rgb(255 255 255 / 0.82);
+  --texto-tenue: rgb(255 255 255 / 0.68);
 
-  /* Marca. `--marca-contraste` es el color del texto que va encima de `--marca`: en
-     claro es blanco, en oscuro es casi negro, porque un verde claro con texto blanco
-     no llega ni a 3:1. */
-  --marca: #1b7f5a;
-  --marca-fuerte: #146245;
-  --marca-suave: #e8f3ee;
-  --marca-contraste: #ffffff;
+  /* La marca es el propio blanco: sobre cuatro fondos de colores distintos, cualquier
+     tono propio choca con alguno. El acento lo pone la escena. */
+  --marca: #ffffff;
+  --marca-fuerte: #ffffff;
+  --marca-suave: rgb(255 255 255 / 0.2);
+  --marca-contraste: #1d1530;
 
-  /* Semánticos de juego */
-  --hp: #c2761f;
-  --xp: #2a63bd;
-  --racha: #d75f19;
-  --peligro: #b91c1c;
-  --peligro-suave: #fdeaea;
-  --aviso-suave: #fdf6e3;
+  /* Semánticos: aclarados para leerse sobre cristal oscuro. */
+  --hp: #ffcf7a;
+  --peligro: #ffb4b4;
+  --peligro-suave: rgb(150 20 20 / 0.35);
+  --aviso-suave: rgb(0 0 0 / 0.22);
 
   /*
-   * Una sola escala de radios, con una regla explícita de qué usa cada uno:
-   *   caja     -> tarjetas, alertas, imágenes, vídeos, estados vacíos
-   *   control  -> botones, inputs, selects, textareas
-   *   pastilla -> badges, filtros, barras de progreso, avatares
-   * Mezclar radios sin regla es lo que hace que una interfaz parezca ensamblada a trozos.
+   * Radios, con la misma regla de siempre:
+   *   caja     -> paneles, alertas, imágenes
+   *   control  -> inputs, botones y selects: pastilla, como en la pantalla de acceso
+   *   pastilla -> badges y barras
    */
-  --radio-caja: 0.875rem;
-  --radio-control: 0.625rem;
+  --radio-caja: 1.125rem;
+  --radio-control: 9999px;
   --radio-pastilla: 9999px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fondo: #101211;
-    --superficie: #181b1a;
-    --superficie-hundida: #282d2b;
-    --borde: #2a2e2c;
-    --borde-fuerte: #3d423f;
-    --texto: #ededec;
-    --texto-suave: #9a9a97;
-    --texto-tenue: #8a8a86;
-
-    --marca: #34a97b;
-    --marca-fuerte: #46c491;
-    --marca-suave: #14251f;
-    --marca-contraste: #0b1512;
-
-    --hp: #e5a04a;
-    --xp: #6d9ff0;
-    --racha: #f5854a;
-    --peligro: #f87171;
-    --peligro-suave: #2a1717;
-    --aviso-suave: #292013;
-  }
 }
 
 @theme inline {
@@ -96,8 +62,6 @@
   --color-marca-suave: var(--marca-suave);
   --color-marca-contraste: var(--marca-contraste);
   --color-hp: var(--hp);
-  --color-xp: var(--xp);
-  --color-racha: var(--racha);
   --color-peligro: var(--peligro);
   --color-peligro-suave: var(--peligro-suave);
   --color-aviso-suave: var(--aviso-suave);
@@ -113,80 +77,86 @@
 body {
   background: var(--fondo);
   color: var(--texto);
+  color-scheme: dark;
 
   /*
-   * Zonas seguras del dispositivo (Fase 6).
-   *
-   * El layout raíz declara `viewport-fit=cover`, así que la página llega hasta los bordes
-   * físicos de la pantalla: sin esto, en horizontal el texto se metería debajo de la
-   * muesca y en vertical el último botón quedaría tapado por el indicador de inicio del
-   * iPhone. Los tres valen `0px` en cualquier pantalla sin recortes —un portátil, un
-   * Android sin muesca, el papel— así que no hace falta condicionarlos.
-   *
-   * El inset de arriba no se pone aquí: lo necesita la barra de navegación, que va fija
-   * en la parte superior y tiene que pintar su propio fondo debajo de la muesca.
+   * Zonas seguras del dispositivo (Fase 6). La página llega hasta los bordes físicos de
+   * la pantalla por `viewport-fit=cover`; sin esto el contenido se metería debajo de la
+   * muesca y del indicador de inicio. Valen `0px` donde no hay recortes.
    */
+  padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* El hueco de la muesca, para quien va pegado al borde de arriba. */
-@utility pt-segura {
-  padding-top: env(safe-area-inset-top);
+/**
+ * El panel de cristal. Una clase y no cuatro utilidades repetidas: el desenfoque y la
+ * sombra son lo que convierte un rectángulo blanco translúcido en vidrio, y si un panel
+ * se queda sin uno de los dos se nota enseguida al lado de los demás.
+ */
+@utility cristal {
+  background-color: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-caja);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.12) inset,
+    0 18px 40px -18px rgb(0 0 0 / 0.45);
 }
 
-/**
- * Jerarquía tipográfica en un solo sitio.
- *
- * Los tres niveles se separan por peso y tamaño a la vez, pero con saltos cortos: esto
- * es una app que se usa a diario, no una portada, y un h1 enorme sobre un h2 de texto
- * corriente deja el nivel intermedio sin leer. Al vivir aquí, los componentes no repiten
- * las mismas clases quince veces y el ajuste se hace en un punto.
- */
+/* Los desplegables nativos abren una lista del sistema, que no hereda el cristal: sin
+   esto, sus opciones salen en blanco sobre blanco. */
+option {
+  color: #1a1a19;
+  background: #ffffff;
+}
+
 @layer base {
   h1 {
     font-size: 1.625rem;
     line-height: 1.15;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.021em;
   }
 
   h2 {
     font-size: 1.0625rem;
     line-height: 1.3;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.012em;
   }
 
   h3 {
     font-size: 0.9375rem;
     line-height: 1.4;
-    font-weight: 500;
+    font-weight: 600;
   }
 
-  @media (min-width: 768px) {
-    h1 {
-      font-size: 1.875rem;
-    }
+  /* El texto blanco sobre una foto necesita un apoyo mínimo para no perderse en las
+     zonas claras de la imagen. Es casi invisible donde el fondo ya es oscuro. */
+  body {
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
   }
 }
 
 /**
- * Foco visible en todo lo interactivo: navegar con teclado no puede ser adivinar.
- * El halo exterior separa el anillo del control incluso cuando el control ya tiene borde
- * del mismo tono que el fondo.
+ * Foco visible en todo lo interactivo. Blanco con un halo oscuro, porque el anillo tiene
+ * que verse igual sobre el cielo azul que sobre el campo amarillo.
+ *
+ * Va en la capa `base` y no suelto: una regla fuera de capa gana a cualquier utilidad de
+ * Tailwind sin importar la especificidad, y un control que quiera un foco más fino —las
+ * pastillas de la pantalla de acceso— no podría pedirlo.
  */
-:where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--marca);
-  outline-offset: 2px;
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgb(0 0 0 / 0.35);
+  }
 }
 
-/**
- * Toda la animación de la app son transiciones cortas de color y de ancho de barra.
- * Aun así se apagan cuando el sistema lo pide: para quien tiene sensibilidad vestibular,
- * una barra que se desliza al cargar la pantalla no es un detalle.
- */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -195,50 +165,5 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/**
- * Impresión: la boleta imprimible es también el PDF que la gente guarda (ADR-025).
- *
- * No hay un generador de PDF en el servidor. El navegador ya imprime a PDF con la
- * tipografía y los datos reales de la aplicación, así que lo único que hace falta es
- * quitar de en medio lo que no es contenido —navegación, botones, pie— y forzar tinta
- * sobre papel blanco: el modo oscuro impreso gasta un cartucho y no se lee.
- */
-@media print {
-  :root {
-    --fondo: #ffffff;
-    --superficie: #ffffff;
-    --superficie-hundida: #eeeeee;
-    --borde: #cccccc;
-    --borde-fuerte: #999999;
-    --texto: #000000;
-    --texto-suave: #444444;
-    --texto-tenue: #666666;
-    --marca: #1b7f5a;
-    --marca-fuerte: #146245;
-    --marca-suave: #eef6f2;
-  }
-
-  header:has(nav),
-  body > footer,
-  .no-imprimir {
-    display: none !important;
-  }
-
-  main {
-    max-width: none;
-    padding: 0;
-  }
-
-  /* Una tabla partida entre dos páginas por la mitad de una fila no se lee. */
-  tr,
-  section {
-    break-inside: avoid;
-  }
-
-  a[href]::after {
-    content: "";
   }
 }

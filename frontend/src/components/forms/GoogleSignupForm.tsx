@@ -86,7 +86,7 @@ export function GoogleSignupForm({
           <span>
             Consiento que Kaizu guarde las fotos, vídeos y notas que suba como evidencia de mis
             hábitos, sabiendo que pueden revelar datos de salud. Puedo retirarlo cuando quiera desde
-            mi perfil.
+            el menú de mi cuenta.
           </span>
         </label>
 

@@ -105,13 +105,6 @@ describe("a dónde deja llegar", () => {
   it("manda la raíz al dashboard con solo el refresh, para que allí se renueve", async () => {
     expect(destino(await proxy(navegacion("/", { [COOKIE_REFRESH]: "r" })))).toEqual("/dashboard");
   });
-
-  it("abre la boleta compartida a cualquiera, con sesión y sin ella", async () => {
-    // Mandar a su autor al dashboard le dejaría sin forma de comprobar qué enseña su
-    // propio enlace.
-    expect(destino(await proxy(navegacion("/b/abc123")))).toBeNull();
-    expect(destino(await proxy(navegacion("/b/abc123", { [COOKIE_ACCESS]: "a" })))).toBeNull();
-  });
 });
 
 describe("la renovación del token", () => {
@@ -203,12 +196,6 @@ describe("la renovación del token", () => {
     expect(espera).toHaveBeenCalledWith(ESPERA_OPCIONAL_MS);
     expect(destino(respuesta)).toBeNull();
   });
-
-  it("no intenta renovar en las rutas abiertas, que no necesitan sesión", async () => {
-    await proxy(navegacion("/b/abc123", { [COOKIE_REFRESH]: "r" }));
-
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
 });
 
 describe("la política de contenido", () => {
@@ -216,8 +203,7 @@ describe("la política de contenido", () => {
     const rutas: Array<[string, Record<string, string>]> = [
       ["/dashboard", { [COOKIE_ACCESS]: "a" }],
       ["/entrar", {}],
-      ["/b/abc123", {}],
-      ["/habitos", {}],
+      ["/dashboard", {}],
       ["/", {}],
     ];
 
@@ -293,7 +279,7 @@ describe("qué peticiones ve", () => {
   it("sí ve las navegaciones de verdad", async () => {
     const patron = await matcher();
 
-    for (const ruta of ["/", "/dashboard", "/entrar", "/habitos/12/editar", "/b/abc123"]) {
+    for (const ruta of ["/", "/dashboard", "/entrar", "/crear-cuenta"]) {
       expect(patron.test(ruta)).toBe(true);
     }
   });

@@ -31,14 +31,11 @@ export default function manifest(): MetadataRoute.Manifest {
     // horizontal es un caso de accesibilidad real, y forzar el retrato lo rompe para
     // ganar una coherencia visual que aquí no hace falta: no hay ninguna pantalla que
     // dependa de la forma del dispositivo.
-    // Los dos colores son los tokens reales de `globals.css` y no un verde de marca: el
-    // fondo del arranque es `--fondo` porque es lo que va a haber debajo cuando termine, y
-    // el color de tema es `--superficie` porque la barra de estado tiene que continuar la
-    // barra de navegación. Una franja verde encima de un encabezado blanco se lee como una
-    // pieza pegada. `--superficie` es la misma en toda la aplicación, así que
-    // este valor vale para todos.
-    background_color: "#fbfbfa",
-    theme_color: "#ffffff",
+    // Los dos son `--fondo`, el negro de reserva de `globals.css`: es lo que hay debajo de
+    // la escena mientras carga, y el único tono que no choca con ninguna de las cuatro
+    // (ADR-044).
+    background_color: "#0e0f12",
+    theme_color: "#0e0f12",
     lang: "es-ES",
     categories: ["health", "lifestyle", "productivity"],
     // Si la app ya está abierta, el toque en un aviso o en un acceso directo vuelve a esa
@@ -54,14 +51,6 @@ export default function manifest(): MetadataRoute.Manifest {
       // y no como `"any maskable"`: hay navegadores que, con el valor combinado, usan la
       // versión recortada también para el icono normal y la enseñan con margen de más.
       { src: "/icono-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-    ],
-    // Accesos directos al mantener pulsado el icono. Son los tres sitios a los que se
-    // entra con una intención concreta ya formada; el resto de la aplicación se navega
-    // desde dentro.
-    shortcuts: [
-      { name: "Completar un hábito", short_name: "Hoy", url: "/dashboard" },
-      { name: "Mi clan", short_name: "Clan", url: "/clan" },
-      { name: "Mi boleta", short_name: "Boleta", url: "/boleta" },
     ],
   };
 }

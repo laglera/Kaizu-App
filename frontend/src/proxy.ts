@@ -32,23 +32,9 @@ const RUTAS_PUBLICAS = [
   "/verificar-email",
 ];
 
-/**
- * Rutas abiertas a todo el mundo, con sesión o sin ella.
- *
- * Distintas de las públicas: a `/entrar` con sesión no se debe llegar —de ahí la
- * redirección a /dashboard—, pero una boleta compartida tiene que abrirse igual la vea un
- * desconocido desde Twitter o su propio autor con la sesión puesta. Si a este último lo
- * mandáramos al dashboard, no habría forma de comprobar qué está enseñando su enlace.
- */
-const RUTAS_ABIERTAS = ["/b/"];
-
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const seguridad = prepararSeguridad(request);
-
-  if (RUTAS_ABIERTAS.some((ruta) => pathname.startsWith(ruta))) {
-    return seguridad.aplicar(NextResponse.next(seguridad.contexto));
-  }
 
   const esPublica = RUTAS_PUBLICAS.some((ruta) => pathname.startsWith(ruta));
 

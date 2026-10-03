@@ -28,7 +28,7 @@ export function SignupForm({
   // añade al enviar, no con un campo oculto pintado en el render: durante el render en
   // servidor `Intl` devolvería la zona de la máquina, y ese valor y el del navegador no
   // coincidirían al hidratar. Sin zona horaria el juego no tiene concepto de "día"
-  // (DECISIONS.md §4.1); el perfil la deja cambiar después.
+  // (DECISIONS.md §4.1).
   function enviar(datos: FormData) {
     datos.set("timezone", Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Madrid");
     return accion(datos);
@@ -119,7 +119,7 @@ export function SignupForm({
           <span>
             Consiento que Kaizu guarde las fotos, vídeos y notas que suba como evidencia de mis
             hábitos, sabiendo que pueden revelar datos de salud. Puedo retirarlo cuando quiera desde
-            mi perfil.
+            el menú de mi cuenta.
           </span>
         </label>
 

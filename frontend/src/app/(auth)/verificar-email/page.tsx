@@ -34,8 +34,8 @@ export default async function VerificarEmailPage({ searchParams }: PageProps<"/v
         {estado.error ? (
           <Alert tipo="error">
             {estado.error} Puedes pedir otro enlace desde{" "}
-            <Link href="/perfil" className="underline underline-offset-4">
-              tu perfil
+            <Link href="/dashboard" className="underline underline-offset-4">
+              el menú de tu cuenta
             </Link>
             .
           </Alert>
