@@ -122,36 +122,21 @@ class TestDecisiones:
         assert log.reportes[0].estado is ReportStatus.RESUELTO_VALIDA
         assert log.moderado_por_id == admin.id
 
-    def test_rechazar_revierte_el_xp_borra_el_objeto_y_avisa(self, session, user, admin, bucket):
+    def test_rechazar_borra_el_objeto_y_avisa(self, session, user, admin, bucket):
         from app.models.enums import NotificationType
         from app.services import notifications
 
         log = _log_de(session, user)
         log.evidencia_key = "evidence/1/foto.jpg"
         bucket["evidence/1/foto.jpg"] = b"x"
-        user.xp_total = 50
         session.commit()
 
         moderation_service.rechazar(session, admin, log, "No demuestra el hábito")
 
         assert log.estado is LogStatus.RECHAZADO
-        assert log.xp_otorgado == 0
-        assert user.xp_total == 40
         assert "evidence/1/foto.jpg" not in bucket
         avisos = notifications.listar(session, user)
         assert avisos[0].tipo is NotificationType.EVIDENCIA_RECHAZADA
-
-    def test_rechazar_no_baja_de_nivel(self, session, user, admin):
-        """Quitar un nivel que la persona vio ganar convierte un caso de moderación en un
-        motivo para desinstalar. El XP revertido ya impide que ese fraude cuente."""
-        log = _log_de(session, user)
-        user.xp_total = 200
-        user.nivel = 3
-        session.commit()
-
-        moderation_service.rechazar(session, admin, log)
-
-        assert user.nivel == 3
 
 
 class TestSuspension:

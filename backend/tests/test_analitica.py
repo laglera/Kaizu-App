@@ -16,10 +16,8 @@ from app.services import analitica as analitica_service
 from tests.factories import crear_habito, crear_log
 
 
-def cerrar_dia(session, user, dia, programados=2, cumplidos=2, xp_bonus=0):  # noqa: ANN001, PLR0913
+def cerrar_dia(session, user, dia, programados=2, cumplidos=2):  # noqa: ANN001
     """Una fila de cierre puesta a mano: los tests necesitan colocar días en el pasado."""
-    from decimal import Decimal
-
     from app.models.day_close import DayClose
 
     cierre = DayClose(
@@ -27,12 +25,6 @@ def cerrar_dia(session, user, dia, programados=2, cumplidos=2, xp_bonus=0):  # n
         fecha_local=dia,
         habitos_programados=programados,
         habitos_cumplidos=cumplidos,
-        hp_antes=Decimal(100),
-        hp_despues=Decimal(100),
-        delta_hp=Decimal(0),
-        racha_antes=0,
-        racha_resultante=0,
-        xp_bonus=xp_bonus,
     )
     session.add(cierre)
     session.commit()

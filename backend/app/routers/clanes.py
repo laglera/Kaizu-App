@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, status
 
-from app.api.deps import CurrentUser, SessionDep, UnblockedUser
+from app.api.deps import CurrentUser, SessionDep, VerifiedUser
 from app.core.config import settings
 from app.models.clan import Clan
 from app.schemas.auth import MessageResponse
@@ -59,7 +59,7 @@ def estado(session: SessionDep, user: CurrentUser) -> EstadoClanOut:
 
 
 @router.post("", response_model=InvitacionClanOut, status_code=status.HTTP_201_CREATED)
-def crear(datos: CrearClan, session: SessionDep, user: UnblockedUser) -> InvitacionClanOut:
+def crear(datos: CrearClan, session: SessionDep, user: VerifiedUser) -> InvitacionClanOut:
     """Funda el clan y devuelve el enlace para llenarlo. El código solo viaja aquí."""
     _, codigo = clanes_service.crear(session, user, datos.nombre, datos.descripcion)
     return InvitacionClanOut(codigo=codigo, enlace=_enlace(codigo))
@@ -90,7 +90,7 @@ def previsualizar(codigo: str, session: SessionDep, user: CurrentUser) -> Previe
 
 
 @router.post("/unirse", response_model=EstadoClanOut)
-def unirse(datos: UnirseAClan, session: SessionDep, user: UnblockedUser) -> EstadoClanOut:
+def unirse(datos: UnirseAClan, session: SessionDep, user: VerifiedUser) -> EstadoClanOut:
     clanes_service.unirse(session, user, datos.codigo)
     return estado(session, user)
 

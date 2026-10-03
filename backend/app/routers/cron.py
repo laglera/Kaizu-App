@@ -10,8 +10,8 @@ además evita anunciar a quien pasa por delante que hay un endpoint esperando un
 detrás del cual está el cierre de día.
 
 **La clave se compara en tiempo constante** y se pide de 32 caracteres para arriba. Quien
-la tenga puede provocar daño, curación y avance de rachas a destiempo para todo el mundo a
-la vez: no es una clave de conveniencia.
+la tenga puede cerrar días a destiempo y mandar recordatorios para todo el mundo a la vez:
+no es una clave de conveniencia.
 """
 
 from __future__ import annotations

@@ -65,7 +65,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/dashboard"
 
       {errorGoogle ? <Alert tipo="error">{errorGoogle}</Alert> : null}
 
-      <ResumenAnual historial={historial} hoy={hoy.fecha} usuario={usuario} />
+      <ResumenAnual historial={historial} hoy={hoy.fecha} />
 
       <PanelDia
         hoy={hoy}
@@ -82,7 +82,6 @@ export default async function PanelPage({ searchParams }: PageProps<"/dashboard"
         }
         sinTareas={activas.length === 0}
         puedeSubirEvidencia={usuario.consent_evidencia}
-        bloqueada={usuario.estado_cuenta === "bloqueada"}
       />
     </div>
   );

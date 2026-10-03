@@ -1,24 +1,22 @@
 """Un registro por usuario y día local con el resultado del cierre (DECISIONS.md §4.5).
 
-Existe por tres razones distintas y ninguna es opcional:
+Guarda cuántas tareas de cada día tocaban y cuántas se hicieron, tal como estaban al
+cerrarse. Es lo que pintan el resumen anual y el calendario del panel: leer 365 filas de
+aquí, y no recalcular sobre todo el histórico de registros en cada visita, sabiendo además
+que la lista de hábitos de entonces ya no es la de ahora.
 
-1. **Auditoría.** "¿Por qué perdí 12 HP el martes?" tiene respuesta porque la fila guarda
-   cuántos hábitos había programados, cuántos se cumplieron y el HP antes y después. Sin
-   esto, la única explicación posible sería reejecutar el cálculo y esperar que la
-   configuración del usuario no haya cambiado desde entonces.
-2. **Idempotencia.** El `UniqueConstraint(user_id, fecha_local)` es la segunda barrera
-   —la primera es `scheduler_run`— contra aplicar daño dos veces al recuperar un backlog.
-3. **La boleta de 30 días.** Sale de leer 30 filas de esta tabla, no de recalcular sobre
-   todo el histórico de logs en cada visita a la pantalla.
+El `UniqueConstraint(user_id, fecha_local)` es la segunda barrera —la primera es
+`scheduler_run`— contra cerrar dos veces el mismo día al recuperar un backlog.
+
+Hasta ADR-046 también guardaba la vida antes y después, la racha y el bonus de XP.
 """
 
 from datetime import date, datetime
-from decimal import Decimal
 
 from sqlalchemy import Column, Date, ForeignKey, Integer, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
-from app.db.types import HPNumeric, TZDateTime, utcnow
+from app.db.types import TZDateTime, utcnow
 
 
 class DayClose(SQLModel, table=True):
@@ -35,19 +33,6 @@ class DayClose(SQLModel, table=True):
 
     habitos_programados: int = Field(default=0, ge=0)
     habitos_cumplidos: int = Field(default=0, ge=0)
-
-    hp_antes: Decimal = Field(sa_column=Column(HPNumeric, nullable=False))
-    hp_despues: Decimal = Field(sa_column=Column(HPNumeric, nullable=False))
-    # Se guarda además de poder restarse de los dos anteriores: cuando el HP topa en 0 o
-    # en el máximo, el delta aplicado y el intentado difieren, y el que explica la
-    # mecánica al usuario es este.
-    delta_hp: Decimal = Field(sa_column=Column(HPNumeric, nullable=False))
-
-    racha_antes: int = Field(default=0, ge=0)
-    racha_resultante: int = Field(default=0, ge=0)
-
-    # Bonus de día perfecto. No incluye el XP de cada hábito, que se otorga al registrar.
-    xp_bonus: int = Field(default=0, ge=0)
 
     cerrado_en: datetime = Field(
         default_factory=utcnow, sa_column=Column(TZDateTime, nullable=False)

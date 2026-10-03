@@ -6,7 +6,6 @@ import { Agendada } from "@/components/Agendada";
 import { type AgendaPorDia, Calendario } from "@/components/Calendario";
 import { NuevaTarea } from "@/components/NuevaTarea";
 import { Tarea } from "@/components/Tarea";
-import { Alert } from "@/components/ui";
 import { cuandoEmpieza, fechaDia } from "@/lib/fechas";
 import type { Historial } from "@/lib/historial";
 import type { HabitoDelDia, ResumenHoy, TareaAgendada } from "@/lib/types";
@@ -31,7 +30,6 @@ export function PanelDia({
   porEmpezar,
   sinTareas,
   puedeSubirEvidencia,
-  bloqueada,
 }: {
   hoy: ResumenHoy;
   historial: Historial;
@@ -42,7 +40,6 @@ export function PanelDia({
   /** No hay ninguna tarea de cada día activa: el formulario se abre solo. */
   sinTareas: boolean;
   puedeSubirEvidencia: boolean;
-  bloqueada: boolean;
 }) {
   const [elegido, setElegido] = useState(hoy.fecha);
   const [desfase, setDesfase] = useState(0);
@@ -112,13 +109,6 @@ export function PanelDia({
 
           {pasado ? (
             <p className="text-texto-suave text-sm">{resumenPasado(historial[elegido])}</p>
-          ) : null}
-
-          {esHoy && bloqueada ? (
-            <Alert tipo="aviso">
-              Te has quedado sin vida. Completa todas las tareas de hoy y al cerrarse el día la
-              recuperas.
-            </Alert>
           ) : null}
 
           {!nada ? (

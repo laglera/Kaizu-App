@@ -31,8 +31,8 @@ export default function ErrorApp({
       <header>
         <h1>Algo ha fallado</h1>
         <p className="text-texto-suave mt-1 max-w-prose text-sm">
-          No hemos podido cargar esta pantalla. Tu progreso no se ha tocado: los hábitos, la vida y
-          la racha están guardados en el servidor.
+          No hemos podido cargar esta pantalla. No se ha perdido nada: tus tareas y lo que has hecho
+          están guardados en el servidor.
         </p>
       </header>
 

@@ -1,4 +1,4 @@
-"""Boleta de 30 días, progreso de nivel y exportación de datos."""
+"""Boleta, analítica y exportación de datos."""
 
 import json
 from dataclasses import asdict
@@ -6,7 +6,6 @@ from dataclasses import asdict
 from fastapi import APIRouter, Query, Response
 
 from app.api.deps import CurrentUser, SessionDep
-from app.core import scoring
 from app.schemas.analitica import (
     AnaliticaOut,
     DiaCalendarioOut,
@@ -14,7 +13,7 @@ from app.schemas.analitica import (
     SemanaOut,
     TendenciaHabitoOut,
 )
-from app.schemas.stats import BoletaOut, MetricaHabitoOut, ProgresoNivelOut, PuntoDiarioOut
+from app.schemas.stats import BoletaOut, MetricaHabitoOut, PuntoDiarioOut
 from app.services import analitica as analitica_service
 from app.services import export as export_service
 from app.services import stats as stats_service
@@ -28,24 +27,16 @@ def boleta(
     user: CurrentUser,
     dias: int = Query(default=stats_service.VENTANA_DIAS, ge=7, le=365),
 ) -> BoletaOut:
-    """Resumen acumulado del periodo: cumplimiento, XP, racha y métricas por hábito."""
+    """Resumen acumulado del periodo: cumplimiento, el día a día y métricas por hábito."""
     datos = stats_service.boleta(session, user, dias)
     return BoletaOut(
         desde=datos.desde,
         hasta=datos.hasta,
         dias_con_datos=datos.dias_con_datos,
         dias_perfectos=datos.dias_perfectos,
-        dias_cumplidos=datos.dias_cumplidos,
         habitos_programados=datos.habitos_programados,
         habitos_cumplidos=datos.habitos_cumplidos,
         cumplimiento=datos.cumplimiento,
-        xp_ganado=datos.xp_ganado,
-        nivel=datos.nivel,
-        liga=datos.liga,
-        racha_actual=datos.racha_actual,
-        racha_maxima=datos.racha_maxima,
-        hp_actual=datos.hp_actual,
-        hp_max=datos.hp_max,
         evidencias=datos.evidencias,
         serie=[PuntoDiarioOut(**asdict(p)) for p in datos.serie],
         por_habito=[
@@ -83,8 +74,6 @@ def analitica(
         cumplimiento_anterior=datos.cumplimiento_anterior,
         delta_cumplimiento=datos.delta_cumplimiento,
         dias_perfectos=datos.dias_perfectos,
-        xp_ganado=datos.xp_ganado,
-        xp_anterior=datos.xp_anterior,
         evidencias=datos.evidencias,
         mejor_dia=_dia_semana(datos.mejor_dia),
         peor_dia=_dia_semana(datos.peor_dia),
@@ -94,7 +83,6 @@ def analitica(
                 programados=s.programados,
                 cumplidos=s.cumplidos,
                 porcentaje=s.porcentaje,
-                xp=s.xp,
                 dias_con_datos=s.dias_con_datos,
             )
             for s in datos.semanas
@@ -136,19 +124,6 @@ def _dia_semana(punto) -> DiaSemanaOut | None:  # noqa: ANN001
         programados=punto.programados,
         cumplidos=punto.cumplidos,
         porcentaje=punto.porcentaje,
-    )
-
-
-@router.get("/progreso", response_model=ProgresoNivelOut)
-def progreso(user: CurrentUser) -> ProgresoNivelOut:
-    """Nivel y tramo de XP. Lo que dibuja la barra del HUD."""
-    nivel, dentro, total = scoring.progreso_de_nivel(user.xp_total)
-    return ProgresoNivelOut(
-        nivel=nivel,
-        liga=scoring.liga_de_nivel(nivel),
-        xp_total=user.xp_total,
-        xp_del_nivel=dentro,
-        xp_para_siguiente=total,
     )
 
 

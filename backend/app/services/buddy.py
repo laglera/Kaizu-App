@@ -5,8 +5,8 @@ importa: un directorio donde cualquiera te puede emparejar convierte la pieza so
 una superficie de acoso, y aquí lo que se comparte son fotos personales. El enlace lo
 genera quien invita y lo entrega por donde quiera; sin él no hay forma de emparejarse.
 
-**Qué ve el compañero**: los hábitos de hoy del otro, si los ha cumplido, la evidencia y
-su racha, nivel y HP. **Qué no ve**: el email, la fecha de nacimiento ni el histórico. La
+**Qué ve el compañero**: los hábitos de hoy del otro, si los ha cumplido y la evidencia.
+**Qué no ve**: el email, la fecha de nacimiento ni el histórico. La
 frontera la marca `UserPublic`, que existe desde la Fase 1 precisamente para esto.
 """
 

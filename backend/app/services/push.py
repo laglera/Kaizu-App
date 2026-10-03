@@ -42,14 +42,7 @@ logger = logging.getLogger(__name__)
 EMPUJABLES: frozenset[NotificationType] = frozenset(
     {
         NotificationType.HABITO_PENDIENTE,
-        NotificationType.CUENTA_BLOQUEADA,
-        NotificationType.RACHA_ROTA,
         NotificationType.EVIDENCIA_RECHAZADA,
-        NotificationType.RETO_ACEPTADO,
-        NotificationType.RETO_TERMINADO,
-        NotificationType.TEMPORADA_CERRADA,
-        # El aviso de que una integración dejó de funcionar sí interrumpe: mientras no
-        # se reconecte, la persona cree que sus hábitos se verifican solos y no.
     }
 )
 
@@ -172,18 +165,9 @@ def _enviar_a(session: Session, suscripcion: PushSubscription, mensaje: str) -> 
 
 
 def url_de(tipo: NotificationType, payload: dict[str, Any] | None = None) -> str:
-    """A dónde lleva el aviso al tocarlo.
+    """A dónde lleva el aviso al tocarlo: al panel, que es la única pantalla (ADR-044).
 
-    Un push que abre la portada obliga a buscar aquello de lo que avisaba, y para cuando se
-    encuentra ya no se quería. Cada tipo va a la pantalla donde está el asunto.
+    Antes cada tipo iba a la pantalla de su asunto. Se conserva la firma para que, si
+    vuelve a haber más de una, el destino se decida aquí y no en el service worker.
     """
-    destinos = {
-        NotificationType.HABITO_PENDIENTE: "/dashboard",
-        NotificationType.CUENTA_BLOQUEADA: "/bloqueado",
-        NotificationType.RACHA_ROTA: "/dashboard",
-        NotificationType.EVIDENCIA_RECHAZADA: "/notificaciones",
-        NotificationType.RETO_ACEPTADO: "/retos",
-        NotificationType.RETO_TERMINADO: "/retos",
-        NotificationType.TEMPORADA_CERRADA: "/liga",
-    }
-    return destinos.get(tipo, "/dashboard")
+    return "/dashboard"

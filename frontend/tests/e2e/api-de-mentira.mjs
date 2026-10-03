@@ -40,17 +40,10 @@ const USUARIO = {
   display_name: "Ana",
   avatar_url: null,
   bio: null,
-  nivel: 4,
-  racha_actual: 12,
   email: "ana@ejemplo.es",
   email_verificado: true,
   timezone: "Europe/Madrid",
   fecha_nacimiento: "1990-05-01",
-  xp_total: 640,
-  hp_actual: "72",
-  hp_max: 100,
-  racha_maxima: 20,
-  estado_cuenta: "activa",
   es_admin: false,
   tiene_password: true,
   google_vinculado: false,
@@ -92,7 +85,6 @@ const HABITOS = [
     nombre: "Correr 20 minutos",
     criterio_exito: "Una foto del reloj al terminar",
     tipo_evidencia: "foto",
-    dificultad: "medio",
     metrica_nombre: null,
     metrica_unidad: null,
     log: null,
@@ -102,7 +94,6 @@ const HABITOS = [
     nombre: "Leer 10 páginas",
     criterio_exito: "Anotar hasta dónde has llegado",
     tipo_evidencia: "texto",
-    dificultad: "facil",
     metrica_nombre: null,
     metrica_unidad: null,
     log: null,
@@ -147,8 +138,6 @@ const RUTAS = {
       cumplidos: 0,
       pendientes: 2,
       dia_completo: false,
-      delta_hp_previsto: "-8",
-      delta_hp_si_completo: "5",
     },
     habitos: HABITOS,
   },
@@ -156,9 +145,9 @@ const RUTAS = {
   // medias antes del día del test, para que el resumen y el calendario tengan qué pintar.
   "GET /boleta": {
     serie: [
-      { fecha: "2026-09-05", programados: 2, cumplidos: 2, hp: "70", racha: 10 },
-      { fecha: "2026-09-06", programados: 2, cumplidos: 2, hp: "75", racha: 11 },
-      { fecha: "2026-09-07", programados: 2, cumplidos: 1, hp: "72", racha: 12 },
+      { fecha: "2026-09-05", programados: 2, cumplidos: 2 },
+      { fecha: "2026-09-06", programados: 2, cumplidos: 2 },
+      { fecha: "2026-09-07", programados: 2, cumplidos: 1 },
     ],
     por_habito: [],
   },
@@ -167,13 +156,6 @@ const RUTAS = {
     { id: 1, fecha: "2026-09-08", texto: "Comprar pan", hecha: false },
     { id: 2, fecha: "2026-09-10", texto: "Llamar al dentista", hecha: false },
   ],
-  "GET /progreso": {
-    nivel: 4,
-    liga: "Bronce",
-    xp_total: 640,
-    xp_del_nivel: 40,
-    xp_para_siguiente: 200,
-  },
   // La lista completa, que «Hoy» pide para saber si un día vacío es de hábitos que
   // empiezan mañana. Los dos de siempre, activos desde antes del día del test.
   "GET /habits": HABITOS.map(({ habit_id, log: _log, ...resto }) => ({
@@ -197,14 +179,6 @@ const RUTAS = {
     maximo: 5,
     sin_evidencia: 0,
     max_sin_evidencia: 1,
-  },
-  "GET /meta/game-rules": {
-    hp_max: 100,
-    hp_low_threshold: 30,
-    leagues: [
-      { name: "Bronce", from_level: 1, to_level: 5 },
-      { name: "Plata", from_level: 6, to_level: 10 },
-    ],
   },
   "GET /push/clave": { clave: "clave-vapid-de-prueba" },
 };

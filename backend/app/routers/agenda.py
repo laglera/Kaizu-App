@@ -1,9 +1,4 @@
-"""La agenda por días (ADR-045).
-
-Con `CurrentUser` y no `UnblockedUser`: la agenda no es parte del juego, así que quedarse
-sin vida no la cierra. Bloquear también la lista de la compra sería castigar algo que no
-tiene nada que ver con lo que se ha fallado.
-"""
+"""La agenda por días (ADR-045)."""
 
 from datetime import date
 

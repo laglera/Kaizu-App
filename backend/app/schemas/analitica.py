@@ -11,7 +11,6 @@ class SemanaOut(BaseModel):
     programados: int
     cumplidos: int
     porcentaje: int
-    xp: int
     # Cuántos días de esa semana tienen cierre. La semana en curso llega incompleta, y sin
     # este dato la interfaz dibujaría una caída que solo significa que hoy es martes.
     dias_con_datos: int
@@ -56,8 +55,6 @@ class AnaliticaOut(BaseModel):
     cumplimiento_anterior: int | None
     delta_cumplimiento: int | None
     dias_perfectos: int
-    xp_ganado: int
-    xp_anterior: int | None
     evidencias: int
     mejor_dia: DiaSemanaOut | None
     peor_dia: DiaSemanaOut | None

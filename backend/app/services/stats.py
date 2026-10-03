@@ -2,7 +2,7 @@
 
 Sale de `day_close` y no de recalcular sobre el histórico de logs. La diferencia no es de
 rendimiento sino de veracidad: el cierre guardó lo que pasó *con la configuración de
-entonces*, y recalcular hoy usaría los hábitos y las dificultades de ahora. Un usuario que
+entonces*, y recalcular hoy usaría los hábitos de ahora. Un usuario que
 cambió un hábito la semana pasada vería reescrita su propia historia.
 
 Los días sin fila de `day_close` —los anteriores al registro, o los que quedaron fuera de
@@ -22,7 +22,6 @@ from decimal import Decimal
 
 from sqlmodel import Session, col, select
 
-from app.core import scoring
 from app.core.time import local_today
 from app.models.day_close import DayClose
 from app.models.enums import LogStatus
@@ -37,7 +36,6 @@ VENTANA_DIAS = 30
 class MetricaHabito:
     habit_id: int
     nombre: str
-    dificultad: str
     programados: int
     cumplidos: int
     metrica_nombre: str | None
@@ -55,8 +53,6 @@ class PuntoDiario:
     fecha: date
     programados: int
     cumplidos: int
-    hp: Decimal
-    racha: int
 
 
 @dataclass(slots=True)
@@ -65,16 +61,8 @@ class Boleta:
     hasta: date
     dias_con_datos: int
     dias_perfectos: int
-    dias_cumplidos: int
     habitos_programados: int
     habitos_cumplidos: int
-    xp_ganado: int
-    nivel: int
-    liga: str
-    racha_actual: int
-    racha_maxima: int
-    hp_actual: Decimal
-    hp_max: int
     evidencias: int
     serie: list[PuntoDiario] = field(default_factory=list)
     por_habito: list[MetricaHabito] = field(default_factory=list)
@@ -111,48 +99,23 @@ def boleta(session: Session, user: User, dias: int = VENTANA_DIAS) -> Boleta:
             fecha=c.fecha_local,
             programados=c.habitos_programados,
             cumplidos=c.habitos_cumplidos,
-            hp=c.hp_despues,
-            racha=c.racha_resultante,
         )
         for c in cierres
     ]
 
     activos = [c for c in cierres if c.habitos_programados > 0]
-    nivel = scoring.nivel_para_xp(user.xp_total)
 
     return Boleta(
         desde=desde,
         hasta=hasta,
         dias_con_datos=len(activos),
         dias_perfectos=sum(1 for c in activos if c.dia_perfecto),
-        dias_cumplidos=sum(1 for c in activos if c.delta_hp >= 0),
         habitos_programados=sum(c.habitos_programados for c in activos),
         habitos_cumplidos=sum(c.habitos_cumplidos for c in activos),
-        xp_ganado=_xp_del_periodo(session, user, desde, hasta, cierres),
-        nivel=nivel,
-        liga=scoring.liga_de_nivel(nivel),
-        racha_actual=user.racha_actual,
-        racha_maxima=user.racha_maxima,
-        hp_actual=user.hp_actual,
-        hp_max=user.hp_max,
         evidencias=_contar_evidencias(session, user, desde, hasta),
         serie=serie,
         por_habito=_por_habito(session, user, desde, hasta),
     )
-
-
-def _xp_del_periodo(
-    session: Session, user: User, desde: date, hasta: date, cierres: list[DayClose]
-) -> int:
-    """XP de los logs del periodo más los bonus de día perfecto de sus cierres."""
-    logs = session.exec(
-        select(HabitLog).where(
-            HabitLog.user_id == user.id,
-            col(HabitLog.fecha_local) >= desde,
-            col(HabitLog.fecha_local) <= hasta,
-        )
-    )
-    return sum(log.xp_otorgado for log in logs) + sum(c.xp_bonus for c in cierres)
 
 
 def _contar_evidencias(session: Session, user: User, desde: date, hasta: date) -> int:
@@ -206,7 +169,6 @@ def _por_habito(session: Session, user: User, desde: date, hasta: date) -> list[
             MetricaHabito(
                 habit_id=habit.id,
                 nombre=habit.nombre,
-                dificultad=str(habit.dificultad),
                 programados=programados,
                 cumplidos=len(logs),
                 metrica_nombre=habit.metrica_nombre,
@@ -229,8 +191,6 @@ class ResumenHoy:
     programados: int
     cumplidos: int
     pendientes: int
-    delta_hp_previsto: Decimal
-    delta_hp_si_completo: Decimal
 
     @property
     def dia_completo(self) -> bool:
@@ -238,13 +198,7 @@ class ResumenHoy:
 
 
 def resumen_hoy(session: Session, user: User) -> ResumenHoy:
-    """Lo que el dashboard necesita saber del día en curso.
-
-    Incluye **los dos deltas**: el que se aplicaría si el día terminase ahora y el que se
-    aplicaría completándolo entero. Enseñar solo el primero convierte el panel en un
-    marcador de lo perdido; enseñar los dos lo convierte en la razón para levantarse del
-    sofá, que es para lo que sirve.
-    """
+    """Lo que el panel necesita saber del día en curso: cuántas tocan y cuántas van."""
     from app.services import logs as logs_service
 
     hoy = local_today(user.timezone)
@@ -257,6 +211,4 @@ def resumen_hoy(session: Session, user: User) -> ResumenHoy:
         programados=len(habitos),
         cumplidos=cumplidos,
         pendientes=len(habitos) - cumplidos,
-        delta_hp_previsto=scoring.delta_hp(len(habitos), cumplidos),
-        delta_hp_si_completo=scoring.delta_hp(len(habitos), len(habitos)),
     )

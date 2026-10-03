@@ -12,7 +12,7 @@
 import "server-only";
 
 import { API_URL, ESPERA_API_MS, ESPERA_OPCIONAL_MS } from "./entorno";
-import type { GameRules, Habit } from "./types";
+import type { Habit } from "./types";
 
 const PREFIJO = "/api/v1";
 
@@ -234,7 +234,6 @@ function errorDeValidacion(error: unknown): string | null {
 const opcional = { espera: ESPERA_OPCIONAL_MS };
 
 export const publicApi = {
-  gameRules: () => apiFetch<GameRules>(`${PREFIJO}/meta/game-rules`, opcional),
   passwordPolicy: () =>
     apiFetch<{ min_length: number; max_bytes: number; min_signup_age: number }>(
       `${PREFIJO}/auth/password-policy`,

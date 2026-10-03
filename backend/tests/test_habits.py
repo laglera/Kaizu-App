@@ -13,7 +13,7 @@ from app.core import game
 from app.core.config import settings
 from app.core.time import local_today, local_tomorrow
 from app.db.seed import sembrar
-from app.models.enums import Difficulty, EvidenceType
+from app.models.enums import EvidenceType
 from app.models.habit import DIAS_LABORABLES, FIN_DE_SEMANA, TODOS_LOS_DIAS, Habit
 from tests.factories import crear_habito, crear_usuario
 
@@ -23,7 +23,6 @@ HABITO_CUSTOM = {
     "nombre": "Tocar la guitarra",
     "criterio_exito": "30 minutos de práctica con metrónomo",
     "tipo_evidencia": "video",
-    "dificultad": "medio",
 }
 
 
@@ -126,12 +125,10 @@ def test_crear_desde_plantilla_admite_personalizar(auth_client, catalogo):
         json={
             "template_id": plantilla["id"],
             "nombre": "Leer antes de dormir",
-            "dificultad": "dificil",
         },
     ).json()
 
     assert habito["nombre"] == "Leer antes de dormir"
-    assert habito["dificultad"] == "dificil"
     assert habito["template_id"] == plantilla["id"]
 
 
@@ -364,10 +361,9 @@ def test_la_fecha_de_efecto_usa_la_zona_del_usuario(client, session):
     assert habito["activo_desde"] == local_tomorrow("Asia/Tokyo").isoformat()
 
 
-def test_el_tipo_de_evidencia_y_la_dificultad_se_guardan_como_enum(session, user):
+def test_el_tipo_de_evidencia_se_guarda_como_enum(session, user):
     habito = crear_habito(session, user)
     session.expire_all()
     recargado = session.get(Habit, habito.id)
     # No como cadenas sueltas: el código compara `is` contra el miembro del enum.
     assert recargado.tipo_evidencia is EvidenceType.FOTO
-    assert recargado.dificultad is Difficulty.FACIL

@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, DateTime, Numeric, String, TypeDecorator
+from sqlalchemy import JSON, DateTime, String, TypeDecorator
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Dialect
 
@@ -25,7 +25,7 @@ class UTCDateTime(TypeDecorator):
 
     Escribir un instante sin zona horaria se rechaza en lugar de asumirle una. En un
     producto cuyo día depende de la zona del usuario, adivinar es cómo se cuela un error
-    de varias horas que nadie ve hasta que una racha se rompe sola.
+    de varias horas que nadie ve hasta que un día se anota en la fecha equivocada.
     """
 
     impl = DateTime(timezone=True)
@@ -48,10 +48,6 @@ TZDateTime = UTCDateTime()
 
 JSONVariant = JSON().with_variant(JSONB(), "postgresql")
 
-# El daño de HP es `20 / n` con n hábitos activos: con 3 hábitos son 6,666… por hábito.
-# En coma flotante ese redondeo se acumula día a día sobre el mismo saldo; en decimal no.
-HPNumeric = Numeric(6, 2, asdecimal=True)
-
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
@@ -67,8 +63,7 @@ class StrEnumType(TypeDecorator):
     gobierna la aplicación y la migración es un no-op.
 
     A cambio de eso, el decorador devuelve el miembro del enum al leer, de modo que el
-    código sigue comparando `user.estado_cuenta is AccountStatus.BLOQUEADA` y no cadenas
-    sueltas.
+    código sigue comparando `log.estado is LogStatus.APROBADO` y no cadenas sueltas.
     """
 
     impl = String

@@ -1,8 +1,8 @@
 """Utilidades de tiempo local.
 
-Todo el juego se mide en días *locales del usuario*: la racha, el cierre y el cooldown de
-hábitos. Convertir de UTC a día local en cada sitio que lo necesite es cómo aparecen los
-fallos de un día de diferencia, así que la conversión vive solo aquí.
+Todo se mide en días *locales del usuario*: el cierre, la agenda y el cooldown de hábitos.
+Convertir de UTC a día local en cada sitio que lo necesite es cómo aparecen los fallos de
+un día de diferencia, así que la conversión vive solo aquí.
 """
 
 from datetime import UTC, date, datetime, timedelta

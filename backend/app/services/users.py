@@ -40,8 +40,6 @@ def a_publico(user: User) -> UserPublic:
         display_name=user.display_name,
         avatar_url=avatar_url(user),
         bio=user.bio,
-        nivel=user.nivel,
-        racha_actual=user.racha_actual,
     )
 
 
@@ -54,11 +52,6 @@ def a_privado(user: User) -> UserMe:
         google_vinculado=user.google_sub is not None,
         timezone=user.timezone,
         fecha_nacimiento=user.fecha_nacimiento,
-        xp_total=user.xp_total,
-        hp_actual=user.hp_actual,
-        hp_max=user.hp_max,
-        racha_maxima=user.racha_maxima,
-        estado_cuenta=user.estado_cuenta,
         es_admin=user.es_admin,
         consent_evidencia=user.consent_evidencia_en is not None,
         consent_ia=user.consent_ia_en is not None,

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, status
 
-from app.api.deps import CurrentUser, SessionDep, UnblockedUser
+from app.api.deps import CurrentUser, SessionDep, VerifiedUser
 from app.models.user import User
 from app.schemas.tablon import EscribirMensaje, MensajeOut, TablonOut
 from app.services import clanes as clanes_service
@@ -47,7 +47,7 @@ def leer(session: SessionDep, user: CurrentUser) -> TablonOut:
 
 
 @router.post("", response_model=MensajeOut, status_code=status.HTTP_201_CREATED)
-def escribir(datos: EscribirMensaje, session: SessionDep, user: UnblockedUser) -> MensajeOut:
+def escribir(datos: EscribirMensaje, session: SessionDep, user: VerifiedUser) -> MensajeOut:
     mensaje = tablon_service.escribir(session, user, datos.texto)
     return MensajeOut(
         id=mensaje.id,

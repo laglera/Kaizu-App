@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, status
 
-from app.api.deps import CurrentUser, SessionDep, UnblockedUser
+from app.api.deps import CurrentUser, SessionDep, VerifiedUser
 from app.core.config import settings
 from app.core.errors import NotFoundError
 from app.models.habit_log import HabitLog
@@ -48,7 +48,7 @@ def estado(session: SessionDep, user: CurrentUser) -> BuddyEstadoOut:
 
 
 @router.post("/invitacion", response_model=InvitacionOut, status_code=status.HTTP_201_CREATED)
-def invitar(session: SessionDep, user: UnblockedUser) -> InvitacionOut:
+def invitar(session: SessionDep, user: VerifiedUser) -> InvitacionOut:
     """Genera el enlace de invitación. El código en claro solo viaja en esta respuesta."""
     invitacion, codigo = buddy_service.invitar(session, user)
     return InvitacionOut(codigo=codigo, enlace=_enlace(codigo), expira_en=invitacion.expira_en)
@@ -74,7 +74,7 @@ def previsualizar(codigo: str, session: SessionDep, user: CurrentUser) -> Invita
 
 
 @router.post("/aceptar", response_model=BuddyEstadoOut)
-def aceptar(datos: AceptarInvitacion, session: SessionDep, user: UnblockedUser) -> BuddyEstadoOut:
+def aceptar(datos: AceptarInvitacion, session: SessionDep, user: VerifiedUser) -> BuddyEstadoOut:
     buddy_service.aceptar(session, user, datos.codigo)
     return estado(session, user)
 
@@ -95,15 +95,12 @@ def dia_del_companero(session: SessionDep, user: CurrentUser) -> DiaDelCompanero
         empiezan_el=empiezan_el,
         companero=users_service.a_publico(companero),
         fecha=dia,
-        hp_actual=str(companero.hp_actual),
-        hp_max=companero.hp_max,
         habitos=[
             HabitDelDia(
                 habit_id=h.id,
                 nombre=h.nombre,
                 criterio_exito=h.criterio_exito,
                 tipo_evidencia=h.tipo_evidencia,
-                dificultad=str(h.dificultad),
                 metrica_nombre=h.metrica_nombre,
                 metrica_unidad=h.metrica_unidad,
                 log=(

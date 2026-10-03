@@ -38,16 +38,12 @@ def _datos_registro(**overrides) -> dict:
 # --- Registro ---
 
 
-def test_signup_crea_usuario_con_estado_inicial_de_juego(client, session):
+def test_signup_crea_el_usuario(client, session):
     respuesta = client.post(f"{API}/auth/signup", json=_datos_registro())
 
     assert respuesta.status_code == 201
     cuerpo = respuesta.json()
     assert cuerpo["email"] == "nuevo@ejemplo.es"
-    assert cuerpo["nivel"] == 1
-    assert cuerpo["xp_total"] == 0
-    assert float(cuerpo["hp_actual"]) == 100.0
-    assert cuerpo["racha_actual"] == 0
     assert cuerpo["email_verificado"] is False
     assert cuerpo["consent_evidencia"] is True
 

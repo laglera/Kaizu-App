@@ -30,6 +30,3 @@ class TarjetaPublicaOut(BaseModel):
     cumplimiento: int
     habitos_cumplidos: int
     evidencias: int
-    nivel: int
-    racha_actual: int
-    racha_maxima: int

@@ -47,8 +47,6 @@ class DiaDelCompaneroOut(BaseModel):
     companero: UserPublic
     # Su día local, que puede no ser el nuestro si vive en otro huso.
     fecha: date
-    hp_actual: str
-    hp_max: int
     habitos: list[HabitDelDia]
     # Para explicar un día vacío: sin hábitos elegidos, elegidos hoy o con el día libre.
     habitos_activos: int = 0

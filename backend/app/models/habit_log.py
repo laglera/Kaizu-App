@@ -98,12 +98,6 @@ class HabitLog(SQLModel, table=True):
     ia_motivo: str | None = Field(default=None, max_length=280)
     ia_revisada_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
 
-    # --- Recompensa ---
-    # Se guarda lo otorgado, no se recalcula: el XP depende de la racha que había en ese
-    # momento y de la dificultad que tenía el hábito entonces. Recalcularlo meses después,
-    # con el hábito ya editado, daría otra cifra y la boleta dejaría de cuadrar.
-    xp_otorgado: int = Field(default=0, ge=0)
-
     # La evidencia multimedia se borra a los 90 días (ADR-007) pero la fila sobrevive: es
     # lo que mantiene el histórico y las métricas agregadas.
     evidencia_purgada_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
@@ -115,14 +109,14 @@ class HabitLog(SQLModel, table=True):
         """Cumple el hábito todo lo que no esté rechazado, revisión pendiente incluida.
 
         La alternativa —que solo cuente lo aprobado— haría que una foto marcada por
-        sospecha restase HP antes de que nadie la mirase. La cola de moderación existe
-        para proteger a los demás de la evidencia falsa, no para castigar por adelantado
-        al que da un falso positivo, y en el MVP el único detector automático es la
-        coincidencia de pHash: la foto legítima repetida del mismo rincón del gimnasio
-        entra en esa cola con toda naturalidad.
+        sospecha dejase el día sin cumplir antes de que nadie la mirase. La cola de
+        moderación existe para proteger a los demás de la evidencia falsa, no para
+        castigar por adelantado al que da un falso positivo, y en el MVP el único detector
+        automático es la coincidencia de pHash: la foto legítima repetida del mismo rincón
+        del gimnasio entra en esa cola con toda naturalidad.
 
-        Si un administrador la rechaza después, se revoca el XP y se avisa. Un día ya
-        cerrado no se recalcula (ver `services/moderation.py`).
+        Si un administrador la rechaza después, se avisa. Un día ya cerrado no se
+        recalcula (ver `services/moderation.py`).
         """
         return self.estado is not LogStatus.RECHAZADO
 

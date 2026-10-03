@@ -5,7 +5,7 @@ así que las tres reglas que lo gobiernan están escritas en el modelo y se cump
 se comparte una copia y no una consulta, solo agregados y nunca evidencia, y se puede
 retirar.
 
-**Qué entra en la tarjeta**: nombre visible, nivel, racha, días perfectos, porcentaje de
+**Qué entra en la tarjeta**: nombre visible, días completos, porcentaje de
 cumplimiento y cuántas evidencias se registraron. **Qué no**: los nombres de los hábitos
 —que describen a la persona más de lo que espera—, la evidencia, el correo y cualquier
 forma de contactar con ella. Un enlace público que permitiera escribir a alguien sería
@@ -42,9 +42,6 @@ def _snapshot(user: User, boleta: stats_service.Boleta) -> dict:
         "cumplimiento": boleta.cumplimiento,
         "habitos_cumplidos": boleta.habitos_cumplidos,
         "evidencias": boleta.evidencias,
-        "nivel": boleta.nivel,
-        "racha_actual": boleta.racha_actual,
-        "racha_maxima": boleta.racha_maxima,
     }
 
 

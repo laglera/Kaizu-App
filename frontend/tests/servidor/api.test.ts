@@ -56,10 +56,10 @@ describe("apiFetch", () => {
   it("pide a la URL de la API y devuelve el cuerpo ya parseado", async () => {
     contesta({ nivel: 3 });
 
-    await expect(apiFetch("/api/v1/progreso")).resolves.toEqual({ nivel: 3 });
+    await expect(apiFetch("/api/v1/dia")).resolves.toEqual({ nivel: 3 });
 
     const [url, opciones] = llamadas()[0];
-    expect(String(url)).toEqual("http://localhost:8000/api/v1/progreso");
+    expect(String(url)).toEqual("http://localhost:8000/api/v1/dia");
     expect(opciones?.method).toEqual("GET");
   });
 
@@ -195,19 +195,15 @@ describe("apiFetch", () => {
   });
 
   it("no espera un minuto por lo que la página puede pintar sin ello", async () => {
-    // Las tres tienen un valor de respaldo donde se usan: la pantalla de acceso se pinta
+    // Las dos tienen un valor de respaldo donde se usan: la pantalla de acceso se pinta
     // igual, y la petición cortada ya ha despertado la API para cuando se envíe el formulario.
     const espera = apiMuda();
 
-    for (const llamada of [publicApi.metodos, publicApi.passwordPolicy, publicApi.gameRules]) {
+    for (const llamada of [publicApi.metodos, publicApi.passwordPolicy]) {
       await elErrorDe(llamada());
     }
 
-    expect(espera.mock.calls).toEqual([
-      [ESPERA_OPCIONAL_MS],
-      [ESPERA_OPCIONAL_MS],
-      [ESPERA_OPCIONAL_MS],
-    ]);
+    expect(espera.mock.calls).toEqual([[ESPERA_OPCIONAL_MS], [ESPERA_OPCIONAL_MS]]);
   });
 
   it("registra el detalle técnico en el servidor, que es donde sirve", async () => {

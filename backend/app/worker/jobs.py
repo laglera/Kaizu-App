@@ -7,8 +7,8 @@ arbitrario para el resto.
 
 **Todos son idempotentes.** `record_run` con `(job_name, run_key)` es la primera barrera;
 el cierre de día tiene además el índice único de `day_close`, y las notificaciones el suyo
-de deduplicación. Un despliegue fallido no puede traducirse ni en un día sin daño ni en
-daño doble al recuperarse.
+de deduplicación. Un despliegue fallido no puede traducirse en un día cerrado dos veces al
+recuperarse.
 
 **Un usuario que falla no detiene el barrido.** Cada uno se procesa en su propio bloque
 `try`: una fila corrupta o un bucket que no responde no puede dejar sin cerrar el día de
@@ -27,16 +27,12 @@ from sqlmodel import Session, col, select
 from app.core.config import settings
 from app.core.time import local_today
 from app.db.session import engine
-from app.models.enums import AccountStatus
 from app.models.scheduler_run import SchedulerRun
 from app.models.user import User
-from app.services import adaptativo as adaptativo_service
 from app.services import dayclose as dayclose_service
-from app.services import ligas as ligas_service
 from app.services import logs as logs_service
 from app.services import notifications
 from app.services import retention as retention_service
-from app.services import retos as retos_service
 from app.services import revision_ia as revision_ia_service
 
 logger = logging.getLogger(__name__)
@@ -168,10 +164,6 @@ def remind_pending(now_utc: datetime | None = None) -> int:
     enviados = 0
     with Session(engine) as session:
         for user in _usuarios_en(session, zonas):
-            if user.estado_cuenta is AccountStatus.BLOQUEADA:
-                # Ya tiene su propio aviso de bloqueo; encima recordarle lo que le falta
-                # es acumular malas noticias.
-                continue
             try:
                 hoy = local_today(user.timezone, now_utc)
                 habitos = logs_service.habitos_del_dia(session, user, hoy)
@@ -221,97 +213,6 @@ def purge_evidence(now_utc: datetime | None = None) -> int:
     if borrados:
         logger.info("Purga de evidencia", extra={"objetos": borrados})
     return borrados
-
-
-# --- Cierre de temporada (Fase 3) ---
-
-
-def close_season(now_utc: datetime | None = None) -> int:
-    """Cierra la temporada semanal vencida: congela la clasificación y mueve divisiones.
-
-    No mira zonas horarias: la temporada es la misma semana en UTC
-    para todo el mundo, porque dos personas de la misma división tienen que competir en la
-    misma ventana o la tabla no compara nada.
-
-    Corre cada hora y no una vez por semana a propósito: si el worker estuvo caído el lunes
-    a las 00:00, una tarea semanal esperaría siete días para volver a intentarlo.
-    """
-    hoy = (now_utc or datetime.now(UTC)).date()
-    with Session(engine) as session:
-        try:
-            movidos = ligas_service.cerrar_vencidas(session, hoy)
-        except Exception:  # noqa: BLE001
-            session.rollback()
-            logger.exception("Fallo al cerrar la temporada")
-            return 0
-    return movidos
-
-
-# --- Cierre de retos (Fase 3) ---
-
-
-def close_challenges(now_utc: datetime | None = None) -> int:
-    """Cierra los retos cuyo plazo terminó y decide quién ganó.
-
-    No barre zonas horarias como el cierre de día: pasa en UTC, y `cerrar_vencidos` deja
-    un día de margen para que el último día del reto haya terminado en todos los husos
-    —las fechas del reto son días locales de cada participante—.
-    """
-    hoy = (now_utc or datetime.now(UTC)).date()
-    with Session(engine) as session:
-        try:
-            return retos_service.cerrar_vencidos(session, hoy)
-        except Exception:  # noqa: BLE001
-            session.rollback()
-            logger.exception("Fallo al cerrar los retos vencidos")
-            return 0
-
-
-# --- Ajustes de dificultad sugeridos (Fase 4) ---
-
-JOB_SUGERENCIAS = "suggest_adjustments"
-
-
-def suggest_adjustments(now_utc: datetime | None = None) -> int:
-    """Revisa el histórico y propone subir o bajar el listón (PROJECT.md Fase 4 §1).
-
-    A media mañana y no de madrugada: la propuesta pide una decisión, y una decisión que
-    llega mientras se duerme se lee ya vieja junto a doce avisos más.
-
-    **Una vez por semana y persona**, por la clave de idempotencia. El barrido se intenta
-    a diario porque las zonas horarias cruzan la hora local en momentos distintos, pero la
-    ventana de observación es de tres semanas: recorrer el histórico de todo el mundo cada
-    día daría exactamente las mismas propuestas siete veces.
-    """
-    zonas = timezones_at_hour(settings.SUGGESTION_HOUR_LOCAL, now_utc)
-    if not zonas:
-        return 0
-
-    propuestas = 0
-    with Session(engine) as session:
-        for user in _usuarios_en(session, zonas):
-            if user.estado_cuenta is AccountStatus.BLOQUEADA:
-                # A quien está a 0 de vida no se le propone subir el listón. Lo que
-                # necesita es completar un día, no un objetivo más alto.
-                continue
-            hoy = local_today(user.timezone, now_utc)
-            anio, semana, _ = hoy.isocalendar()
-            run = record_run(session, JOB_SUGERENCIAS, f"{user.id}:{anio}-W{semana:02d}")
-            if run is None:
-                continue
-            try:
-                nuevas = adaptativo_service.generar_para(session, user, hoy)
-            except Exception:  # noqa: BLE001
-                session.rollback()
-                logger.exception("Fallo al sugerir ajustes", extra={"user_id": user.id})
-                _cerrar_run(session, run, {"ok": False})
-                continue
-            propuestas += len(nuevas)
-            _cerrar_run(session, run, {"propuestas": len(nuevas)})
-
-    if propuestas:
-        logger.info("Ajustes sugeridos", extra={"zonas": len(zonas), "propuestas": propuestas})
-    return propuestas
 
 
 # --- Plausibilidad de la evidencia (Fase 4) ---
