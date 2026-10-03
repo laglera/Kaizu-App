@@ -18,13 +18,10 @@ from app.core.logging import setup_logging
 from app.observability import init_sentry
 from app.worker.jobs import (
     check_plausibility,
-    close_challenges,
     close_day,
-    close_season,
     heartbeat,
     purge_evidence,
     remind_pending,
-    suggest_adjustments,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,17 +39,14 @@ def build_scheduler() -> BlockingScheduler:
         coalesce=True,
         misfire_grace_time=3600,
     )
-    # Los jobs de juego comparten disparador —una vez por hora—: los tres primeros
-    # deciden a quién tocan mirando qué zonas horarias acaban de cruzar *su* umbral, y el
-    # reparto por horas locales lo hace el job y no el planificador. Los de estado
-    # —temporada y retos— no miran zonas: su plazo se cuenta en semanas y días de calendario.
+    # Los jobs comparten disparador —una vez por hora—: los tres primeros deciden a quién
+    # tocan mirando qué zonas horarias acaban de cruzar *su* umbral, y el reparto por horas
+    # locales lo hace el job y no el planificador. La revisión de plausibilidad no mira
+    # zonas: trabaja sobre lo que haya en la cola.
     for job, nombre in (
         (close_day, "close_day"),
         (remind_pending, "remind_pending"),
         (purge_evidence, "purge_evidence"),
-        (close_season, "close_season"),
-        (close_challenges, "close_challenges"),
-        (suggest_adjustments, "suggest_adjustments"),
         (check_plausibility, "check_plausibility"),
     ):
         scheduler.add_job(

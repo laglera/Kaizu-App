@@ -10,7 +10,7 @@
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 046.
+> El siguiente ADR es el 047.
 
 ---
 
@@ -1707,6 +1707,46 @@ a contar mañana y piden evidencia.
 evidencia y cuenta para la vida, la otra se tacha con un toque y no cuenta. La interfaz lo
 dice con una línea bajo cada una («Con una foto», «Agendada»), pero la diferencia existe.
 Las agendadas no se pueden editar ni mover de día: se quitan y se agendan otra vez.
+
+---
+
+## ADR-046 · Fuera el juego: sin vida, XP, niveles, rachas, ligas, retos ni insignias
+
+**Contexto.** Kaizu nació como app de hábitos gamificada: vida que bajaba al fallar y
+bloqueaba la cuenta a 0, XP con multiplicador de dificultad, 50 niveles en 5 ligas, rachas,
+temporadas semanales, retos entre dos, insignias y propuestas de ajuste de dificultad. Con el
+panel como única pantalla (ADR-044) y la agenda por días (ADR-045), se pide quitar todo lo que
+haga que parezca un juego.
+
+**Decisión.** Se retira de punta a punta, no solo de la pantalla:
+
+- **Backend.** Fuera `core/scoring.py`, las insignias, la dificultad adaptativa, las ligas y
+  los retos, con sus routers, servicios, esquemas, avisos y trabajos del worker. Fuera
+  `/progreso` y `/meta/game-rules`. La dependencia `UnblockedUser` desaparece: sin vida no
+  hay bloqueo, y lo que protegía pasa a pedir solo el correo confirmado (`VerifiedUser`).
+- **Base de datos** (migración `c6f19a7d2e48`): se borran `user_achievement`, `challenge`,
+  `season`, `season_entry` y `habit_suggestion`; las columnas de vida, XP, nivel, racha y
+  bloqueo del usuario; la vida, racha y bonus del cierre de día; el XP de cada registro y la
+  dificultad de hábitos y plantillas. Los avisos de tipos retirados se borran. El
+  `downgrade` recrea el esquema, no los datos.
+- **El cierre de día se queda**, pero solo anota cuántos hábitos tocaban y cuántos se
+  cumplieron: es lo que pintan el resumen anual y el calendario.
+- **La evidencia se queda.** No es juego sino verificación —el principio «evidencia sobre
+  intención» de PROJECT.md §1 no dependía del XP—, y con ella la moderación.
+- **La exportación** pierde las claves del juego y sube a la versión 2 del formato.
+- **En la pantalla**, el resumen anual enseña días completos, tareas hechas y porcentaje de
+  cumplimiento en lugar de racha, mejor racha, vida y nivel.
+
+**Lo que sigue en pie y nació por el juego.** Tres reglas de la lista de hábitos se escribieron
+para que no se pudiera hacer trampa con la puntuación: una tarea diaria nueva empieza a contar
+mañana, activar o desactivar tiene un cooldown de 7 días, y solo una tarea diaria puede ir sin
+evidencia. Se mantienen porque protegen que el historial diga la verdad —un día no cambia
+mientras está en marcha— y la última, la identidad de producto de ADR-028. Si estorban sin
+puntuación detrás, quitarlas es cambiar `core/game.py` y `services/habits.py`.
+
+**Lo que cuesta.** Lo que se borra no vuelve: el XP, los niveles, las rachas y la vida de cada
+cuenta desaparecen en la migración. DECISIONS.md §2 se conserva como registro de un balance
+que ya no se aplica.
 
 ---
 

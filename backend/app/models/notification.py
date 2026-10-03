@@ -1,8 +1,8 @@
 """Avisos in-app. El push llega en Fase 3.
 
 Se persisten en lugar de calcularse al vuelo porque la mitad de ellos describen algo que
-ya pasó y no se puede deducir del estado actual: que la racha se rompió anoche, que el
-el compañero completó su día. Cuando el usuario abre la app
+ya pasó y no se puede deducir del estado actual: cómo se cerró anoche el día, que el
+compañero completó el suyo. Cuando el usuario abre la app
 a media mañana, el estado ya no cuenta esa historia.
 
 El texto se guarda escrito, no como una plantilla con parámetros. Una notificación es un

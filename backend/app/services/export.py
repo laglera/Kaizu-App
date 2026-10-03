@@ -25,7 +25,6 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from app.core import scoring
 from app.db.types import utcnow
 from app.models.agenda import TareaAgendada
 from app.models.day_close import DayClose
@@ -33,7 +32,8 @@ from app.models.habit import Habit
 from app.models.habit_log import HabitLog
 from app.models.user import User
 
-VERSION_EXPORT = 1
+# 2 desde ADR-046: se fueron las claves del juego (nivel, liga, XP, vida, racha, dificultad).
+VERSION_EXPORT = 2
 
 
 def _iso(valor: Any) -> Any:
@@ -77,14 +77,6 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
             "timezone": user.timezone,
             "fecha_nacimiento": user.fecha_nacimiento.isoformat(),
             "creado_en": user.creado_en.isoformat(),
-            "nivel": user.nivel,
-            "liga": scoring.liga_de_nivel(user.nivel),
-            "xp_total": user.xp_total,
-            "hp_actual": str(user.hp_actual),
-            "hp_max": user.hp_max,
-            "racha_actual": user.racha_actual,
-            "racha_maxima": user.racha_maxima,
-            "estado_cuenta": str(user.estado_cuenta),
             "consentimiento_evidencia": user.consent_evidencia_en.isoformat()
             if user.consent_evidencia_en
             else None,
@@ -96,7 +88,6 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "descripcion": h.descripcion,
                 "criterio_exito": h.criterio_exito,
                 "tipo_evidencia": str(h.tipo_evidencia),
-                "dificultad": str(h.dificultad),
                 "frecuencia": str(h.frecuencia),
                 "dias_programados": h.dias_programados,
                 "metrica_nombre": h.metrica_nombre,
@@ -125,7 +116,6 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "evidencia_purgada": log.evidencia_purgada_en is not None,
                 "valor_metrica": str(log.valor_metrica) if log.valor_metrica is not None else None,
                 "nota": log.nota,
-                "xp_otorgado": log.xp_otorgado,
             }
             for log in logs
         ],
@@ -134,16 +124,9 @@ def como_json(session: Session, user: User) -> dict[str, Any]:
                 "fecha_local": c.fecha_local.isoformat(),
                 "habitos_programados": c.habitos_programados,
                 "habitos_cumplidos": c.habitos_cumplidos,
-                "hp_antes": str(c.hp_antes),
-                "hp_despues": str(c.hp_despues),
-                "delta_hp": str(c.delta_hp),
-                "racha_resultante": c.racha_resultante,
-                "xp_bonus": c.xp_bonus,
             }
             for c in cierres
         ],
-        # Clave nueva y no un cambio de las que había: lo exportado antes sigue leyéndose
-        # igual, así que la versión no sube (ADR-045).
         "agenda": [
             {
                 "fecha": t.fecha.isoformat(),
@@ -172,7 +155,6 @@ def registros_csv(session: Session, user: User) -> str:
             "estado",
             "tipo_evidencia",
             "valor_metrica",
-            "xp_otorgado",
             "nota",
         ]
     )
@@ -184,7 +166,6 @@ def registros_csv(session: Session, user: User) -> str:
                 registro["estado"],
                 registro["tipo_evidencia"],
                 registro["valor_metrica"] or "",
-                registro["xp_otorgado"],
                 (registro["nota"] or "").replace("\n", " "),
             ]
         )
@@ -192,7 +173,7 @@ def registros_csv(session: Session, user: User) -> str:
 
 
 def cierres_csv(session: Session, user: User) -> str:
-    """El histórico de HP y racha día a día: la serie que permite reproducir el balance."""
+    """El histórico día a día: cuántos hábitos tocaban y cuántos se cumplieron."""
     datos = como_json(session, user)
     salida = io.StringIO()
     escritor = csv.writer(salida)
@@ -201,10 +182,6 @@ def cierres_csv(session: Session, user: User) -> str:
             "fecha_local",
             "habitos_programados",
             "habitos_cumplidos",
-            "hp_antes",
-            "hp_despues",
-            "delta_hp",
-            "racha",
         ]
     )
     for cierre in datos["cierres_de_dia"]:
@@ -213,10 +190,6 @@ def cierres_csv(session: Session, user: User) -> str:
                 cierre["fecha_local"],
                 cierre["habitos_programados"],
                 cierre["habitos_cumplidos"],
-                cierre["hp_antes"],
-                cierre["hp_despues"],
-                cierre["delta_hp"],
-                cierre["racha_resultante"],
             ]
         )
     return salida.getvalue()

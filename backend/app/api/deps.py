@@ -15,7 +15,6 @@ from sqlmodel import Session
 from app.core.config import settings
 from app.core.errors import ForbiddenError, UnauthorizedError
 from app.db.session import get_session
-from app.models.enums import AccountStatus
 from app.models.user import User
 from app.services import auth as auth_service
 
@@ -35,9 +34,8 @@ def get_current_user(
     user = auth_service.usuario_desde_access_token(session, credenciales.credentials)
     if user is None:
         raise UnauthorizedError("Token no válido o caducado", code="token_invalido")
-    # La suspensión por moderación corta el acceso entero, no solo las acciones de juego:
-    # a diferencia del bloqueo por HP 0, no hay nada que el usuario pueda hacer desde
-    # dentro para levantarla (DECISIONS.md §6.3).
+    # La suspensión por moderación corta el acceso entero: no hay nada que el usuario
+    # pueda hacer desde dentro para levantarla (DECISIONS.md §6.3).
     if user.suspendido:
         raise ForbiddenError(
             user.motivo_suspension or "Tu cuenta está suspendida", code="cuenta_suspendida"
@@ -62,29 +60,6 @@ def get_verified_user(user: CurrentUser) -> User:
 
 
 VerifiedUser = Annotated[User, Depends(get_verified_user)]
-
-
-def get_unblocked_user(user: VerifiedUser) -> User:
-    """Usuario no bloqueado por HP 0.
-
-    **Registrar hábitos no pasa por aquí, a propósito.** La salida del bloqueo es completar
-    un día entero (DECISIONS.md §2.1); si esta dependencia guardase la subida de evidencia,
-    el bloqueo sería una trampa sin salida y el usuario solo podría borrar la cuenta.
-
-    Lo que sí bloquea son las funciones que no hacen falta para recuperarse: emparejarse
-    con alguien, entrar en un clan o empezar un reto. Perder el acceso a lo
-    accesorio es lo que hace que el bloqueo se note; perder el acceso a lo esencial es lo
-    que hace que se desinstale.
-    """
-    if user.estado_cuenta is AccountStatus.BLOQUEADA:
-        raise ForbiddenError(
-            "Tu cuenta está bloqueada: completa un día entero para recuperarla",
-            code="cuenta_bloqueada",
-        )
-    return user
-
-
-UnblockedUser = Annotated[User, Depends(get_unblocked_user)]
 
 
 def get_admin_user(user: CurrentUser) -> User:

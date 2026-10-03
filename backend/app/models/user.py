@@ -1,24 +1,17 @@
-"""Usuario: identidad, perfil y estado del juego.
+"""Usuario: identidad, perfil y contexto temporal.
 
-El estado del juego (HP, XP, racha) vive en la misma fila que la identidad y no en
-una tabla aparte: se lee entero en cada request del HUD (Fase 2) y separarlo obligaría a
-un JOIN en el camino más caliente de la app a cambio de nada.
-
-Los campos de juego existen desde la Fase 1 aunque nadie los mueva todavía: el cierre de
-día de Fase 2 necesita `timezone` y `fecha_ultimo_cierre` desde el primer usuario
-registrado, y reconstruir el pasado de una racha a mano no es posible (DECISIONS.md §4.1).
+Hasta ADR-046 la fila llevaba también el estado del juego —vida, XP, nivel, racha y el
+bloqueo a 0 de vida—. Se retiró entero: lo que queda del día es cuántas tareas tocaban y
+cuántas se hicieron, y eso vive en `day_close`.
 """
 
 from datetime import date, datetime
-from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, Date, Index, String
 from sqlmodel import Field, Relationship, SQLModel
 
-from app.core import game
-from app.db.types import HPNumeric, StrEnumType, TZDateTime, utcnow
-from app.models.enums import AccountStatus
+from app.db.types import TZDateTime, utcnow
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.models.habit import Habit
@@ -58,22 +51,7 @@ class User(SQLModel, table=True):
     timezone: str = Field(default="Europe/Madrid", max_length=64)
     fecha_nacimiento: date = Field(sa_column=Column(Date, nullable=False))
 
-    # --- Estado del juego (se mueve en Fase 2) ---
-    nivel: int = Field(default=1, ge=1, le=game.MAX_LEVEL)
-    xp_total: int = Field(default=0, ge=0)
-    hp_actual: Decimal = Field(
-        default=Decimal(game.HP_MAX), sa_column=Column(HPNumeric, nullable=False)
-    )
-    # Por usuario y no como constante global: habilita subir el techo como recompensa.
-    hp_max: int = Field(default=game.HP_MAX, ge=1)
-    racha_actual: int = Field(default=0, ge=0)
-    racha_maxima: int = Field(default=0, ge=0)
-
-    estado_cuenta: AccountStatus = Field(
-        default=AccountStatus.ACTIVA,
-        sa_column=Column(StrEnumType(AccountStatus, 16), nullable=False, index=True),
-    )
-    bloqueada_desde: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
+    # --- Cierre de día ---
     # Qué día local cerró el worker por última vez para este usuario: es lo que le permite
     # saber qué días le faltan tras una caída, en vez de asumir que solo falta el de ayer.
     fecha_ultimo_cierre: date | None = Field(default=None, sa_column=Column(Date))
@@ -85,8 +63,7 @@ class User(SQLModel, table=True):
     # desde la API: un endpoint que otorga administradores es un endpoint que se puede
     # llamar por error.
     es_admin: bool = Field(default=False, index=True)
-    # Suspensión por moderación, distinta del bloqueo por HP 0: aquella se resuelve
-    # cumpliendo un día, esta no se resuelve sola.
+    # Suspensión por moderación: la decide una persona y no se resuelve sola.
     suspendido_en: datetime | None = Field(default=None, sa_column=Column(TZDateTime))
     motivo_suspension: str | None = Field(default=None, max_length=280)
 

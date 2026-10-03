@@ -82,7 +82,7 @@ def aprobar(
 def rechazar(
     log_id: int, datos: DecisionModeracion, session: SessionDep, admin: AdminUser
 ) -> EnColaOut:
-    """Retira la evidencia: borra el objeto del bucket, revierte el XP y avisa al autor."""
+    """Retira la evidencia: borra el objeto del bucket y avisa al autor."""
     log = moderation_service.get_log(session, log_id)
     return _en_cola(session, moderation_service.rechazar(session, admin, log, datos.nota))
 

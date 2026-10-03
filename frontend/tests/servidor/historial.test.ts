@@ -36,14 +36,12 @@ const HOY: ResumenHoy = {
   cumplidos: 1,
   pendientes: 2,
   dia_completo: false,
-  delta_hp_previsto: "-4",
-  delta_hp_si_completo: "5",
 };
 
 describe("el historial", () => {
   it("junta los días cerrados con el de hoy, que aún no lo está", () => {
     const historial = construirHistorial(
-      [{ fecha: "2026-10-02", programados: 3, cumplidos: 3, hp: "80", racha: 4 }],
+      [{ fecha: "2026-10-02", programados: 3, cumplidos: 3 }],
       HOY,
     );
 

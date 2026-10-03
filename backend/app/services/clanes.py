@@ -6,7 +6,7 @@ construye primero y por eso su frontera de visibilidad se define aquí una sola 
 `exigir_mismo_clan`— en lugar de repetirse en cada endpoint que enseñe evidencia ajena.
 
 **Qué ve un miembro del clan**: los hábitos de hoy de sus compañeros, si los han
-cumplido, su evidencia y su nivel, racha y HP. **Qué no ve**: el correo, la fecha de
+cumplido y su evidencia. **Qué no ve**: el correo, la fecha de
 nacimiento ni el histórico. La frontera es `UserPublic`, la misma que ya usa el compañero.
 
 **El líder no es un administrador.** Puede rotar el enlace, expulsar y disolver; no puede

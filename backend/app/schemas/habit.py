@@ -7,7 +7,6 @@ from typing import Annotated, Self
 from pydantic import BaseModel, Field, model_validator
 
 from app.models.enums import (
-    Difficulty,
     EvidenceType,
     Frequency,
     HabitCategory,
@@ -26,7 +25,6 @@ class HabitTemplateOut(BaseModel):
     categoria: HabitCategory
     criterio_exito: str
     tipo_evidencia: EvidenceType
-    dificultad: Difficulty
     metrica_nombre: str | None
     metrica_unidad: str | None
     meta_metrica: Decimal | None
@@ -39,7 +37,6 @@ class HabitOut(BaseModel):
     descripcion: str | None
     criterio_exito: str
     tipo_evidencia: EvidenceType
-    dificultad: Difficulty
     frecuencia: Frequency
     dias_programados: list[DiaSemana]
     metrica_nombre: str | None
@@ -65,7 +62,6 @@ class HabitOut(BaseModel):
             descripcion=habit.descripcion,
             criterio_exito=habit.criterio_exito,
             tipo_evidencia=habit.tipo_evidencia,
-            dificultad=habit.dificultad,
             frecuencia=habit.frecuencia,
             dias_programados=mascara_a_dias(habit.dias_programados),
             metrica_nombre=habit.metrica_nombre,
@@ -82,7 +78,6 @@ class HabitOut(BaseModel):
 
 class _HabitBase(BaseModel):
     descripcion: str | None = Field(default=None, max_length=280)
-    dificultad: Difficulty = Difficulty.MEDIO
     frecuencia: Frequency = Frequency.DIARIO
     dias_programados: list[DiaSemana] | None = None
     metrica_nombre: str | None = Field(default=None, max_length=40)
@@ -137,7 +132,6 @@ class HabitFromTemplate(_HabitBase):
     nombre: str | None = Field(default=None, min_length=3, max_length=80)
     criterio_exito: str | None = Field(default=None, min_length=3, max_length=200)
     tipo_evidencia: EvidenceType | None = None
-    dificultad: Difficulty | None = None  # type: ignore[assignment]
     activar: bool = True
 
 
@@ -152,7 +146,6 @@ class HabitUpdate(BaseModel):
     descripcion: str | None = Field(default=None, max_length=280)
     criterio_exito: str | None = Field(default=None, min_length=3, max_length=200)
     tipo_evidencia: EvidenceType | None = None
-    dificultad: Difficulty | None = None
     frecuencia: Frequency | None = None
     dias_programados: list[DiaSemana] | None = None
     metrica_nombre: str | None = Field(default=None, max_length=40)

@@ -19,7 +19,6 @@ from app.models.clan import Clan, ClanMember
 from app.models.enums import (
     BuddyStatus,
     ClanRole,
-    Difficulty,
     EvidenceType,
     Frequency,
     LogStatus,
@@ -81,7 +80,6 @@ def crear_habito(
     *,
     nombre: str = "Leer 20 páginas",
     tipo_evidencia: EvidenceType = EvidenceType.FOTO,
-    dificultad: Difficulty = Difficulty.FACIL,
     metrica_nombre: str | None = None,
     metrica_unidad: str | None = None,
     meta_metrica: Decimal | None = None,
@@ -96,7 +94,6 @@ def crear_habito(
         nombre=nombre,
         criterio_exito="20 páginas de un libro",
         tipo_evidencia=tipo_evidencia,
-        dificultad=dificultad,
         metrica_nombre=metrica_nombre,
         metrica_unidad=metrica_unidad,
         meta_metrica=meta_metrica,
@@ -122,7 +119,6 @@ def crear_log(
     estado: LogStatus = LogStatus.APROBADO,
     valor_metrica: Decimal | None = None,
     evidencia_hash: str | None = None,
-    xp_otorgado: int = 10,
 ) -> HabitLog:
     """Un registro ya hecho. Se inserta directo y no por el servicio: los tests del cierre
     de día necesitan poder colocar logs en días pasados, cosa que el servicio prohíbe.
@@ -140,7 +136,6 @@ def crear_log(
         evidencia_hash=evidencia_hash,
         valor_metrica=valor_metrica,
         estado=estado,
-        xp_otorgado=xp_otorgado,
     )
     session.add(log)
     session.commit()

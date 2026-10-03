@@ -9,8 +9,7 @@ son las que hacen falta para cambiar algo:
 - **¿Qué día se me cae?** El desglose por día de la semana es lo que enseña que los
   domingos son el agujero, y eso se arregla cambiando qué días está programado un hábito,
   que es una acción concreta.
-- **¿Qué hábito me está costando?** El mismo antes/después, por hábito. Es la entrada
-  natural a la dificultad adaptativa de la tarea 1.
+- **¿Qué hábito me está costando?** El mismo antes/después, por hábito.
 
 **De dónde salen los datos.** Del cierre de día, igual que la boleta y por la misma razón:
 guarda lo que pasó *con la configuración de entonces*, y recalcular hoy usaría los hábitos
@@ -52,7 +51,6 @@ class PuntoSemana:
     inicio: date
     programados: int
     cumplidos: int
-    xp: int
     dias_con_datos: int
 
     @property
@@ -116,8 +114,6 @@ class Analitica:
     # caída espectacular.
     cumplimiento_anterior: int | None
     dias_perfectos: int
-    xp_ganado: int
-    xp_anterior: int | None
     evidencias: int
     semanas: list[PuntoSemana] = field(default_factory=list)
     por_dia_semana: list[PuntoDiaSemana] = field(default_factory=list)
@@ -155,7 +151,6 @@ def analitica(session: Session, user: User, dias: int = VENTANA_DIAS) -> Analiti
     anteriores = _cierres(session, user, desde_anterior, hasta_anterior)
 
     activos = [c for c in cierres if c.habitos_programados > 0]
-    xp = _xp(session, user, desde, hasta, cierres)
 
     return Analitica(
         desde=desde,
@@ -169,12 +164,8 @@ def analitica(session: Session, user: User, dias: int = VENTANA_DIAS) -> Analiti
             else None
         ),
         dias_perfectos=sum(1 for c in activos if c.habitos_cumplidos >= c.habitos_programados),
-        xp_ganado=xp,
-        xp_anterior=(
-            _xp(session, user, desde_anterior, hasta_anterior, anteriores) if anteriores else None
-        ),
         evidencias=_contar_logs(session, user, desde, hasta),
-        semanas=_por_semana(cierres, session, user),
+        semanas=_por_semana(cierres),
         por_dia_semana=_por_dia_semana(activos),
         calendario=[
             DiaCalendario(
@@ -212,17 +203,6 @@ def _porcentaje(cierres: list[DayClose]) -> int:
     return round(100 * sum(c.habitos_cumplidos for c in cierres) / programados)
 
 
-def _xp(session: Session, user: User, desde: date, hasta: date, cierres: list[DayClose]) -> int:
-    logs = session.exec(
-        select(HabitLog).where(
-            HabitLog.user_id == user.id,
-            col(HabitLog.fecha_local) >= desde,
-            col(HabitLog.fecha_local) <= hasta,
-        )
-    )
-    return sum(log.xp_otorgado for log in logs) + sum(c.xp_bonus for c in cierres)
-
-
 def _contar_logs(session: Session, user: User, desde: date, hasta: date) -> int:
     filas = session.exec(
         select(HabitLog).where(
@@ -235,7 +215,7 @@ def _contar_logs(session: Session, user: User, desde: date, hasta: date) -> int:
     return len(list(filas))
 
 
-def _por_semana(cierres: list[DayClose], session: Session, user: User) -> list[PuntoSemana]:
+def _por_semana(cierres: list[DayClose]) -> list[PuntoSemana]:
     """Agrupa por semana natural, de lunes a domingo.
 
     Semanas naturales y no bloques de siete días desde el principio de la ventana: la
@@ -249,15 +229,13 @@ def _por_semana(cierres: list[DayClose], session: Session, user: User) -> list[P
     if not cierres:
         return []
 
-    xp_por_dia = _xp_por_dia(session, user, cierres[0].fecha_local, cierres[-1].fecha_local)
     semanas: dict[date, PuntoSemana] = {}
 
     for cierre in cierres:
         lunes = cierre.fecha_local - timedelta(days=cierre.fecha_local.weekday())
         punto = semanas.setdefault(
-            lunes, PuntoSemana(inicio=lunes, programados=0, cumplidos=0, xp=0, dias_con_datos=0)
+            lunes, PuntoSemana(inicio=lunes, programados=0, cumplidos=0, dias_con_datos=0)
         )
-        punto.xp += xp_por_dia.get(cierre.fecha_local, 0) + cierre.xp_bonus
         if cierre.habitos_programados == 0:
             continue
         punto.programados += cierre.habitos_programados
@@ -265,20 +243,6 @@ def _por_semana(cierres: list[DayClose], session: Session, user: User) -> list[P
         punto.dias_con_datos += 1
 
     return [semanas[clave] for clave in sorted(semanas)]
-
-
-def _xp_por_dia(session: Session, user: User, desde: date, hasta: date) -> dict[date, int]:
-    filas = session.exec(
-        select(HabitLog).where(
-            HabitLog.user_id == user.id,
-            col(HabitLog.fecha_local) >= desde,
-            col(HabitLog.fecha_local) <= hasta,
-        )
-    )
-    totales: dict[date, int] = {}
-    for fila in filas:
-        totales[fila.fecha_local] = totales.get(fila.fecha_local, 0) + fila.xp_otorgado
-    return totales
 
 
 def _por_dia_semana(cierres: list[DayClose]) -> list[PuntoDiaSemana]:
@@ -385,7 +349,7 @@ def semanas_csv(session: Session, user: User, dias: int = 365) -> str:
     salida = io.StringIO()
     escritor = csv.writer(salida)
     escritor.writerow(
-        ["semana", "dias_con_datos", "habitos_programados", "habitos_cumplidos", "porcentaje", "xp"]
+        ["semana", "dias_con_datos", "habitos_programados", "habitos_cumplidos", "porcentaje"]
     )
     for semana in datos.semanas:
         escritor.writerow(
@@ -395,7 +359,6 @@ def semanas_csv(session: Session, user: User, dias: int = 365) -> str:
                 semana.programados,
                 semana.cumplidos,
                 semana.porcentaje,
-                semana.xp,
             ]
         )
     return salida.getvalue()

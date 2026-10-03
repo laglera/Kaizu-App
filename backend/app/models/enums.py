@@ -8,11 +8,6 @@ sin recrear el tipo, y este catálogo va a crecer (categorías nuevas en Fase 4)
 from enum import StrEnum
 
 
-class AccountStatus(StrEnum):
-    ACTIVA = "activa"
-    BLOQUEADA = "bloqueada"
-
-
 class EvidenceType(StrEnum):
     """Cómo se demuestra un hábito (PROJECT.md §5).
 
@@ -25,14 +20,6 @@ class EvidenceType(StrEnum):
     VIDEO = "video"
     TEXTO = "texto"
     CHECKBOX = "checkbox"
-
-
-class Difficulty(StrEnum):
-    """Multiplicador de XP. Las claves coinciden con `game.DIFFICULTY_MULTIPLIERS`."""
-
-    FACIL = "facil"
-    MEDIO = "medio"
-    DIFICIL = "dificil"
 
 
 class Frequency(StrEnum):
@@ -53,31 +40,6 @@ class HabitCategory(StrEnum):
     META_PERSONAL = "meta_personal"
 
 
-class SentidoAjuste(StrEnum):
-    """Hacia dónde propone moverse una sugerencia de dificultad (Fase 4)."""
-
-    SUBIR = "subir"
-    BAJAR = "bajar"
-
-
-class MotivoAjuste(StrEnum):
-    """Por qué se propone el ajuste. El texto lo redacta el servicio; esto es el dato.
-
-    Se guarda el motivo y no solo la frase porque la propuesta se conserva después de
-    aceptarse o descartarse, y "cuántas veces se descarta una subida de meta" es
-    exactamente la pregunta que decide si estos umbrales están bien puestos.
-    """
-
-    CUMPLIMIENTO_ALTO = "cumplimiento_alto"
-    CUMPLIMIENTO_BAJO = "cumplimiento_bajo"
-
-
-class EstadoSugerencia(StrEnum):
-    PENDIENTE = "pendiente"
-    ACEPTADA = "aceptada"
-    DESCARTADA = "descartada"
-
-
 class TokenPurpose(StrEnum):
     VERIFICAR_EMAIL = "verificar_email"
     RESET_PASSWORD = "reset_password"
@@ -89,7 +51,7 @@ class LogStatus(StrEnum):
     En el MVP la evidencia se autoaprueba (`APROBADO` en el momento de subirla), pero el
     catálogo contempla ya los otros dos: la moderación automática de la subida puede
     dejarla `EN_REVISION`, y un administrador puede rechazarla después. Sin estos estados
-    desde el día uno, el XP otorgado no tendría cómo revertirse.
+    desde el día uno, retirar una evidencia falsa no tendría dónde quedar escrito.
     """
 
     APROBADO = "aprobado"
@@ -154,47 +116,11 @@ class ClanRole(StrEnum):
     MIEMBRO = "miembro"
 
 
-class ChallengeStatus(StrEnum):
-    PENDIENTE = "pendiente"
-    ACTIVO = "activo"
-    TERMINADO = "terminado"
-    # Cancelado antes de empezar o abandonado por alguien: son el mismo estado porque en
-    # los dos casos el reto no llegó a tener un resultado que contar.
-    CANCELADO = "cancelado"
-
-
-class Division(StrEnum):
-    """Las divisiones de la competición semanal, de menor a mayor.
-
-    Comparten nombre con los rangos por nivel de `game.LEAGUES` porque el vocabulario del
-    género es ese, pero son cosas distintas: el rango dice cuánto has jugado en total y la
-    división, cómo te fue la semana pasada. La interfaz los llama "rango" y "división"
-    justo para que no se confundan.
-    """
-
-    BRONCE = "bronce"
-    PLATA = "plata"
-    ORO = "oro"
-    PLATINO = "platino"
-    DIAMANTE = "diamante"
-
-
-class MovimientoDivision(StrEnum):
-    SUBE = "sube"
-    SIGUE = "sigue"
-    BAJA = "baja"
-
-
 class NotificationType(StrEnum):
     """Tipos de aviso in-app."""
 
     HABITO_PENDIENTE = "habito_pendiente"
     DIA_CERRADO = "dia_cerrado"
-    NIVEL_SUBIDO = "nivel_subido"
-    HP_BAJO = "hp_bajo"
-    CUENTA_BLOQUEADA = "cuenta_bloqueada"
-    CUENTA_DESBLOQUEADA = "cuenta_desbloqueada"
-    RACHA_ROTA = "racha_rota"
     EVIDENCIA_RECHAZADA = "evidencia_rechazada"
     BUDDY_INVITACION = "buddy_invitacion"
     BUDDY_ACEPTADO = "buddy_aceptado"
@@ -205,10 +131,5 @@ class NotificationType(StrEnum):
     CLAN_EXPULSADO = "clan_expulsado"
     CLAN_DISUELTO = "clan_disuelto"
     CLAN_LIDERAZGO = "clan_liderazgo"
-    TEMPORADA_CERRADA = "temporada_cerrada"
-    RETO_ACEPTADO = "reto_aceptado"
-    RETO_TERMINADO = "reto_terminado"
-    LOGRO_DESBLOQUEADO = "logro_desbloqueado"
     # --- Fase 4 ---
-    AJUSTE_SUGERIDO = "ajuste_sugerido"
     HABITO_VERIFICADO = "habito_verificado"

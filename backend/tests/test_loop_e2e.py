@@ -1,7 +1,7 @@
 """El bucle completo, de extremo a extremo (PROJECT.md Fase 2, tarea 10).
 
-Crear hábito → completar con evidencia → ganar XP → subir de nivel → fallar → perder HP →
-bloquearse → recuperarse. Todo por HTTP, con la sesión real y el cierre de día real.
+Crear hábito → completar con evidencia → ver el día completo → cerrarlo → verlo en la boleta.
+Todo por HTTP, con la sesión real y el cierre de día real.
 
 Es el único test de la suite que recorre el producto entero. Los demás comprueban piezas;
 este comprueba que las piezas encajan, que es donde fallan los sistemas que tienen todas
@@ -9,14 +9,11 @@ sus partes bien.
 """
 
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 
-from app.core import game
 from app.core.config import settings
 from app.core.time import local_today
-from app.models.enums import AccountStatus
 from app.services import dayclose as dayclose_service
 from tests.factories import crear_habito
 
@@ -28,7 +25,7 @@ def tres_habitos_fixture(session, user):
     """Tres hábitos de foto que llevan un mes contando.
 
     La antigüedad importa: con `activo_desde` en ayer, los días anteriores no tendrían
-    ningún hábito programado y el recorrido hasta el bloqueo no restaría nada.
+    ningún hábito programado y no habría nada que anotar en ellos.
     """
     desde = local_today(user.timezone) - timedelta(days=30)
     return [
@@ -46,7 +43,7 @@ def _completar(client, habit_id, foto, **campos):
 
 
 class TestBucleCompleto:
-    def test_del_habito_al_nivel(self, auth_client, session, user, tres_habitos, foto):
+    def test_del_habito_al_dia_cerrado(self, auth_client, session, user, tres_habitos, foto):
         # 1. El día empieza vacío.
         dia = auth_client.get(f"{PREFIJO}/dia").json()
         assert dia["resumen"]["programados"] == 3
@@ -59,58 +56,30 @@ class TestBucleCompleto:
             assert respuesta.status_code == 201, respuesta.text
             assert respuesta.json()["evidencia_url"] is not None
 
-        # 3. El día queda completo y el XP ya está sumado.
+        # 3. El día queda completo.
         dia = auth_client.get(f"{PREFIJO}/dia").json()
         assert dia["resumen"]["dia_completo"] is True
-        assert dia["resumen"]["delta_hp_previsto"] == "10.00"
 
-        perfil = auth_client.get(f"{PREFIJO}/users/me").json()
-        assert perfil["xp_total"] == 3 * game.XP_PER_HABIT
-
-        # 4. Al cerrar el día llegan el bonus, las monedas y la racha.
+        # 4. Al cerrarse, queda anotado entero, y el perfil no lleva nada del juego.
         session.refresh(user)
         cierre = dayclose_service.cerrar_dia(session, user, local_today(user.timezone))
         assert cierre.dia_perfecto is True
 
         perfil = auth_client.get(f"{PREFIJO}/users/me").json()
-        assert perfil["xp_total"] == 3 * game.XP_PER_HABIT + game.XP_PERFECT_DAY_BONUS
-        assert perfil["racha_actual"] == 1
+        assert not {"xp_total", "nivel", "hp_actual", "racha_actual", "estado_cuenta"} & set(perfil)
 
-    def test_de_fallar_al_bloqueo_y_de_vuelta(self, auth_client, session, user, tres_habitos, foto):
-        hoy = local_today(user.timezone)
-
-        # Cinco días sin registrar nada: −20 HP diarios hasta el bloqueo.
-        for n in range(5, 0, -1):
-            dayclose_service.cerrar_dia(session, user, hoy - timedelta(days=n))
-
-        perfil = auth_client.get(f"{PREFIJO}/users/me").json()
-        assert perfil["hp_actual"] == "0.00"
-        assert perfil["estado_cuenta"] == AccountStatus.BLOQUEADA.value
-
-        # Bloqueado, el compañero se cierra…
-        assert auth_client.post(f"{PREFIJO}/buddy/invitacion").status_code == 403
-
-        # …pero registrar hábitos sigue abierto: es la única salida.
-        for habit in tres_habitos:
-            assert _completar(auth_client, habit.id, foto).status_code == 201
-
-        session.refresh(user)
-        dayclose_service.cerrar_dia(session, user, hoy)
-
-        perfil = auth_client.get(f"{PREFIJO}/users/me").json()
-        assert perfil["estado_cuenta"] == AccountStatus.ACTIVA.value
-        assert Decimal(perfil["hp_actual"]) == Decimal(game.HP_ON_UNBLOCK)
-
-    def test_el_aviso_de_bloqueo_llega_al_buzon(self, auth_client, session, user, tres_habitos):
+    def test_fallar_días_no_bloquea_nada(self, auth_client, session, user, tres_habitos, foto):
+        """Sin vida no hay bloqueo (ADR-046): cinco días sin hacer nada dejan cinco días
+        anotados a cero, y todo sigue abierto, el compañero incluido."""
         hoy = local_today(user.timezone)
         for n in range(5, 0, -1):
             dayclose_service.cerrar_dia(session, user, hoy - timedelta(days=n))
+
+        assert auth_client.post(f"{PREFIJO}/buddy/invitacion").status_code == 201
+        assert _completar(auth_client, tres_habitos[0].id, foto).status_code == 201
 
         avisos = auth_client.get(f"{PREFIJO}/notificaciones").json()
-        tipos = {a["tipo"] for a in avisos["items"]}
-
-        assert "cuenta_bloqueada" in tipos
-        assert avisos["no_leidas"] > 0
+        assert {a["tipo"] for a in avisos["items"]} == {"dia_cerrado"}
 
     def test_la_boleta_refleja_lo_ocurrido(self, auth_client, session, user, tres_habitos, foto):
         hoy = local_today(user.timezone)
@@ -133,7 +102,6 @@ class TestBucleCompleto:
 
         dia = auth_client.get(f"{PREFIJO}/dia").json()
         assert dia["resumen"]["cumplidos"] == 0
-        assert auth_client.get(f"{PREFIJO}/users/me").json()["xp_total"] == 0
 
 
 class TestExportacionPorHttp:
@@ -168,14 +136,3 @@ class TestPanelDeModeracion:
 
         assert respuesta.status_code == 200
         assert respuesta.json() == {"pendientes": 0, "items": []}
-
-
-class TestReglasPublicadas:
-    def test_el_frontend_puede_leer_el_balance_sin_duplicarlo(self, auth_client):
-        """Recalibrar el balance no debe exigir un despliegue del frontend: las cifras se
-        sirven desde aquí."""
-        reglas = auth_client.get(f"{PREFIJO}/meta/game-rules").json()
-
-        assert reglas["hp_max"] == game.HP_MAX
-        assert reglas["difficulty_multipliers"]["dificil"] == 2.0
-        assert len(reglas["leagues"]) == 5

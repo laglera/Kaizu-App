@@ -1,18 +1,20 @@
 # Kaizu
 
-App de hábitos gamificada: evidencia real por cada hábito, progresión con riesgo (XP, niveles, HP,
-racha) y comunidad como motor de compromiso. Sin dinero ni apuestas de por medio.
+App de hábitos y agenda: tareas de cada día que se demuestran con evidencia real, tareas sueltas
+para un día concreto, y un panel con el año y el mes de un vistazo. No es un juego: sin puntos,
+niveles, vida ni rachas ([ADR-046](ARCHITECTURE.md#adr-046--fuera-el-juego-sin-vida-xp-niveles-rachas-ligas-retos-ni-insignias)).
+Sin dinero de por medio.
 
 - [PROJECT.md](PROJECT.md) — visión, alcance y fases.
-- [DECISIONS.md](DECISIONS.md) — balance del juego y correcciones de producto.
+- [DECISIONS.md](DECISIONS.md) — correcciones de producto (y el balance del juego que hubo).
 - [ARCHITECTURE.md](ARCHITECTURE.md) — decisiones técnicas y su porqué.
 - [DEPLOY.md](DEPLOY.md) — runbook de puesta en producción.
 - [MOVIL.md](MOVIL.md) — la app en el móvil y el camino a las tiendas.
 
-**Estado**: Fase 8 cerrada. El MVP (Fase 2) funciona de punta a punta —registrar el hábito con
-evidencia, ganar XP, subir de nivel, fallar y perder vida, bloquearse y recuperarse—, encima está
-la capa social de la Fase 3, la app se adapta con la Fase 4, en la 6 se instala en el móvil, en la
-7 se entra con Google y en la 8 se puede abrir al público sin imprudencia.
+**Estado**: Fase 8 cerrada, y desde octubre de 2026 simplificada a una pantalla y sin juego. Se
+registra el hábito con evidencia, el día se cierra y queda en el historial, y se agendan tareas
+sueltas; en la 6 se instala en el móvil, en la 7 se entra con Google y en la 8 se puede abrir al
+público sin imprudencia.
 
 **No se cobra nada, y ya no hay por dónde hacerlo.** La suscripción de la Fase 5 —con su
 pasarela, sus temas de color y su analítica larga— se ha retirado entera: no hay precio, ni
@@ -44,9 +46,9 @@ que cambia en cada visita. Las capturas están en [`capturas/`](capturas/).
 |---|---|
 | Acceso | Entrar, crear cuenta, recuperar la contraseña, verificar el correo y entrar con Google |
 | Tareas de hoy | Marcarlas (con un toque, una nota, una foto o un vídeo), deshacer, añadir una nueva —nombre y cómo se demuestra—, que cuenta desde mañana |
-| Resumen anual | 53 semanas de días pintados según lo hecho, con racha, mejor racha, vida y nivel |
+| Resumen anual | 53 semanas de días pintados según lo hecho, con días completos, tareas hechas y cumplimiento |
 | Calendario | El mes, navegable un año hacia atrás, con lo que se hizo cada día. Tocar un día lo abre al lado |
-| Agenda | Tareas sueltas para un día concreto: se agendan desde el día elegido, se tachan y se quitan. No cuentan para el juego ([ADR-045](ARCHITECTURE.md#adr-045--agenda-por-días-tareas-sueltas-con-fecha-fuera-del-juego)) |
+| Agenda | Tareas sueltas para un día concreto: se agendan desde el día elegido, se tachan y se quitan. No entran en el historial del día ([ADR-045](ARCHITECTURE.md#adr-045--agenda-por-días-tareas-sueltas-con-fecha-fuera-del-juego)) |
 | Cuenta | Un desplegable: consentimiento de evidencia, descargar los datos, borrar la cuenta (con contraseña o con Google, [ADR-038](ARCHITECTURE.md#adr-038--borrar-la-cuenta-se-confirma-con-la-credencial-que-esa-cuenta-tenga)) y salir |
 | En el móvil | Se instala desde el navegador y se abre como una app, con su pantalla para cuando no hay red |
 
@@ -59,9 +61,9 @@ vuelva a dar una:
 |---|---|
 | Cuenta | Sesión con rotación de refresh, borrado en cascada real, vincular y desvincular Google, cambiar o poner contraseña |
 | Hábitos | Catálogo de 49 predefinidos, días concretos, métrica y objetivo, dificultad, cooldown de 7 días, archivado en vez de borrado |
-| Juego | HP con daño normalizado, XP con multiplicador de dificultad y bonus de racha, 50 niveles en 5 ligas, bloqueo a 0 de vida y recuperación en 24 h |
+| Historial | El cierre de cada día anota cuántas tareas tocaban y cuántas se hicieron, y de ahí salen el resumen anual y el calendario |
 | Cierre de día | Worker propio, por zona horaria, corte a las 04:00 locales, idempotente y con recuperación de atrasos |
-| Social | Compañero, clanes de 3 a 6 con tablón, ligas semanales, retos, insignias y avisos push |
+| Social | Compañero, clanes de 3 a 6 con tablón y avisos push |
 | Integridad | Huella perceptual de cada foto, cola de revisión, reporte, moderación y suspensión |
 | Datos | Boleta, analítica, exportación en JSON y CSV, retención de 90 días |
 | Aguanta abierta | Límite de peticiones donde se entra sin credenciales, cabeceras de seguridad y una política de contenido con nonce en cada respuesta ([ADR-036](ARCHITECTURE.md#adr-036--el-límite-de-peticiones-se-cuenta-en-memoria-por-ip-y-solo-por-correo-donde-el-daño-es-el-correo), [ADR-037](ARCHITECTURE.md#adr-037--las-cabeceras-de-seguridad-y-una-csp-con-nonce-que-se-genera-en-el-proxy)) |

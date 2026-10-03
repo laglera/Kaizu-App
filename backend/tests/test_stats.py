@@ -3,9 +3,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-import pytest
-
-from app.core import game
 from app.core.time import local_today
 from app.models.day_close import DayClose
 from app.services import export as export_service
@@ -13,18 +10,12 @@ from app.services import stats as stats_service
 from tests.factories import crear_habito, crear_log
 
 
-def _cierre(session, user, dia, programados, cumplidos, hp=Decimal(80), xp_bonus=0):
+def _cierre(session, user, dia, programados, cumplidos):
     fila = DayClose(
         user_id=user.id,
         fecha_local=dia,
         habitos_programados=programados,
         habitos_cumplidos=cumplidos,
-        hp_antes=hp,
-        hp_despues=hp,
-        delta_hp=Decimal(10) if cumplidos >= programados else Decimal(-5),
-        racha_antes=0,
-        racha_resultante=cumplidos,
-        xp_bonus=xp_bonus,
     )
     session.add(fila)
     session.commit()
@@ -103,9 +94,7 @@ class TestBoleta:
 
 
 class TestResumenHoy:
-    def test_enseña_los_dos_deltas(self, session, user):
-        """El delta previsto convierte el panel en un marcador de lo perdido; el de día
-        completo lo convierte en un motivo para levantarse del sofá."""
+    def test_cuenta_las_que_tocan_y_las_que_faltan(self, session, user):
         hoy = local_today(user.timezone)
         habitos = [
             crear_habito(session, user, nombre=f"H{n}", activo=True, activo_desde=hoy)
@@ -115,9 +104,7 @@ class TestResumenHoy:
 
         resumen = stats_service.resumen_hoy(session, user)
 
-        assert resumen.pendientes == 3
-        assert resumen.delta_hp_previsto == Decimal("-12.5")
-        assert resumen.delta_hp_si_completo == Decimal(10)
+        assert (resumen.programados, resumen.cumplidos, resumen.pendientes) == (4, 1, 3)
         assert resumen.dia_completo is False
 
 
@@ -159,7 +146,7 @@ class TestExportacion:
         assert len(lineas) == 2
         assert "Leer" in lineas[1]
 
-    def test_el_csv_de_dias_reproduce_la_serie_de_hp(self, session, user):
+    def test_el_csv_de_dias_lleva_un_dia_por_fila(self, session, user):
         hoy = local_today(user.timezone)
         _cierre(session, user, hoy - timedelta(days=1), 3, 3)
 
@@ -167,33 +154,6 @@ class TestExportacion:
 
         assert lineas[0].startswith("fecha_local,habitos_programados")
         assert len(lineas) == 2
-
-
-class TestBalanceReproducible:
-    def test_la_simulacion_a_treinta_dias_coincide_con_el_documento(self, session, user):
-        """La tabla de DECISIONS.md §2.1 recorrida de verdad: 50% de cumplimiento con 4
-        hábitos bloquea la cuenta el día 20."""
-        from app.core import scoring
-        from app.models.enums import AccountStatus
-
-        hp = Decimal(game.HP_MAX)
-        for dia in range(1, 31):
-            hp = scoring.aplicar_hp(hp, scoring.delta_hp(4, 2), game.HP_MAX)
-            if hp == 0:
-                assert dia == 20
-                break
-        else:
-            pytest.fail("El 50% de cumplimiento debería bloquear antes del día 30")
-
-        assert AccountStatus.BLOQUEADA  # el estado existe y es el que aplica el cierre
-
-    def test_el_dia_perfecto_sostenido_se_queda_en_el_tope(self):
-        from app.core import scoring
-
-        hp = Decimal(50)
-        for _ in range(30):
-            hp = scoring.aplicar_hp(hp, scoring.delta_hp(4, 4), game.HP_MAX)
-        assert hp == Decimal(game.HP_MAX)
 
 
 def test_fecha_de_referencia_estable():

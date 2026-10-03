@@ -1,9 +1,4 @@
-"""El día en curso y el registro de evidencia: el bucle central del producto.
-
-**Estos endpoints no exigen cuenta desbloqueada.** Es deliberado y está explicado en
-`api/deps.py`: la salida del bloqueo por HP 0 es completar un día, así que impedir
-registrar hábitos a quien está bloqueado convertiría el bloqueo en una salida sin puerta.
-"""
+"""El día en curso y el registro de evidencia: el bucle central del producto."""
 
 from decimal import Decimal
 
@@ -41,7 +36,6 @@ def _habito_del_dia(habit, log) -> HabitDelDia:  # noqa: ANN001
         nombre=habit.nombre,
         criterio_exito=habit.criterio_exito,
         tipo_evidencia=habit.tipo_evidencia,
-        dificultad=str(habit.dificultad),
         metrica_nombre=habit.metrica_nombre,
         metrica_unidad=habit.metrica_unidad,
         log=_salida(log) if log is not None else None,
@@ -61,8 +55,6 @@ def dia_en_curso(session: SessionDep, user: CurrentUser) -> DiaOut:
             cumplidos=resumen.cumplidos,
             pendientes=resumen.pendientes,
             dia_completo=resumen.dia_completo,
-            delta_hp_previsto=resumen.delta_hp_previsto,
-            delta_hp_si_completo=resumen.delta_hp_si_completo,
         ),
         habitos=[_habito_del_dia(h, logs.get(h.id)) for h in habitos],
     )

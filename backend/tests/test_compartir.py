@@ -75,16 +75,16 @@ class TestPrivacidad:
     def test_es_una_copia_y_no_una_consulta(self, session, user):
         """Compartir una vez no puede convertirse en publicar para siempre: si el enlace
         consultara en vivo, iría enseñando cada día lo que la persona hace hoy."""
-        user.racha_actual = 3
+        user.display_name = "Antes"
         session.add(user)
         session.commit()
         tarjeta = compartir_service.compartir(session, user)
 
-        user.racha_actual = 99
+        user.display_name = "Después"
         session.add(user)
         session.commit()
 
-        assert compartir_service.leer(session, tarjeta.slug).datos["racha_actual"] == 3
+        assert compartir_service.leer(session, tarjeta.slug).datos["nombre"] == "Antes"
 
 
 class TestApi:
@@ -129,7 +129,4 @@ class TestApi:
             "cumplimiento",
             "habitos_cumplidos",
             "evidencias",
-            "nivel",
-            "racha_actual",
-            "racha_maxima",
         }

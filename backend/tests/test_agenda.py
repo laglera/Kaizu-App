@@ -166,9 +166,8 @@ class TestApi:
     def test_necesita_sesion(self, client):
         assert client.get(f"{API}/agenda?desde=2026-10-01&hasta=2026-10-02").status_code == 401
 
-    def test_no_toca_el_juego(self, auth_client, session, user):
-        """Ni XP, ni vida, ni el resumen del día: agendar y tachar no mueve nada de eso."""
-        antes = (user.xp_total, user.hp_actual, user.racha_actual)
+    def test_no_toca_el_resumen_del_dia(self, auth_client, session, user):
+        """Agendar y tachar no cambia lo que el cierre anota: eso son los hábitos."""
         dia_antes = auth_client.get(f"{API}/dia").json()["resumen"]
 
         tarea = auth_client.post(
@@ -176,8 +175,6 @@ class TestApi:
         ).json()
         auth_client.patch(f"{API}/agenda/{tarea['id']}", json={"hecha": True})
 
-        session.refresh(user)
-        assert (user.xp_total, user.hp_actual, user.racha_actual) == antes
         assert auth_client.get(f"{API}/dia").json()["resumen"] == dia_antes
 
 

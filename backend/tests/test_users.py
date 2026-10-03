@@ -75,13 +75,12 @@ def test_no_se_admite_una_zona_horaria_inventada(auth_client):
     )
 
 
-def test_el_perfil_no_deja_tocar_el_estado_del_juego(auth_client, user):
-    """Un `PATCH` con XP y nivel tiene que ser inofensivo, no una subida de nivel gratis."""
-    auth_client.patch(f"{API}/users/me", json={"xp_total": 999999, "nivel": 50})
+def test_el_perfil_ignora_los_campos_que_no_conoce(auth_client, user):
+    """Un `PATCH` con campos que no están en el contrato tiene que ser inofensivo."""
+    respuesta = auth_client.patch(f"{API}/users/me", json={"xp_total": 999999, "es_admin": True})
 
-    cuerpo = auth_client.get(f"{API}/users/me").json()
-    assert cuerpo["xp_total"] == 0
-    assert cuerpo["nivel"] == 1
+    assert respuesta.status_code == 200
+    assert auth_client.get(f"{API}/users/me").json()["es_admin"] is False
 
 
 def test_el_consentimiento_de_evidencia_se_puede_retirar_y_volver_a_dar(auth_client):

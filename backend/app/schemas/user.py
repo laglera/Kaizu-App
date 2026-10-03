@@ -1,12 +1,10 @@
 """Contratos del perfil de usuario."""
 
 from datetime import date, datetime
-from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.time import is_valid_timezone
-from app.models.enums import AccountStatus
 
 
 class UserPublic(BaseModel):
@@ -22,8 +20,6 @@ class UserPublic(BaseModel):
     display_name: str | None
     avatar_url: str | None = None
     bio: str | None
-    nivel: int
-    racha_actual: int
 
 
 class UserMe(UserPublic):
@@ -33,11 +29,6 @@ class UserMe(UserPublic):
     email_verificado: bool
     timezone: str
     fecha_nacimiento: date
-    xp_total: int
-    hp_actual: Decimal
-    hp_max: int
-    racha_maxima: int
-    estado_cuenta: AccountStatus
     # La interfaz enseña el enlace al panel de moderación solo a quien lo tiene. La
     # autorización real la hace el backend en cada endpoint; esto solo evita un enlace
     # que lleva a un 403.

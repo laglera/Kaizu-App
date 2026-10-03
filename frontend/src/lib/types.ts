@@ -1,70 +1,35 @@
 /**
  * Tipos del dominio, espejo de los schemas del backend.
  *
- * Se escriben a mano en lugar de generarse del OpenAPI: en Fase 1 el contrato es
- * pequeño y un generador añade un paso de build que hay que mantener. Si la superficie
- * crece como se espera en Fase 2, merecerá la pena cambiar de opinión.
+ * Se escriben a mano en lugar de generarse del OpenAPI: el contrato que usa la web es
+ * pequeño —una pantalla (ADR-044)— y un generador añade un paso de build que mantener.
+ *
+ * Solo está lo que el frontend usa. El backend sirve más, y lo que se dejó de pintar se
+ * quitó de aquí con su pantalla; el juego (vida, XP, niveles, rachas) se quitó también
+ * del backend (ADR-046).
  */
 
 export type EvidenceType = "foto" | "video" | "texto" | "checkbox";
-export type Difficulty = "facil" | "medio" | "dificil";
 export type Frequency = "diario" | "semanal" | "personalizado";
-export type AccountStatus = "activa" | "bloqueada";
 
-export type HabitCategory =
-  | "salud"
-  | "ejercicio"
-  | "alimentacion"
-  | "sueno"
-  | "lectura"
-  | "aprendizaje"
-  | "social"
-  | "pantalla"
-  | "meta_personal";
-
-export type UserPublic = {
+export type UserMe = {
   id: number;
   username: string;
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
-  nivel: number;
-  racha_actual: number;
-};
-
-export type UserMe = UserPublic & {
   email: string;
   email_verificado: boolean;
   timezone: string;
   fecha_nacimiento: string;
-  xp_total: number;
-  hp_actual: string;
-  hp_max: number;
-  racha_maxima: number;
-  estado_cuenta: AccountStatus;
   es_admin: boolean;
-  /** Fase 7: con qué puede entrar esta cuenta. El perfil no ofrece quitar Google a
-      quien se quedaría sin ninguna forma de entrar. */
+  /** Con qué puede entrar esta cuenta: el borrado pide la contraseña o pasa por Google. */
   tiene_password: boolean;
   google_vinculado: boolean;
   consent_evidencia: boolean;
-  /** Fase 4: permiso para mandar las fotos al verificador de plausibilidad. */
+  /** Permiso para mandar las fotos al verificador de plausibilidad. */
   consent_ia: boolean;
   creado_en: string;
-};
-
-export type HabitTemplate = {
-  id: number;
-  slug: string;
-  nombre: string;
-  descripcion: string;
-  categoria: HabitCategory;
-  criterio_exito: string;
-  tipo_evidencia: EvidenceType;
-  dificultad: Difficulty;
-  metrica_nombre: string | null;
-  metrica_unidad: string | null;
-  meta_metrica: string | null;
 };
 
 export type Habit = {
@@ -74,7 +39,6 @@ export type Habit = {
   descripcion: string | null;
   criterio_exito: string;
   tipo_evidencia: EvidenceType;
-  dificultad: Difficulty;
   frecuencia: Frequency;
   /** 0 = lunes … 6 = domingo, igual que `Date.prototype.getDay()` desplazado. */
   dias_programados: number[];
@@ -82,7 +46,6 @@ export type Habit = {
   metrica_unidad: string | null;
   /** El objetivo de la métrica: "30" minutos. Decimal en texto, como el resto de cifras. */
   meta_metrica: string | null;
-  /** Verificación automática (Fase 4). `null` = este hábito se registra a mano. */
   activo: boolean;
   activo_desde: string | null;
   inactivo_desde: string | null;
@@ -92,15 +55,6 @@ export type Habit = {
   creado_en: string;
 };
 
-export type ActiveHabitsSummary = {
-  activos: number;
-  minimo: number;
-  maximo: number;
-  /** Cuántos activos se marcan sin demostrar nada, y cuántos caben (Fase 4). */
-  sin_evidencia: number;
-  max_sin_evidencia: number;
-};
-
 export type TokenPair = {
   access_token: string;
   refresh_token: string;
@@ -108,60 +62,8 @@ export type TokenPair = {
   expires_in: number;
 };
 
-export type League = { name: string; from_level: number; to_level: number };
-
-export type GameRules = {
-  hp_max: number;
-  damage_full_fail_day: number;
-  heal_full_success_day: number;
-  hp_on_unblock: number;
-  xp_per_habit: number;
-  xp_perfect_day_bonus: number;
-  max_level: number;
-  habit_change_cooldown_days: number;
-  xp_level_base: number;
-  xp_level_step: number;
-  streak_bonus_per_week: number;
-  streak_bonus_cap: number;
-  difficulty_multipliers: Record<Difficulty, number>;
-  hp_low_threshold: number;
-  leagues: League[];
-};
-
-export const CATEGORIAS: Record<HabitCategory, string> = {
-  salud: "Salud",
-  ejercicio: "Ejercicio",
-  alimentacion: "Alimentación",
-  sueno: "Sueño",
-  lectura: "Lectura",
-  aprendizaje: "Aprendizaje",
-  social: "Social",
-  pantalla: "Pantalla",
-  meta_personal: "Meta personal",
-};
-
-export const DIFICULTADES: Record<Difficulty, string> = {
-  facil: "Fácil",
-  medio: "Medio",
-  dificil: "Difícil",
-};
-
-export const EVIDENCIAS: Record<EvidenceType, string> = {
-  foto: "Foto",
-  video: "Vídeo",
-  texto: "Texto",
-  checkbox: "Sin evidencia",
-};
-
-export const DIAS = ["L", "M", "X", "J", "V", "S", "D"] as const;
-
-// --- Fase 2: el núcleo del juego ---
-
 export type LogStatus = "aprobado" | "en_revision" | "rechazado";
 export type ModerationFlag = "ninguna" | "duplicada" | "contenido" | "reportada" | "implausible";
-export type VeredictoIA = "no_evaluada" | "plausible" | "dudosa";
-export type ReportReason = "contenido_inapropiado" | "no_demuestra_habito" | "reutilizada" | "otro";
-export type BuddyStatus = "pendiente" | "aceptada" | "terminada";
 
 export type HabitLog = {
   id: number;
@@ -177,7 +79,6 @@ export type HabitLog = {
   evidencia_purgada: boolean;
   valor_metrica: string | null;
   nota: string | null;
-  xp_otorgado: number;
 };
 
 export type HabitoDelDia = {
@@ -185,7 +86,6 @@ export type HabitoDelDia = {
   nombre: string;
   criterio_exito: string;
   tipo_evidencia: EvidenceType;
-  dificultad: Difficulty;
   metrica_nombre: string | null;
   metrica_unidad: string | null;
   log: HabitLog | null;
@@ -197,24 +97,20 @@ export type ResumenHoy = {
   cumplidos: number;
   pendientes: number;
   dia_completo: boolean;
-  delta_hp_previsto: string;
-  delta_hp_si_completo: string;
 };
 
 export type Dia = { resumen: ResumenHoy; habitos: HabitoDelDia[] };
 
+/** Un día cerrado: cuántas tareas de cada día tocaban y cuántas se hicieron. */
 export type PuntoDiario = {
   fecha: string;
   programados: number;
   cumplidos: number;
-  hp: string;
-  racha: number;
 };
 
 export type MetricaHabito = {
   habit_id: number;
   nombre: string;
-  dificultad: Difficulty;
   programados: number;
   cumplidos: number;
   porcentaje: number;
@@ -224,285 +120,19 @@ export type MetricaHabito = {
   metrica_media: string | null;
 };
 
+/** El historial de días. El panel solo lee `serie`; el resto lo sirve la misma ruta. */
 export type Boleta = {
   desde: string;
   hasta: string;
   dias_con_datos: number;
   dias_perfectos: number;
-  dias_cumplidos: number;
   habitos_programados: number;
   habitos_cumplidos: number;
   cumplimiento: number;
-  xp_ganado: number;
-  nivel: number;
-  liga: string;
-  racha_actual: number;
-  racha_maxima: number;
-  hp_actual: string;
-  hp_max: number;
   evidencias: number;
   serie: PuntoDiario[];
   por_habito: MetricaHabito[];
 };
-
-export type ProgresoNivel = {
-  nivel: number;
-  liga: string;
-  xp_total: number;
-  xp_del_nivel: number;
-  xp_para_siguiente: number;
-};
-
-export type BuddyEstado = {
-  estado: BuddyStatus | null;
-  companero: UserPublic | null;
-  desde: string | null;
-  invitacion_pendiente: { creada_en: string; expira_en: string } | null;
-};
-
-export type Invitacion = { codigo: string; enlace: string; expira_en: string };
-
-export type InvitacionPreview = { solicitante: UserPublic; expira_en: string };
-
-export type DiaDelCompanero = {
-  companero: UserPublic;
-  fecha: string;
-  hp_actual: string;
-  hp_max: number;
-  habitos: HabitoDelDia[];
-  /** Para explicar un día vacío: sin hábitos elegidos, elegidos hoy o con el día libre. */
-  habitos_activos: number;
-  empiezan_el: string | null;
-};
-
-// --- Fase 3: clanes ---
-
-export type ClanRole = "lider" | "miembro";
-
-export type MiembroClan = {
-  usuario: UserPublic;
-  rol: ClanRole;
-  unido_en: string;
-};
-
-export type Clan = {
-  id: number;
-  nombre: string;
-  descripcion: string | null;
-  creado_en: string;
-  max_miembros: number;
-  num_miembros: number;
-  soy_lider: boolean;
-  /** Si el clan valida por pares. Lo enciende quien lidera. */
-  miembros: MiembroClan[];
-};
-
-/** `clan` nulo es el estado normal de quien todavía no está en ninguno. */
-export type EstadoClan = { clan: Clan | null };
-
-/** El enlace recién generado. El código en claro solo viaja aquí, una vez. */
-export type InvitacionClan = { codigo: string; enlace: string };
-
-export type PreviewClan = {
-  nombre: string;
-  descripcion: string | null;
-  num_miembros: number;
-  max_miembros: number;
-  lleno: boolean;
-};
-
-/** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
-export type MensajeClan = {
-  id: number;
-  autor: UserPublic | null;
-  /** Vacío cuando está retirado: el texto no viaja siquiera para no pintarlo. */
-  texto: string;
-  creado_en: string;
-  retirado: boolean;
-  puedo_retirarlo: boolean;
-};
-
-export type Tablon = {
-  clan_id: number;
-  nombre: string;
-  mensajes: MensajeClan[];
-};
-
-export type ClavePush = { activo: boolean; clave_publica: string };
-
-/** Lo que ve quien abre una boleta compartida, con o sin cuenta. Solo agregados. */
-export type TarjetaPublica = {
-  nombre: string;
-  desde: string;
-  hasta: string;
-  dias_con_datos: number;
-  dias_perfectos: number;
-  cumplimiento: number;
-  habitos_cumplidos: number;
-  evidencias: number;
-  nivel: number;
-  racha_actual: number;
-  racha_maxima: number;
-};
-
-export type BoletaCompartida = { slug: string; enlace: string; creada_en: string };
-export type EstadoCompartir = { compartida: BoletaCompartida | null };
-
-export type LogroItem = {
-  slug: string;
-  nombre: string;
-  descripcion: string;
-  desbloqueado: boolean;
-  desbloqueado_en: string | null;
-  progreso: number;
-  umbral: number;
-};
-
-export type Logros = {
-  desbloqueados: number;
-  total: number;
-  items: LogroItem[];
-};
-
-export type ChallengeStatus = "pendiente" | "activo" | "terminado" | "cancelado";
-
-export type LadoDelReto = {
-  usuario: UserPublic;
-  habito: string;
-  dias_cumplidos: number;
-};
-
-export type Reto = {
-  id: number;
-  titulo: string;
-  dias: number;
-  estado: ChallengeStatus;
-  inicio: string | null;
-  fin: string | null;
-  yo: LadoDelReto;
-  rival: LadoDelReto | null;
-  /** `null` mientras está en curso y también en un empate, que es un resultado normal. */
-  ganador_id: number | null;
-  soy_el_ganador: boolean;
-};
-
-export type InvitacionReto = { codigo: string; enlace: string; expira_en: string };
-
-export type PreviewReto = {
-  titulo: string;
-  dias: number;
-  retador: UserPublic;
-  habito_del_retador: string;
-};
-
-export type EstadoRetos = {
-  activo: Reto | null;
-  invitacion_abierta: InvitacionReto | null;
-  historial: Reto[];
-};
-
-export type Division = "bronce" | "plata" | "oro" | "platino" | "diamante";
-export type MovimientoDivision = "sube" | "sigue" | "baja";
-
-export const DIVISIONES: Record<Division, string> = {
-  bronce: "Bronce",
-  plata: "Plata",
-  oro: "Oro",
-  platino: "Platino",
-  diamante: "Diamante",
-};
-
-export type Puesto = {
-  posicion: number;
-  usuario: UserPublic;
-  xp: number;
-  soy_yo: boolean;
-};
-
-export type Clasificacion = {
-  temporada: number;
-  inicio: string;
-  fin: string;
-  abierta: boolean;
-  division: Division;
-  mi_posicion: number | null;
-  mi_xp: number;
-  suben: number;
-  bajan: number;
-  puestos: Puesto[];
-};
-
-export type ResultadoTemporada = {
-  temporada: number;
-  division: Division;
-  posicion: number | null;
-  xp_final: number;
-  movimiento: MovimientoDivision | null;
-};
-
-export type NotificationType =
-  | "habito_pendiente"
-  | "dia_cerrado"
-  | "nivel_subido"
-  | "hp_bajo"
-  | "cuenta_bloqueada"
-  | "cuenta_desbloqueada"
-  | "racha_rota"
-  | "evidencia_rechazada"
-  | "buddy_invitacion"
-  | "buddy_aceptado"
-  | "buddy_dia_completo"
-  | "clan_miembro_nuevo"
-  | "clan_miembro_salio"
-  | "clan_expulsado"
-  | "clan_disuelto"
-  | "clan_liderazgo"
-  | "temporada_cerrada"
-  | "reto_aceptado"
-  | "reto_terminado"
-  | "logro_desbloqueado";
-
-export type Notificacion = {
-  id: number;
-  tipo: NotificationType;
-  titulo: string;
-  cuerpo: string;
-  payload: Record<string, unknown> | null;
-  creada_en: string;
-  leida: boolean;
-};
-
-export type Notificaciones = { no_leidas: number; items: Notificacion[] };
-
-export type Reporte = {
-  id: number;
-  habit_log_id: number;
-  motivo: ReportReason;
-  comentario: string | null;
-  estado: string;
-  creado_en: string;
-};
-
-export type EnCola = {
-  log_id: number;
-  usuario: string;
-  habito: string;
-  criterio_exito: string;
-  fecha_local: string;
-  registrado_en: string;
-  tipo_evidencia: EvidenceType;
-  estado: LogStatus;
-  motivo_revision: ModerationFlag;
-  evidencia_url: string | null;
-  evidencia_texto: string | null;
-  nota: string | null;
-  /** Lo que opinó el verificador de plausibilidad, si opinó (Fase 4). */
-  ia_veredicto: VeredictoIA;
-  ia_motivo: string | null;
-  reportes: Reporte[];
-};
-
-export type ColaModeracion = { pendientes: number; items: EnCola[] };
 
 export const MOTIVOS_REVISION: Record<ModerationFlag, string> = {
   ninguna: "",
@@ -512,119 +142,9 @@ export const MOTIVOS_REVISION: Record<ModerationFlag, string> = {
   implausible: "El verificador no la ve coherente con el hábito",
 };
 
-export const MOTIVOS_REPORTE: Record<ReportReason, string> = {
-  contenido_inapropiado: "Contenido inapropiado",
-  no_demuestra_habito: "No demuestra el hábito",
-  reutilizada: "Foto reutilizada",
-  otro: "Otro motivo",
-};
-
-export const ESTADOS_LOG: Record<LogStatus, string> = {
-  aprobado: "Registrado",
-  en_revision: "En revisión",
-  rechazado: "Retirada",
-};
-
-// --- Fase 4: dificultad adaptativa ---
-
-export type SentidoAjuste = "subir" | "bajar";
-export type MotivoAjuste = "cumplimiento_alto" | "cumplimiento_bajo";
-
-/**
- * Una propuesta del sistema para mover el listón de un hábito.
- *
- * Llega con `titulo` y `texto` ya redactados por el backend: la misma frase viaja en la
- * notificación, y componerla otra vez aquí garantizaría que un día dijesen cosas
- * distintas. Las cifras sueltas vienen además para poder enseñar el antes y el después.
- */
-export type Sugerencia = {
-  id: number;
-  habit_id: number;
-  habito: string;
-  sentido: SentidoAjuste;
-  motivo: MotivoAjuste;
-  titulo: string;
-  texto: string;
-  dificultad_actual: Difficulty;
-  dificultad_nueva: Difficulty | null;
-  meta_actual: string | null;
-  meta_nueva: string | null;
-  metrica_nombre: string | null;
-  metrica_unidad: string | null;
-  ratio_porcentaje: number;
-  dias_observados: number;
-  creada_en: string;
-};
-
-export type Sugerencias = {
-  ventana_dias: number;
-  items: Sugerencia[];
-};
-
-// --- Fase 4: analítica avanzada ---
-
-export type Semana = {
-  inicio: string;
-  programados: number;
-  cumplidos: number;
-  porcentaje: number;
-  xp: number;
-  /** Días de esa semana ya cerrados. La última llega incompleta y no es una caída. */
-  dias_con_datos: number;
-};
-
-export type DiaSemana = {
-  dia: number;
-  nombre: string;
-  programados: number;
-  cumplidos: number;
-  porcentaje: number;
-};
-
-export type DiaCalendario = {
-  fecha: string;
-  programados: number;
-  cumplidos: number;
-  porcentaje: number;
-};
-
-export type TendenciaHabito = {
-  habit_id: number;
-  nombre: string;
-  porcentaje: number;
-  /** `null` = el hábito no existía en el periodo anterior; no hay con qué comparar. */
-  porcentaje_anterior: number | null;
-  delta: number | null;
-  cumplidos: number;
-  programados: number;
-  metrica_nombre: string | null;
-  metrica_unidad: string | null;
-  metrica_total: string | null;
-};
-
-export type Analitica = {
-  desde: string;
-  hasta: string;
-  dias: number;
-  dias_con_datos: number;
-  cumplimiento: number;
-  cumplimiento_anterior: number | null;
-  delta_cumplimiento: number | null;
-  dias_perfectos: number;
-  xp_ganado: number;
-  xp_anterior: number | null;
-  evidencias: number;
-  mejor_dia: DiaSemana | null;
-  peor_dia: DiaSemana | null;
-  semanas: Semana[];
-  por_dia_semana: DiaSemana[];
-  calendario: DiaCalendario[];
-  por_habito: TendenciaHabito[];
-};
-
 // --- Agenda por días (ADR-045) ---
 
-/** Una tarea suelta con fecha. No entra en el juego: ni XP, ni vida, ni racha. */
+/** Una tarea suelta con fecha. No es un hábito: se tacha con un toque y no pide evidencia. */
 export type TareaAgendada = {
   id: number;
   /** Día local en ISO: `2026-10-05`. */

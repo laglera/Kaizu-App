@@ -83,10 +83,10 @@ class TestQueSeEmpuja:
         """El criterio es "¿esto pierde valor si se lee dentro de tres horas?". Un clan de
         seis personas genera decenas de avisos al día y empujarlos todos es la forma más
         rápida de que alguien apague las notificaciones."""
-        assert NotificationType.HABITO_PENDIENTE in push_service.EMPUJABLES
-
-        assert NotificationType.CLAN_MIEMBRO_NUEVO not in push_service.EMPUJABLES
-        assert NotificationType.LOGRO_DESBLOQUEADO not in push_service.EMPUJABLES
+        assert {
+            NotificationType.HABITO_PENDIENTE,
+            NotificationType.EVIDENCIA_RECHAZADA,
+        } == push_service.EMPUJABLES
 
     def test_lo_no_empujable_no_se_envia(self, session, user, con_claves):
         push_service.suscribir(session, user, "https://push.example/abc", "k", "a")
@@ -95,19 +95,10 @@ class TestQueSeEmpuja:
         )
         assert enviados == 0
 
-    def test_cada_tipo_lleva_a_su_pantalla(self):
-        """Un push que abre la portada obliga a buscar aquello de lo que avisaba."""
-        assert push_service.url_de(NotificationType.TEMPORADA_CERRADA) == "/liga"
-        assert push_service.url_de(NotificationType.CUENTA_BLOQUEADA) == "/bloqueado"
-
-    def test_todo_lo_empujable_tiene_destino_propio(self):
-        """Un tipo empujable sin destino caería en el dashboard por defecto y el aviso
-        perdería la mitad de su utilidad."""
-        for tipo in push_service.EMPUJABLES:
-            assert push_service.url_de(tipo) != "/dashboard" or tipo in {
-                NotificationType.HABITO_PENDIENTE,
-                NotificationType.RACHA_ROTA,
-            }
+    def test_todos_llevan_al_panel(self):
+        """El panel es la única pantalla (ADR-044): un destino distinto sería un 404."""
+        for tipo in NotificationType:
+            assert push_service.url_de(tipo) == "/dashboard"
 
 
 class TestAislamiento:

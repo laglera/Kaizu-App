@@ -33,7 +33,11 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 
 ## 3. Alcance funcional (resumen ejecutivo)
 
-> **Desde el 3 de octubre de 2026 la web tiene una sola pantalla con sesión**: el panel con el
+> **Desde el 3 de octubre de 2026 Kaizu no es un juego** ([ADR-046](ARCHITECTURE.md#adr-046--fuera-el-juego-sin-vida-xp-niveles-rachas-ligas-retos-ni-insignias)):
+> fuera la vida, el XP, los niveles y ligas, las rachas, los retos, las insignias y la
+> dificultad. Donde esta visión habla de gamificación, describe lo que hubo.
+>
+> **Y la web tiene una sola pantalla con sesión**: el panel con el
 > resumen anual, las tareas de hoy y el calendario, sobre el sistema visual de cristal
 > ([ADR-044](ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)).
 > Lo que esta tabla y las fases describen sigue en el backend, pero la mayor parte no tiene

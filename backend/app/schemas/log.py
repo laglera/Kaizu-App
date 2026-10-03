@@ -23,7 +23,6 @@ class HabitLogOut(BaseModel):
     evidencia_purgada: bool
     valor_metrica: Decimal | None
     nota: str | None
-    xp_otorgado: int
 
     @classmethod
     def desde_modelo(cls, log, evidencia_url: str | None = None) -> Self:  # noqa: ANN001
@@ -40,7 +39,6 @@ class HabitLogOut(BaseModel):
             evidencia_purgada=log.evidencia_purgada_en is not None,
             valor_metrica=log.valor_metrica,
             nota=log.nota,
-            xp_otorgado=log.xp_otorgado,
         )
 
 
@@ -56,7 +54,6 @@ class HabitDelDia(BaseModel):
     nombre: str
     criterio_exito: str
     tipo_evidencia: EvidenceType
-    dificultad: str
     metrica_nombre: str | None
     metrica_unidad: str | None
     log: HabitLogOut | None
@@ -68,10 +65,6 @@ class ResumenHoyOut(BaseModel):
     cumplidos: int
     pendientes: int
     dia_completo: bool
-    # Lo que pasaría si el día terminase ahora, y lo que pasaría completándolo. El segundo
-    # es el que convierte el panel en un motivo para actuar.
-    delta_hp_previsto: Decimal
-    delta_hp_si_completo: Decimal
 
 
 class DiaOut(BaseModel):

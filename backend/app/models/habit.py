@@ -16,7 +16,6 @@ from sqlmodel import Field, Relationship, SQLModel
 
 from app.db.types import StrEnumType, TZDateTime, utcnow
 from app.models.enums import (
-    Difficulty,
     EvidenceType,
     Frequency,
     HabitCategory,
@@ -65,14 +64,11 @@ class HabitTemplate(SQLModel, table=True):
     tipo_evidencia: EvidenceType = Field(
         sa_column=Column(StrEnumType(EvidenceType, 16), nullable=False)
     )
-    dificultad: Difficulty = Field(
-        default=Difficulty.MEDIO, sa_column=Column(StrEnumType(Difficulty, 16), nullable=False)
-    )
     metrica_nombre: str | None = Field(default=None, max_length=40)
     metrica_unidad: str | None = Field(default=None, max_length=20)
-    # La meta que trae el catálogo ("8.000 pasos"), que el hábito hereda al crearse y la
-    # dificultad adaptativa mueve después. Sin ella, cada usuario tendría que inventarse
-    # su propio objetivo el primer día, que es justo lo que un catálogo evita.
+    # La meta que trae el catálogo ("8.000 pasos"), que el hábito hereda al crearse. Sin
+    # ella, cada usuario tendría que inventarse su propio objetivo el primer día, que es
+    # justo lo que un catálogo evita.
     meta_metrica: Decimal | None = Field(default=None, sa_column=Column(Numeric(10, 2)))
     # Fase 4: la comunidad propone y vota plantillas. El contador existe ya para no migrar
     # el catálogo entero cuando llegue.
@@ -109,9 +105,6 @@ class Habit(SQLModel, table=True):
     tipo_evidencia: EvidenceType = Field(
         sa_column=Column(StrEnumType(EvidenceType, 16), nullable=False)
     )
-    dificultad: Difficulty = Field(
-        default=Difficulty.MEDIO, sa_column=Column(StrEnumType(Difficulty, 16), nullable=False)
-    )
 
     frecuencia: Frequency = Field(
         default=Frequency.DIARIO, sa_column=Column(StrEnumType(Frequency, 16), nullable=False)
@@ -123,17 +116,15 @@ class Habit(SQLModel, table=True):
     # nada que sumar (DECISIONS.md §4.3).
     metrica_nombre: str | None = Field(default=None, max_length=40)
     metrica_unidad: str | None = Field(default=None, max_length=20)
-    # El objetivo de esa métrica: "30 minutos", "20 páginas". Opcional, y no interviene en
-    # el juego —registrar 25 minutos con la meta en 30 sigue contando el día—: es lo que
-    # la dificultad adaptativa de Fase 4 propone mover, y lo que convierte "sube el listón"
-    # en un número concreto que el usuario acepta o rechaza (ADR-023).
+    # El objetivo de esa métrica: "30 minutos", "20 páginas". Opcional, y no decide si el
+    # día cuenta: registrar 25 minutos con la meta en 30 sigue siendo hacerlo.
     meta_metrica: Decimal | None = Field(default=None, sa_column=Column(Numeric(10, 2)))
 
     # --- Pertenencia a la lista activa (DECISIONS.md §2.4) ---
     activo: bool = Field(default=False)
     # Fechas *locales*, no instantes: son las que el cierre de día compara para decidir si
     # un hábito contaba un día concreto. Ambas se fijan al día siguiente del cambio, nunca
-    # al día en curso, para que activar un hábito fácil a las 23:00 no salve el día.
+    # al día en curso: la lista de un día no cambia mientras el día está en marcha.
     activo_desde: date | None = Field(default=None)
     inactivo_desde: date | None = Field(default=None)
     # Momento del último alta o baja de la lista activa: origen del cooldown de 7 días.

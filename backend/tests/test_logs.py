@@ -1,8 +1,8 @@
-"""Registrar evidencia: reglas de acceso, tipos, XP y deshacer.
+"""Registrar evidencia: reglas de acceso, tipos y deshacer.
 
 Es el endpoint que más veces se llama en la vida del producto y el único que escribe en
-el bucket, así que aquí se comprueba tanto la mecánica —qué XP se otorga, cuándo sube el
-nivel— como las barreras: consentimiento, tipo de evidencia y día correcto.
+el bucket, así que aquí se comprueban sobre todo las barreras: consentimiento, tipo de
+evidencia y día correcto.
 """
 
 from datetime import date, timedelta
@@ -10,10 +10,9 @@ from decimal import Decimal
 
 import pytest
 
-from app.core import game
 from app.core.errors import ConflictError, ForbiddenError
 from app.core.time import local_today
-from app.models.enums import Difficulty, EvidenceType, LogStatus, ModerationFlag
+from app.models.enums import EvidenceType, LogStatus, ModerationFlag
 from app.services import logs as logs_service
 from tests.factories import crear_habito, crear_usuario
 
@@ -61,26 +60,6 @@ class TestRegistrar:
         guardado = bucket[log.evidencia_key]
         assert guardado.startswith(b"\xff\xd8")  # cabecera JPEG
         assert b"Exif" not in guardado[:2048]
-
-    def test_otorga_xp_y_lo_suma_al_usuario(self, session, user, habito, foto):
-        log = _subir(session, user, habito, foto)
-        assert log.xp_otorgado == game.XP_PER_HABIT  # dificultad fácil, sin racha
-        assert user.xp_total == game.XP_PER_HABIT
-
-    def test_la_dificultad_multiplica_el_xp(self, session, user, foto):
-        dificil = crear_habito(
-            session,
-            user,
-            dificultad=Difficulty.DIFICIL,
-            activo=True,
-            activo_desde=local_today(user.timezone),
-        )
-        assert _subir(session, user, dificil, foto).xp_otorgado == 20
-
-    def test_el_xp_del_registro_sube_de_nivel(self, session, user, habito, foto):
-        user.xp_total = 65  # el nivel 2 empieza en 70
-        _subir(session, user, habito, foto)
-        assert user.nivel == 2
 
     def test_guarda_la_metrica_de_la_boleta(self, session, user, habito, foto):
         log = _subir(session, user, habito, foto, valor_metrica=Decimal(35))
@@ -238,13 +217,13 @@ class TestReutilizacionDeEvidencia:
 
 
 class TestDeshacer:
-    def test_deshacer_devuelve_el_xp_y_borra_el_objeto(self, session, user, habito, foto, bucket):
+    def test_deshacer_borra_el_registro_y_el_objeto(self, session, user, habito, foto, bucket):
         log = _subir(session, user, habito, foto)
         clave = log.evidencia_key
 
         logs_service.borrar(session, user, log)
 
-        assert user.xp_total == 0
+        assert logs_service.logs_del_dia(session, user) == {}
         assert clave not in bucket
 
     def test_no_se_puede_deshacer_un_dia_cerrado(self, session, user, habito, foto):
@@ -296,7 +275,7 @@ class TestDiaYaCerrado:
     def test_volver_a_un_día_cerrado_cambiando_de_zona_no_deja_registrarlo(
         self, session, user, habito, foto
     ):
-        # Madrid, las 05:00 del día siguiente: el día ya se ha cerrado y ha restado vida.
+        # Madrid, las 05:00 del día siguiente: el día ya se ha cerrado y está anotado.
         # En Los Ángeles aún son las 20:00 de ese mismo día, y cambiar la zona en el
         # perfil lo convierte otra vez en «hoy».
         from app.services import dayclose as dayclose_service
@@ -308,7 +287,6 @@ class TestDiaYaCerrado:
         with pytest.raises(ConflictError) as error:
             _subir(session, user, habito, foto)
         assert error.value.code == "dia_cerrado"
-        assert user.xp_total == 0
 
     def test_tampoco_se_deshace_lo_que_el_cierre_ya_contó(self, session, user, habito, foto):
         from app.services import dayclose as dayclose_service

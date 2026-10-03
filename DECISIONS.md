@@ -45,6 +45,11 @@ saturado donde los números no serán accionables.
 
 ## 2. Balance del juego
 
+> **Retirado entero el 3 de octubre de 2026** ([ADR-046](ARCHITECTURE.md#adr-046--fuera-el-juego-sin-vida-xp-niveles-rachas-ligas-retos-ni-insignias)).
+> Kaizu dejó de ser un juego: no hay vida, ni XP, ni niveles, ni rachas. Las tablas de esta
+> sección se conservan como registro de lo que hubo y de por qué se calibró así. Lo que sigue
+> vigente es §2.4 (la lista de hábitos), con la razón reescrita en el ADR.
+
 ### 2.1 HP
 
 | Parámetro | Valor | Razón |

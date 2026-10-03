@@ -24,15 +24,11 @@ from app.routers import (
     cron,
     habits,
     health,
-    ligas,
-    logros,
     logs,
     meta,
     notifications,
     progress,
     push,
-    retos,
-    sugerencias,
     tablon,
     users,
 )
@@ -101,13 +97,9 @@ app.include_router(logs.router, prefix=settings.API_V1_PREFIX)
 app.include_router(progress.router, prefix=settings.API_V1_PREFIX)
 app.include_router(buddy.router, prefix=settings.API_V1_PREFIX)
 app.include_router(clanes.router, prefix=settings.API_V1_PREFIX)
-app.include_router(ligas.router, prefix=settings.API_V1_PREFIX)
-app.include_router(retos.router, prefix=settings.API_V1_PREFIX)
-app.include_router(logros.router, prefix=settings.API_V1_PREFIX)
 app.include_router(compartir.router, prefix=settings.API_V1_PREFIX)
 app.include_router(push.router, prefix=settings.API_V1_PREFIX)
 app.include_router(tablon.router, prefix=settings.API_V1_PREFIX)
-app.include_router(sugerencias.router, prefix=settings.API_V1_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_V1_PREFIX)
 app.include_router(admin.router, prefix=settings.API_V1_PREFIX)
 app.include_router(cron.router, prefix=settings.API_V1_PREFIX)

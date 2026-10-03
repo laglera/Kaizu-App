@@ -49,15 +49,12 @@ POR_HORA: tuple[tuple[str, Callable[[datetime], object]], ...] = (
     ("close_day", jobs.close_day),
     ("remind_pending", jobs.remind_pending),
     ("purge_evidence", jobs.purge_evidence),
-    ("suggest_adjustments", jobs.suggest_adjustments),
 )
 
 # Jobs que miran el estado de la base de datos y no el reloj de nadie: un plazo vencido
 # sigue vencido. Repetirlos por cada hora recuperada daría exactamente el mismo resultado,
 # así que corren una sola vez por tick.
 DEL_INSTANTE: tuple[tuple[str, Callable[[datetime], object]], ...] = (
-    ("close_season", jobs.close_season),
-    ("close_challenges", jobs.close_challenges),
     ("check_plausibility", jobs.check_plausibility),
 )
 

@@ -1,6 +1,5 @@
 import { fechaDia } from "@/lib/fechas";
 import { type Historial, type Nivel, diasCompletos, nivel, semanasHasta } from "@/lib/historial";
-import type { UserMe } from "@/lib/types";
 
 /**
  * Cómo se pinta cada nivel, compartido con el calendario para que un mismo día tenga el
@@ -35,18 +34,13 @@ const DIAS_ETIQUETADOS = ["L", "", "X", "", "V", "", ""];
  * derecha (`direction: rtl` en el contenedor): lo reciente es lo que se viene a mirar, y
  * sin eso la primera vista en el móvil sería el otoño pasado.
  */
-export function ResumenAnual({
-  historial,
-  hoy,
-  usuario,
-}: {
-  historial: Historial;
-  hoy: string;
-  usuario: UserMe;
-}) {
+export function ResumenAnual({ historial, hoy }: { historial: Historial; hoy: string }) {
   const semanas = semanasHasta(hoy);
+  const dias = Object.values(historial);
   const completos = diasCompletos(historial);
-  const conTareas = Object.values(historial).filter((d) => d.programados > 0).length;
+  const conTareas = dias.filter((d) => d.programados > 0).length;
+  const programadas = dias.reduce((total, d) => total + d.programados, 0);
+  const hechas = dias.reduce((total, d) => total + d.cumplidos, 0);
   const textoCompletos = completos === 1 ? "1 día completo" : `${completos} días completos`;
 
   return (
@@ -54,16 +48,18 @@ export function ResumenAnual({
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
           <h2 id="titulo-resumen">Tu año</h2>
-          <p className="text-texto-suave mt-0.5 text-sm">
-            {textoCompletos} en los últimos doce meses
-          </p>
+          <p className="text-texto-suave mt-0.5 text-sm">Los últimos doce meses</p>
         </div>
 
+        {/* Recuentos de lo hecho y nada más (ADR-046): ni rachas que se rompen, ni vida
+            que se pierde, ni niveles. Lo que se ve es lo que pasó. */}
         <dl className="flex gap-6 text-sm">
-          <Cifra etiqueta="Racha" valor={`${usuario.racha_actual}`} />
-          <Cifra etiqueta="Mejor racha" valor={`${usuario.racha_maxima}`} />
-          <Cifra etiqueta="Vida" valor={`${Number(usuario.hp_actual)}/${usuario.hp_max}`} />
-          <Cifra etiqueta="Nivel" valor={`${usuario.nivel}`} />
+          <Cifra etiqueta="Días completos" valor={`${completos}`} />
+          <Cifra etiqueta="Tareas hechas" valor={`${hechas}`} />
+          <Cifra
+            etiqueta="Cumplimiento"
+            valor={programadas > 0 ? `${Math.round((100 * hechas) / programadas)} %` : "—"}
+          />
         </dl>
       </div>
 

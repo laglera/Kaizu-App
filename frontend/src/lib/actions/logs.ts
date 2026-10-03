@@ -22,7 +22,6 @@ export type EstadoRegistro = {
   error?: string;
   /** Código estable del backend: la interfaz ramifica por él, no por el texto. */
   codigo?: string;
-  xp?: number;
   enRevision?: boolean;
 };
 
@@ -63,7 +62,7 @@ export async function completarHabito(
   }
 
   refresh();
-  return { xp: log.xp_otorgado, enRevision: log.estado === "en_revision" };
+  return { enRevision: log.estado === "en_revision" };
 }
 
 export async function deshacerRegistro(logId: number): Promise<EstadoRegistro> {

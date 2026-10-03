@@ -151,7 +151,6 @@ def crear_custom(session: Session, user: User, datos: HabitCreate) -> Habit:
         descripcion=datos.descripcion,
         criterio_exito=datos.criterio_exito.strip(),
         tipo_evidencia=datos.tipo_evidencia,
-        dificultad=datos.dificultad,
         frecuencia=datos.frecuencia,
         dias_programados=datos.mascara_dias,
         metrica_nombre=datos.metrica_nombre,
@@ -173,7 +172,6 @@ def crear_desde_template(session: Session, user: User, datos: HabitFromTemplate)
         descripcion=datos.descripcion or plantilla.descripcion,
         criterio_exito=(datos.criterio_exito or plantilla.criterio_exito).strip(),
         tipo_evidencia=datos.tipo_evidencia or plantilla.tipo_evidencia,
-        dificultad=datos.dificultad or plantilla.dificultad,
         frecuencia=datos.frecuencia,
         dias_programados=datos.mascara_dias,
         metrica_nombre=datos.metrica_nombre or plantilla.metrica_nombre,
@@ -199,7 +197,7 @@ def _guardar_nuevo(session: Session, user: User, habit: Habit, activar: bool, or
     capture(
         Event.HABIT_CREATED,
         str(user.id),
-        {"origen": origen, "dificultad": str(habit.dificultad), "activo": habit.activo},
+        {"origen": origen, "activo": habit.activo},
     )
     return habit
 

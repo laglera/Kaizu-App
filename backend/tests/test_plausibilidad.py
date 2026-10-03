@@ -106,7 +106,6 @@ class TestDictamen:
         session.refresh(log)
 
         assert log.cuenta_como_cumplido is True
-        assert log.xp_otorgado > 0
 
     def test_el_proveedor_caido_no_es_un_veredicto(self, session, user, dictamen):
         consentir(session, user)

@@ -15,10 +15,9 @@ guardar el pHash de cada evidencia desde el primer día: la evidencia se borra a
 días y ese dato no se puede recuperar después. El resto es enchufar un cliente HTTP en
 `clasificar_contenido()`.
 
-**Rechazar una evidencia no reabre el día cerrado.** Se revierte el XP y se avisa, pero el
-HP y la racha de ese día quedan como quedaron. Recalcularlos obligaría a recalcular en
-cascada todos los días posteriores —la racha y el nivel dependen de la secuencia—, y un
-usuario al que se le mueve el nivel una semana después no entiende qué ha pasado.
+**Rechazar una evidencia no reabre el día cerrado.** Se avisa, pero el día queda anotado
+como quedó: el historial dice cómo se cerró, no cómo se habría cerrado sabiendo lo de
+después.
 """
 
 from __future__ import annotations
@@ -219,23 +218,12 @@ def aprobar(session: Session, admin: User, log: HabitLog, nota: str | None = Non
 def rechazar(
     session: Session, admin: User, log: HabitLog, nota: str | None = None, borrar_media: bool = True
 ) -> HabitLog:
-    """Retira una evidencia: revierte su XP, borra el objeto del bucket y avisa al autor.
-
-    El XP se descuenta pero **el nivel no se recalcula hacia abajo**. Bajar de nivel a
-    alguien es la clase de castigo que no compensa: el XP revertido ya impide que ese
-    fraude cuente hacia el siguiente nivel, y quitar un nivel que la persona vio ganar
-    convierte un caso de moderación en una razón para desinstalar.
-    """
+    """Retira una evidencia: borra el objeto del bucket y avisa al autor."""
     autor = session.get(User, log.user_id)
-    if log.xp_otorgado and autor is not None:
-        autor.xp_total = max(0, autor.xp_total - log.xp_otorgado)
-        session.add(autor)
-
     log.estado = LogStatus.RECHAZADO
     log.moderado_por_id = admin.id
     log.moderado_en = utcnow()
     log.nota_moderacion = nota
-    log.xp_otorgado = 0
 
     if borrar_media and log.evidencia_key:
         try:

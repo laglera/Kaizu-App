@@ -5,27 +5,23 @@ La razón está en el modelo: una notificación es un hecho fechado y tiene que 
 diciendo lo que dijo aunque el copy cambie.
 
 **Crear una notificación no puede tumbar la operación que la provoca.** El cierre de día
-que falla al insertar un aviso habría aplicado ya el daño de HP; reintentar ese cierre
-duplicaría el daño si la idempotencia no lo parase, y confiar en que lo pare no es motivo
-para provocarlo. Por eso `_crear` traga sus propios errores igual que hace `capture()` con
-la analítica.
+que falla al insertar un aviso ya habría guardado el día; reintentarlo es pedirle a la
+idempotencia que pare algo que no hacía falta provocar. Por eso `_crear` traga sus propios
+errores igual que hace `capture()` con la analítica.
 """
 
 from __future__ import annotations
 
 import logging
 from datetime import date
-from decimal import Decimal
 from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, func, select
 
-from app.core import game
 from app.db.types import utcnow
-from app.models.challenge import Challenge
 from app.models.clan import Clan
-from app.models.enums import Division, MovimientoDivision, NotificationType
+from app.models.enums import NotificationType
 from app.models.notification import Notification
 from app.models.user import User
 
@@ -56,14 +52,6 @@ def _dia(fecha: date) -> str:
     Sin la fecha en el texto, quien vuelve tras una semana ve siete avisos iguales.
     """
     return f"{_DIAS[fecha.weekday()]} {fecha.day} de {_MESES[fecha.month - 1]}"
-
-
-def _puntos(valor: Decimal | int) -> str:
-    """«20» y no «20.00»; «2,5» con la coma de aquí."""
-    cifra = Decimal(valor)
-    entera = cifra.quantize(Decimal(1))
-    texto = str(entera) if entera == cifra else str(cifra.normalize())
-    return texto.replace(".", ",")
 
 
 def _crear(
@@ -181,85 +169,15 @@ def habito_pendiente(session: Session, user: User, dia: date, pendientes: int) -
     )
 
 
-def dia_cerrado(
-    session: Session, user: User, dia: date, cumplidos: int, programados: int, delta_hp
-) -> None:
-    if delta_hp > 0:
-        efecto = f"Recuperas {_puntos(delta_hp)} puntos de vida."
-    elif delta_hp < 0:
-        efecto = f"Pierdes {_puntos(-delta_hp)} puntos de vida."
-    else:
-        efecto = "Tu vida no cambia."
+def dia_cerrado(session: Session, user: User, dia: date, cumplidos: int, programados: int) -> None:
     _crear(
         session,
         user.id,
         NotificationType.DIA_CERRADO,
         f"Día cerrado: {cumplidos} de {programados}",
-        f"El {_dia(dia)}. {efecto}",
+        f"El {_dia(dia)}.",
         {"fecha": dia.isoformat(), "cumplidos": cumplidos, "programados": programados},
         dedupe_key=f"cierre:{dia.isoformat()}",
-    )
-
-
-def nivel_subido(session: Session, user: User, nivel: int, liga: str) -> None:
-    _crear(
-        session,
-        user.id,
-        NotificationType.NIVEL_SUBIDO,
-        f"Nivel {nivel}",
-        f"Sigues en {liga}. Cada nivel cuesta un poco más que el anterior.",
-        {"nivel": nivel, "liga": liga},
-        dedupe_key=f"nivel:{nivel}",
-    )
-
-
-def hp_bajo(session: Session, user: User, hp, dia: date) -> None:
-    _crear(
-        session,
-        user.id,
-        NotificationType.HP_BAJO,
-        f"Te quedan {_puntos(hp)} puntos de vida",
-        f"Un día completo te devuelve {_puntos(game.HEAL_FULL_SUCCESS_DAY)}. "
-        "Si llegas a 0, la cuenta se bloquea.",
-        {"hp": str(hp)},
-        dedupe_key=f"hp_bajo:{dia.isoformat()}",
-    )
-
-
-def cuenta_bloqueada(session: Session, user: User, dia: date) -> None:
-    _crear(
-        session,
-        user.id,
-        NotificationType.CUENTA_BLOQUEADA,
-        "Tu cuenta se ha bloqueado",
-        "Has llegado a 0 de vida. Completa un día entero y recuperas "
-        f"{game.HP_ON_UNBLOCK} puntos y el acceso.",
-        {"fecha": dia.isoformat()},
-        dedupe_key=f"bloqueo:{dia.isoformat()}",
-    )
-
-
-def cuenta_desbloqueada(session: Session, user: User, dia: date) -> None:
-    _crear(
-        session,
-        user.id,
-        NotificationType.CUENTA_DESBLOQUEADA,
-        "Cuenta recuperada",
-        f"Día completo. Vuelves con {game.HP_ON_UNBLOCK} puntos de vida: ve despacio.",
-        {"fecha": dia.isoformat()},
-        dedupe_key=f"desbloqueo:{dia.isoformat()}",
-    )
-
-
-def racha_rota(session: Session, user: User, racha: int, dia: date) -> None:
-    _crear(
-        session,
-        user.id,
-        NotificationType.RACHA_ROTA,
-        f"Se ha roto tu racha de {racha} días",
-        "Empieza otra hoy. La marca que tienes que batir sigue guardada en tu perfil.",
-        {"racha": racha, "fecha": dia.isoformat()},
-        dedupe_key=f"racha_rota:{dia.isoformat()}",
     )
 
 
@@ -371,122 +289,7 @@ def clan_liderazgo(session: Session, destinatario: User, clan: Clan) -> None:
     )
 
 
-# --- Temporada (Fase 3) ---
-
-_TEXTO_MOVIMIENTO = {
-    MovimientoDivision.SUBE: ("Subes de división", "Has ascendido a {destino}."),
-    MovimientoDivision.BAJA: ("Bajas de división", "La semana que viene compites en {destino}."),
-    MovimientoDivision.SIGUE: ("Sigues en {division}", "Otra semana en la misma división."),
-}
-
-
-def temporada_cerrada(
-    session: Session,
-    destinatario: User,
-    numero: int,
-    division: Division,
-    movimiento: MovimientoDivision,
-    posicion: int,
-) -> None:
-    """El resultado de la semana. Uno por persona y temporada, deduplicado por si el
-    worker reintenta el cierre."""
-    from app.services.ligas import mover
-
-    destino = mover(division, movimiento)
-    titulo, cuerpo = _TEXTO_MOVIMIENTO[movimiento]
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.TEMPORADA_CERRADA,
-        titulo.format(division=str(division).capitalize()),
-        f"Temporada {numero}: acabaste en el puesto {posicion}. "
-        + cuerpo.format(destino=str(destino).capitalize()),
-        {"temporada": numero, "posicion": posicion, "movimiento": str(movimiento)},
-        dedupe_key=f"temporada:{numero}:{destinatario.id}",
-    )
-
-
-# --- Retos (Fase 3) ---
-
-
-def reto_aceptado(session: Session, destinatario: User, rival: User, reto: Challenge) -> None:
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.RETO_ACEPTADO,
-        f"{rival.display_name or rival.username} acepta tu reto",
-        f"«{reto.titulo}», {reto.dias} días. Empieza hoy.",
-        {"reto_id": reto.id, "rival": rival.username},
-        dedupe_key=f"reto_ok:{reto.id}",
-    )
-
-
-def reto_terminado(
-    session: Session,
-    destinatario: User,
-    reto: Challenge,
-    *,
-    gano: bool,
-    empate: bool = False,
-) -> None:
-    """El resultado. El empate se cuenta como lo que es —los dos cumplieron— y no como una
-    derrota compartida."""
-    if empate:
-        titulo, cuerpo = "Empate", "Los dos habéis aguantado. Cuenta como ganar."
-    elif gano:
-        titulo, cuerpo = "Has ganado el reto", "Más días cumplidos que tu rival."
-    else:
-        titulo, cuerpo = "Se acabó el reto", "Esta vez no ha salido. Los días hechos siguen ahí."
-
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.RETO_TERMINADO,
-        titulo,
-        f"«{reto.titulo}» · {cuerpo}",
-        {"reto_id": reto.id, "gano": gano, "empate": empate},
-        dedupe_key=f"reto_fin:{reto.id}:{destinatario.id}",
-    )
-
-
-# --- Logros (Fase 3) ---
-
-
-def logro_desbloqueado(
-    session: Session, destinatario: User, nombre: str, descripcion: str, slug: str
-) -> None:
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.LOGRO_DESBLOQUEADO,
-        f"Insignia: {nombre}",
-        descripcion,
-        {"logro": slug},
-        dedupe_key=f"logro:{slug}:{destinatario.id}",
-    )
-
-
 # --- Fase 4 ---
-
-
-def ajuste_sugerido(
-    session: Session, destinatario: User, habito: str, titulo: str, cuerpo: str
-) -> None:
-    """El sistema propone mover el listón de un hábito.
-
-    Sin `dedupe_key` con fecha: la propuesta ya está limitada por el cooldown de tres
-    semanas y por la regla de una pendiente por hábito, así que dos avisos iguales
-    significarían dos propuestas distintas separadas por veintiún días, y las dos merecen
-    contarse.
-    """
-    _crear(
-        session,
-        destinatario.id,
-        NotificationType.AJUSTE_SUGERIDO,
-        titulo,
-        cuerpo,
-        {"habito": habito},
-    )
 
 
 def habito_verificado(session: Session, destinatario: User, habito: str, detalle: str) -> None:

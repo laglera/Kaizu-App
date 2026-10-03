@@ -35,7 +35,6 @@ function tarea(cambios: Partial<HabitoDelDia> = {}): HabitoDelDia {
     nombre: "Leer 10 páginas",
     criterio_exito: "Contar en una nota qué has hecho",
     tipo_evidencia: "texto",
-    dificultad: "medio",
     metrica_nombre: null,
     metrica_unidad: null,
     log: null,
@@ -97,7 +96,6 @@ describe("una tarea de hoy", () => {
         evidencia_purgada: false,
         valor_metrica: null,
         nota: null,
-        xp_otorgado: 10,
       },
     });
     render(<Tarea habito={hecha} puedeSubirEvidencia />);
@@ -163,8 +161,6 @@ describe("el día elegido en el calendario", () => {
     cumplidos: 0,
     pendientes: 1,
     dia_completo: false,
-    delta_hp_previsto: "-4",
-    delta_hp_si_completo: "5",
   };
   const HISTORIAL = {
     "2026-10-01": { programados: 3, cumplidos: 3 },
@@ -186,7 +182,6 @@ describe("el día elegido en el calendario", () => {
         porEmpezar={null}
         sinTareas={false}
         puedeSubirEvidencia
-        bloqueada={false}
       />,
     );
   }

@@ -9,7 +9,7 @@ vivo iría enseñando cada día lo que la persona hace hoy, cuando lo que decidi
 fue cómo le había ido ese mes: compartir una vez no puede convertirse en publicar para
 siempre.
 
-**Solo agregados, jamás evidencia.** En el snapshot hay porcentajes, rachas y niveles. No
+**Solo agregados, jamás evidencia.** En el snapshot hay porcentajes y recuentos. No
 hay fotos, ni vídeos, ni los nombres de los hábitos —"desintoxicación de pantallas a las
 3 de la mañana" dice más de alguien de lo que espera— ni el correo ni nada que permita
 escribir a esa persona.

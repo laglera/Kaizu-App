@@ -1,4 +1,4 @@
-"""Completar un hábito: evidencia, XP y el día en curso.
+"""Completar un hábito: la evidencia y el día en curso.
 
 Este es el bucle central del producto. Todo lo demás —el catálogo, el perfil, la boleta—
 existe para que esta función se ejecute una vez al día.
@@ -16,9 +16,8 @@ Reglas que se aplican aquí y en ningún otro sitio:
    sueño o alimentación puede ser dato de salud (art. 9 RGPD) y el consentimiento es
    separado y revocable (DECISIONS.md §6.1). Revocarlo no borra lo ya subido, pero impide
    subir más.
-4. **El XP se otorga al registrar, no al cerrar el día.** El usuario ve la recompensa en
-   el momento en que hace el esfuerzo. El bonus de día perfecto y las monedas sí esperan
-   al cierre, porque hasta entonces no se sabe si el día fue perfecto.
+
+Hasta ADR-046 aquí también se otorgaba XP, se subía de nivel y se repartían insignias.
 """
 
 from __future__ import annotations
@@ -34,7 +33,6 @@ from sqlmodel import Session, col, select
 
 from app.analytics.client import capture
 from app.analytics.events import Event
-from app.core import scoring
 from app.core.config import settings
 from app.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from app.core.media import MediaInvalidaError, duracion_mp4, normalizar_foto, phash
@@ -121,7 +119,7 @@ def registrar(
     valor_metrica: Decimal | None = None,
     nota: str | None = None,
 ) -> HabitLog:
-    """Registra el hábito de hoy con su evidencia y otorga el XP correspondiente."""
+    """Registra el hábito de hoy con su evidencia."""
     hoy = local_today(user.timezone)
     _exigir_registrable(session, user, habit, hoy)
 
@@ -174,11 +172,6 @@ def registrar(
             LogStatus.EN_REVISION if motivo is not ModerationFlag.NINGUNA else LogStatus.APROBADO
         ),
         motivo_revision=motivo,
-        xp_otorgado=scoring.xp_por_habito(
-            habit.dificultad,
-            user.racha_actual,
-            sin_evidencia=tipo is EvidenceType.CHECKBOX,
-        ),
     )
 
     try:
@@ -194,20 +187,13 @@ def registrar(
         raise ConflictError("Ya has registrado este hábito hoy", code="ya_registrado") from exc
 
     session.refresh(log)
-    otorgar_xp(session, user, log.xp_otorgado)
 
     capture(
         Event.EVIDENCE_SUBMITTED,
         str(user.id),
-        {
-            "tipo": str(tipo),
-            "dificultad": str(habit.dificultad),
-            "xp": log.xp_otorgado,
-            "en_revision": motivo is not ModerationFlag.NINGUNA,
-        },
+        {"tipo": str(tipo), "en_revision": motivo is not ModerationFlag.NINGUNA},
     )
     _avisar_al_companero_si_dia_completo(session, user, hoy)
-    _repartir_insignias(session, user)
     return log
 
 
@@ -216,7 +202,7 @@ def borrar(session: Session, user: User, log: HabitLog) -> None:
 
     Se permite deshacer porque equivocarse de hábito al subir una foto es trivial y
     quedarse con el error un día entero, desproporcionado. Se limita al día en curso
-    porque borrar un día ya cerrado significaría reescribir HP y racha hacia atrás.
+    porque un día cerrado ya está anotado en el historial tal como quedó.
 
     Un registro en revisión no se puede borrar: si se pudiera, la respuesta a que te
     marquen una evidencia sería borrarla y volver a subirla.
@@ -233,10 +219,6 @@ def borrar(session: Session, user: User, log: HabitLog) -> None:
             "Esta evidencia está en revisión y no se puede borrar", code="log_en_revision"
         )
 
-    if log.xp_otorgado:
-        user.xp_total = max(0, user.xp_total - log.xp_otorgado)
-        user.nivel = scoring.nivel_para_xp(user.xp_total)
-        session.add(user)
     if log.evidencia_key:
         _borrar_silencioso(log.evidencia_key)
     session.delete(log)
@@ -250,8 +232,8 @@ def _exigir_dia_abierto(user: User, hoy: date) -> None:
     """El día que el cierre ya ha contado no se toca, aunque el reloj diga que es hoy.
 
     Pasa al cambiar la zona horaria hacia el oeste: cerrado el día en Madrid a las 04:00,
-    en Los Ángeles aún es la tarde de ese mismo día. Registrar entonces daría XP por un
-    día que ya restó vida por fallado, y deshacer quitaría un registro que ya sumó.
+    en Los Ángeles aún es la tarde de ese mismo día. Registrar entonces cambiaría un día
+    que el historial ya ha anotado como cerrado.
     """
     if user.fecha_ultimo_cierre is not None and hoy <= user.fecha_ultimo_cierre:
         raise ConflictError(
@@ -336,31 +318,6 @@ def _clasificar(
 
 
 # --- Efectos ---
-
-
-def otorgar_xp(session: Session, user: User, xp: int) -> None:
-    """Suma XP, sube de nivel y reparte monedas. Público desde la Fase 4: el registro
-    automático de las integraciones tiene el mismo efecto que el manual, y dos funciones
-    que suben de nivel serían dos sitios donde el nivel puede quedarse a medias."""
-    if xp <= 0:
-        return
-    nivel_previo = user.nivel
-    user.xp_total += xp
-    user.nivel = scoring.nivel_para_xp(user.xp_total)
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    if user.nivel > nivel_previo:
-        notifications.nivel_subido(session, user, user.nivel, scoring.liga_de_nivel(user.nivel))
-
-
-def _repartir_insignias(session: Session, user: User) -> None:
-    """Reparte las insignias que toquen. Import diferido para no cerrar el círculo
-    `logros -> retos -> logs`, y silencioso porque una insignia no puede tumbar el
-    registro de una evidencia."""
-    from app.services import logros as logros_service
-
-    logros_service.evaluar_silencioso(session, user)
 
 
 def _avisar_al_companero_si_dia_completo(session: Session, user: User, hoy: date) -> None:
