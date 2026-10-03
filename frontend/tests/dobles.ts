@@ -31,6 +31,14 @@ export function almacenDeCookies() {
 }
 
 /**
+ * Las cookies que quedan de la sesión. La de la escena de fondo no cuenta: salir la
+ * cambia por otra en vez de borrarla (ADR-044), y no dice nada de si se está dentro.
+ */
+export function cookiesDeSesion(store: ReturnType<typeof almacenDeCookies>): string[] {
+  return [...store.cookies.keys()].filter((nombre) => nombre !== "kaizu_escena");
+}
+
+/**
  * El error que lanza el `redirect` de Next.
  *
  * Redirigir en Next no devuelve: lanza una excepción de control que el framework captura

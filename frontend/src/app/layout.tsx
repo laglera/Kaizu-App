@@ -3,7 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { Fondo } from "@/components/Fondo";
 import { ServiceWorker } from "@/components/ServiceWorker";
-import { escenaAlAzar } from "@/lib/escenas";
+import { cookies } from "next/headers";
+
+import { escenaAlAzar, escenaPorId } from "@/lib/escenas";
+import { COOKIE_ESCENA } from "@/lib/session";
 
 import "./globals.css";
 
@@ -36,13 +39,16 @@ export const viewport: Viewport = {
   themeColor: "#0e0f12",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // La de la sesión, que pone el proxy. El azar solo cubre lo que no pasa por él.
+  const escena = escenaPorId((await cookies()).get(COOKIE_ESCENA)?.value) ?? escenaAlAzar();
+
   return (
     <html lang="es" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="bg-fondo text-texto flex min-h-full flex-col font-sans">
-        {/* En el layout raíz y no en cada pantalla: así la escena se queda al pasar de la
-            pantalla de acceso al panel, que es una navegación del cliente y no la recarga. */}
-        <Fondo escena={escenaAlAzar()} />
+        {/* En el layout raíz y no en cada pantalla, y leída de la cookie de la sesión: así
+            es la misma en la pantalla de acceso, en el panel y después de cada refresco. */}
+        <Fondo escena={escena} />
         {children}
         <ServiceWorker />
       </body>

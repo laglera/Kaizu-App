@@ -45,7 +45,10 @@ test("una contraseña equivocada no deja pasar y lo dice", async ({ page }) => {
 
   await esperarAviso(page, "Credenciales incorrectas");
   await expect(page).toHaveURL(/\/entrar/);
-  expect(await page.context().cookies()).toEqual([]);
+  // Ninguna cookie de sesión. La de la escena de fondo sí está: la pone el proxy al
+  // llegar, con o sin sesión (ADR-044).
+  const nombres = (await page.context().cookies()).map((c) => c.name);
+  expect(nombres).toEqual(["kaizu_escena"]);
 });
 
 test("con sesión, la pantalla de acceso devuelve al dashboard", async ({ page }) => {
@@ -110,4 +113,34 @@ test("tocar un día del calendario lo abre al lado, con lo que tiene agendado", 
     "placeholder",
     "Tarea para el 10 de septiembre",
   );
+});
+
+test("el fondo es el mismo toda la sesión y cambia al salir", async ({ page }) => {
+  const fondo = async () =>
+    decodeURIComponent((await page.locator("img").first().getAttribute("src")) ?? "");
+  const escena = async () =>
+    (await page.context().cookies()).find((c) => c.name === "kaizu_escena")?.value;
+
+  await page.goto("/entrar");
+  const alEntrar = await escena();
+  expect(alEntrar).toBeDefined();
+  expect(await fondo()).toContain(`${alEntrar}.jpg`);
+
+  await entrar(page);
+  // Cada tarea nueva refresca la página: diez recargas, ningún cambio de fondo.
+  for (let i = 0; i < 10; i++) {
+    await page.reload();
+    expect(await fondo()).toContain(`${alEntrar}.jpg`);
+  }
+
+  await page.getByText("Cuenta", { exact: true }).click();
+  await page.getByRole("button", { name: "Salir" }).click();
+  await page.waitForURL(/\/entrar/);
+  // Salir sortea otra distinta, y la pantalla de acceso ya la pinta y la mantiene.
+  const despues = await escena();
+  expect(despues).toBeDefined();
+  expect(despues).not.toBe(alEntrar);
+  expect(await fondo()).toContain(`${despues}.jpg`);
+  await page.reload();
+  expect(await fondo()).toContain(`${despues}.jpg`);
 });
