@@ -30,6 +30,11 @@ import type { TokenPair, UserMe } from "@/lib/types";
 export type EstadoFormulario = {
   error?: string;
   exito?: string;
+  /**
+   * Lo que se escribió como correo o usuario al entrar, de vuelta tras un fallo: React
+   * vacía el formulario al terminar la acción, y así vuelve como `defaultValue`.
+   */
+  identificador?: string;
 };
 
 function texto(datos: FormData, campo: string): string {
@@ -70,11 +75,11 @@ export async function entrar(
   const identificador = texto(datos, "identificador");
   const password = String(datos.get("password") ?? "");
   if (!identificador || !password) {
-    return { error: "Rellena tu correo o usuario y la contraseña" };
+    return { error: "Rellena tu correo o usuario y la contraseña", identificador };
   }
 
   const fallo = await autenticar(identificador, password);
-  if (fallo) return fallo;
+  if (fallo) return { ...fallo, identificador };
 
   // Fuera del try: `redirect` funciona lanzando una excepción de control que el
   // framework captura, y un `catch` genérico se la comería.

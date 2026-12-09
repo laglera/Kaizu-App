@@ -115,7 +115,9 @@ describe("entrar", () => {
 
     const estado = await entrar({}, formulario({ identificador: "ana", password: "mal" }));
 
-    expect(estado).toEqual({ error: "Credenciales incorrectas" });
+    // Vuelve también lo que se escribió como usuario, para no tener que escribirlo otra
+    // vez; la contraseña no, que es lo que se ha equivocado.
+    expect(estado).toEqual({ error: "Credenciales incorrectas", identificador: "ana" });
     expect(redirect).not.toHaveBeenCalled();
     // Un login fallido no puede dejar media sesión escrita.
     expect(cookiesDeSesion(store)).toEqual([]);

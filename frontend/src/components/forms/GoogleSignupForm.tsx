@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Alert, Card, Field, Input } from "@/components/ui";
 import { completarRegistroGoogle, type EstadoFormulario } from "@/lib/actions/auth";
+import { enviarSinVaciar } from "@/lib/sin-vaciar";
 
 export function GoogleSignupForm({
   email,
@@ -37,7 +38,7 @@ export function GoogleSignupForm({
         no nos dice.
       </p>
 
-      <form action={enviar} className="mt-5 flex flex-col gap-4">
+      <form onSubmit={enviarSinVaciar(enviar)} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
 
         <Field

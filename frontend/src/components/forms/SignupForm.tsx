@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { Alert, Card, Field, Input } from "@/components/ui";
 import { crearCuenta, type EstadoFormulario } from "@/lib/actions/auth";
 import { conDestino } from "@/lib/destino";
+import { enviarSinVaciar } from "@/lib/sin-vaciar";
 
 export function SignupForm({
   minLength,
@@ -49,7 +50,7 @@ export function SignupForm({
         </div>
       ) : null}
 
-      <form action={enviar} className="mt-5 flex flex-col gap-4">
+      <form onSubmit={enviarSinVaciar(enviar)} className="mt-5 flex flex-col gap-4">
         {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
         <input type="hidden" name="volver_a" value={volverA ?? ""} />
 

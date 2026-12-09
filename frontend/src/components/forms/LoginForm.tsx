@@ -75,6 +75,7 @@ export function LoginForm({
           <Input
             id="identificador"
             name="identificador"
+            defaultValue={estado.identificador}
             autoComplete="username"
             autoFocus
             required
