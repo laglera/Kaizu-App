@@ -68,7 +68,7 @@ function TareaPendiente({
             {pendiente ? <span className="bg-marca h-2 w-2 animate-pulse rounded-full" /> : null}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="pt-0.5 leading-snug font-medium">{habito.nombre}</p>
+            <p className="pt-0.5 leading-snug font-medium break-words">{habito.nombre}</p>
             {!directa ? (
               <p className="text-texto-tenue mt-0.5 text-[0.8125rem]">
                 {PIDE[habito.tipo_evidencia]}
@@ -211,7 +211,7 @@ function TareaHecha({ habito }: { habito: HabitoDelDia }) {
         </span>
         <div className="min-w-0 flex-1">
           <p
-            className={`pt-0.5 leading-snug font-medium ${rechazada ? "" : "text-texto-tenue decoration-texto-tenue/60 line-through"}`}
+            className={`pt-0.5 leading-snug font-medium break-words ${rechazada ? "" : "text-texto-tenue decoration-texto-tenue/60 line-through"}`}
           >
             {habito.nombre}
             <span className="sr-only">{rechazada ? " (retirada)" : " (hecha)"}</span>

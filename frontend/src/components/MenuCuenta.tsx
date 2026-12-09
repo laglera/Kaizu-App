@@ -38,7 +38,7 @@ export function MenuCuenta({ usuario }: { usuario: UserMe }) {
 
       <div className="tarjeta absolute right-0 z-20 mt-2 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-4 p-5 shadow-[0_18px_40px_-12px_rgb(23_24_28/0.18)]">
         <div>
-          <p className="font-semibold">{nombre}</p>
+          <p className="font-semibold break-words">{nombre}</p>
           <p className="text-texto-tenue text-sm break-all">{usuario.email}</p>
         </div>
 

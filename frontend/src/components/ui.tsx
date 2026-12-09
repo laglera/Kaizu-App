@@ -33,7 +33,7 @@ export function Alert({
   return (
     <p
       role={tipo === "error" ? "alert" : "status"}
-      className={`rounded-caja border px-4 py-3 text-sm ${estilos}`}
+      className={`rounded-caja border px-4 py-3 text-sm break-words ${estilos}`}
     >
       {children}
     </p>
