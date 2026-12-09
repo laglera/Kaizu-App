@@ -204,6 +204,12 @@ function errorDeValidacion(error: unknown): string | null {
   const campo = CAMPOS[clave];
   const Campo = campo ? campo[0].toUpperCase() + campo.slice(1) : "Un campo";
 
+  // `EmailStr` también responde con `value_error`, pero el texto lo redacta él, en inglés.
+  // Un `ana@gmail` sin `.com` pasa la validación del navegador y acaba aquí.
+  if (msg.startsWith("value is not a valid email address")) {
+    return "Ese correo no es válido: revisa lo que va después de la @";
+  }
+
   switch (type) {
     case undefined:
     case "value_error":

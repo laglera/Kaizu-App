@@ -299,6 +299,27 @@ describe("los errores que devuelve el backend", () => {
     );
   });
 
+  it("dicen en castellano que el correo no vale, aunque Pydantic lo diga en inglés", async () => {
+    // `ana@gmail` pasa la validación del navegador, que no exige un punto tras la @, y
+    // `EmailStr` la rechaza con un `value_error` redactado por él.
+    contesta(
+      {
+        detail: [
+          {
+            type: "value_error",
+            loc: ["body", "email"],
+            msg: "value is not a valid email address: The part after the @-sign is not valid. It should have a period.",
+          },
+        ],
+      },
+      { status: 422 },
+    );
+
+    const error = await elErrorDe(apiFetch("/x"));
+
+    expect(error.message).toEqual("Ese correo no es válido: revisa lo que va después de la @");
+  });
+
   it("caen en un mensaje genérico cuando el cuerpo no dice nada útil", async () => {
     for (const cuerpo of [null, {}, { detail: [] }, { detail: [{ sin_msg: 1 }] }, "texto suelto"]) {
       contesta(cuerpo, { status: 500 });
