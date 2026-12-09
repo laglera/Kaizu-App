@@ -15,11 +15,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * por encima de los imports y no puede cerrar sobre nada declarado después.
  */
 const acciones = vi.hoisted(() => ({
-  entrar: vi.fn(async () => ({})),
+  entrar: vi.fn(async (..._args: unknown[]): Promise<Record<string, string>> => ({})),
   entrarComoDev: vi.fn(async () => ({})),
   entrarConGoogle: vi.fn(async () => ({})),
   borrarCuenta: vi.fn(async () => ({})),
   borrarCuentaConGoogle: vi.fn(async () => ({})),
+  crearCuenta: vi.fn(async (..._args: unknown[]) => ({
+    error: "Ese nombre de usuario ya está cogido",
+  })),
 }));
 
 vi.mock("@/lib/actions/auth", () => acciones);
@@ -27,6 +30,7 @@ vi.mock("@/lib/actions/profile", () => acciones);
 
 const { BorrarCuenta } = await import("@/components/forms/BorrarCuenta");
 const { LoginForm } = await import("@/components/forms/LoginForm");
+const { SignupForm } = await import("@/components/forms/SignupForm");
 
 /** Los campos que llegaron a la acción en su última llamada. */
 function enviado(accion: { mock: { calls: unknown[][] } }): Record<string, string> {
@@ -51,6 +55,22 @@ describe("el formulario de entrar", () => {
       identificador: "ana",
       password: "s3cr3ta",
     });
+  });
+
+  it("con la contraseña mal, el usuario sigue escrito y la contraseña no", async () => {
+    acciones.entrar.mockResolvedValueOnce({
+      error: "Credenciales incorrectas",
+      identificador: "ana",
+    });
+    render(<LoginForm />);
+
+    await userEvent.type(screen.getByLabelText("Correo o usuario"), "ana");
+    await userEvent.type(screen.getByLabelText("Contraseña"), "mal");
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
+
+    expect(await screen.findByText("Credenciales incorrectas")).toBeInTheDocument();
+    expect(screen.getByLabelText("Correo o usuario")).toHaveValue("ana");
+    expect(screen.getByLabelText("Contraseña")).toHaveValue("");
   });
 
   it("arrastra el destino al que se iba antes de que le pidieran identificarse", async () => {
@@ -134,6 +154,28 @@ describe("el formulario de entrar", () => {
       "href",
       "/crear-cuenta",
     );
+  });
+});
+
+describe("el formulario de alta", () => {
+  it("si el servidor la rechaza, no hay que rellenar nada otra vez", async () => {
+    render(<SignupForm minLength={8} edadMinima={16} />);
+
+    await userEvent.type(screen.getByLabelText("Correo"), "ana@ejemplo.es");
+    await userEvent.type(screen.getByLabelText("Usuario"), "dev");
+    await userEvent.type(screen.getByLabelText("Fecha de nacimiento"), "1990-01-01");
+    await userEvent.type(screen.getByLabelText("Contraseña"), "una-clave-larga");
+    await userEvent.type(screen.getByLabelText("Repite la contraseña"), "una-clave-larga");
+    const casillas = screen.getAllByRole("checkbox");
+    for (const casilla of casillas) await userEvent.click(casilla);
+    await userEvent.click(screen.getByRole("button", { name: /crear/i }));
+
+    expect(await screen.findByText("Ese nombre de usuario ya está cogido")).toBeInTheDocument();
+    expect(screen.getByLabelText("Correo")).toHaveValue("ana@ejemplo.es");
+    expect(screen.getByLabelText("Usuario")).toHaveValue("dev");
+    expect(screen.getByLabelText("Fecha de nacimiento")).toHaveValue("1990-01-01");
+    expect(screen.getByLabelText("Contraseña")).toHaveValue("una-clave-larga");
+    for (const casilla of casillas) expect(casilla).toBeChecked();
   });
 });
 
