@@ -11,6 +11,8 @@
  * navegador que aplique la política, y jsdom no aplica ninguna.
  */
 
+import { fileURLToPath } from "node:url";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -24,7 +26,10 @@ export default defineConfig({
       // lanza a propósito. Fuera de Next no hay tal entorno, así que se sustituye por un
       // módulo vacío. Lo que el paquete protege —que este código no acabe en el bundle
       // del navegador— lo sigue comprobando el build, que es donde importa.
-      "server-only": new URL("./tests/sin-servidor.ts", import.meta.url).pathname,
+      //
+      // `fileURLToPath` y no `.pathname`: la URL lleva la ruta codificada, y en una carpeta
+      // con tildes o espacios (`rediseño`) el alias apuntaba a un fichero que no existe.
+      "server-only": fileURLToPath(new URL("./tests/sin-servidor.ts", import.meta.url)),
     },
   },
   test: {

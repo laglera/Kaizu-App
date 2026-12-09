@@ -60,7 +60,7 @@ export function NuevaTarea({
         <button
           type="button"
           onClick={() => setAbierta(true)}
-          className="text-texto-suave hover:text-texto flex items-center gap-2 self-start text-sm font-medium transition-colors"
+          className="border-borde-control text-texto-suave hover:border-marca hover:text-marca rounded-control flex min-h-11 w-full items-center justify-center gap-2 border border-dashed text-[0.9375rem] font-medium transition-colors"
         >
           <PlusIcon weight="bold" aria-hidden="true" />
           {esHoy ? "Añadir tarea" : "Agendar tarea"}
@@ -107,14 +107,14 @@ export function NuevaTarea({
       </Select>
 
       <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pendiente}>
+        <Button type="submit" variante="marca" disabled={pendiente}>
           {pendiente ? "Añadiendo…" : "Añadir"}
         </Button>
         {!abiertaDeInicio ? (
           <button
             type="button"
             onClick={() => setAbierta(false)}
-            className="text-texto-suave hover:text-texto text-sm"
+            className="text-texto-suave hover:text-texto min-h-11 px-2 text-[0.9375rem]"
           >
             Cancelar
           </button>

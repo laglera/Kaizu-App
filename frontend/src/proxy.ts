@@ -21,8 +21,7 @@ import type { NextRequest } from "next/server";
 
 import { politica } from "@/lib/csp";
 import { API_URL, ESPERA_API_MS, ESPERA_OPCIONAL_MS } from "@/lib/entorno";
-import { escenaAlAzar } from "@/lib/escenas";
-import { COOKIE_ACCESS, COOKIE_ESCENA, COOKIE_REFRESH, opcionesCookie } from "@/lib/session";
+import { COOKIE_ACCESS, COOKIE_REFRESH, opcionesCookie } from "@/lib/session";
 import type { TokenPair } from "@/lib/types";
 
 const RUTAS_PUBLICAS = [
@@ -35,12 +34,6 @@ const RUTAS_PUBLICAS = [
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-
-  // La escena de fondo se sortea una vez por sesión (ADR-044). Se escribe también en la
-  // petición, antes de preparar sus cabeceras, para que el layout de esta misma
-  // navegación la lea: si solo fuera en la respuesta, la primera visita pintaría otra.
-  const escenaNueva = request.cookies.has(COOKIE_ESCENA) ? null : escenaAlAzar().id;
-  if (escenaNueva) request.cookies.set(COOKIE_ESCENA, escenaNueva);
 
   const seguridad = prepararSeguridad(request);
 
@@ -84,15 +77,6 @@ export async function proxy(request: NextRequest) {
     // cuando el backend lo ha dicho: si no ha contestado, el refresh puede estar vivo, y
     // borrarlo cerraría la sesión de todo el mundo cada vez que la API se duerme.
     respuesta.cookies.delete(COOKIE_REFRESH);
-  }
-
-  // Dura lo mismo que el refresh: cerrar el navegador con la sesión viva no cambia el
-  // fondo. Lo que lo cambia es salir, porque `borrarSesion` la borra.
-  if (escenaNueva) {
-    respuesta.cookies.set(COOKIE_ESCENA, escenaNueva, {
-      ...opcionesCookie,
-      maxAge: 60 * 60 * 24 * 30,
-    });
   }
 
   return seguridad.aplicar(respuesta);

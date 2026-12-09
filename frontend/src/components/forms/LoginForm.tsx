@@ -4,20 +4,16 @@ import Link from "next/link";
 import { useActionState } from "react";
 
 import { BotonGoogle } from "@/components/forms/BotonGoogle";
-import { Alert, Card } from "@/components/ui";
+import { Alert, Button, Field, Input } from "@/components/ui";
 import { entrar, entrarComoDev, type EstadoFormulario } from "@/lib/actions/auth";
 import { conDestino } from "@/lib/destino";
 
 /**
- * La pantalla de acceso: un saludo, dos pastillas y un botón (ADR-044).
+ * La pantalla de acceso (ADR-047).
  *
- * Los campos no enseñan etiqueta encima, solo el texto dentro, que es lo que pide el
- * diseño. La etiqueta sigue existiendo para el lector de pantalla —`sr-only`, no
- * ausente—, y el marcador no la sustituye: desaparece al escribir, la etiqueta no.
- *
- * Lo secundario (crear cuenta, recuperar la contraseña, Google) va fuera del panel y en
- * pequeño. Dentro solo está lo que hace quien ya tiene cuenta, que es casi todo el mundo
- * que abre esta pantalla.
+ * Arriba lo que hace quien llega por primera vez —crear cuenta, o entrar con Google, que
+ * es un toque—, y debajo el correo y la contraseña. Las etiquetas van encima de los
+ * campos y a la vista: el marcador desaparece al escribir, la etiqueta no.
  */
 export function LoginForm({
   volverA,
@@ -42,93 +38,87 @@ export function LoginForm({
   );
 
   return (
-    // Más estrecho que el resto de pantallas de acceso: con dos campos, un panel ancho se
-    // queda vacío por los lados y deja de parecer el del diseño.
-    <div className="mx-auto max-w-76">
-      <Card className="px-6 pt-9 pb-7">
-        <h1 className="text-center text-base tracking-tight uppercase">Bienvenido</h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1.5">
+        <h1 className="text-3xl tracking-[-0.03em]">Entrar</h1>
+        <p className="text-texto-suave">
+          ¿Primera vez?{" "}
+          <Link
+            href={conDestino("/crear-cuenta", volverA)}
+            className="text-marca hover:text-marca-fuerte font-medium underline-offset-4 hover:underline"
+          >
+            Crea una cuenta
+          </Link>
+        </p>
+      </div>
 
-        <form action={accion} className="mt-6 flex flex-col gap-4">
-          {aviso ? <Alert tipo="exito">{aviso}</Alert> : null}
-          {error ? <Alert tipo="error">{error}</Alert> : null}
-          {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
-          {estadoDev.error ? <Alert tipo="error">{estadoDev.error}</Alert> : null}
+      {aviso ? <Alert tipo="exito">{aviso}</Alert> : null}
+      {error ? <Alert tipo="error">{error}</Alert> : null}
 
-          <input type="hidden" name="volver_a" value={volverA ?? ""} />
+      {google ? (
+        <>
+          <BotonGoogle />
+          <div className="text-texto-tenue flex items-center gap-3 text-sm">
+            <span className="bg-borde h-px flex-1" />o con tu correo
+            <span className="bg-borde h-px flex-1" />
+          </div>
+        </>
+      ) : null}
 
-          <label htmlFor="identificador" className="sr-only">
-            Correo o usuario
-          </label>
-          <input
+      <form action={accion} className="flex flex-col gap-4">
+        {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
+        {estadoDev.error ? <Alert tipo="error">{estadoDev.error}</Alert> : null}
+
+        <input type="hidden" name="volver_a" value={volverA ?? ""} />
+
+        <Field label="Correo o usuario" id="identificador">
+          <Input
             id="identificador"
             name="identificador"
             autoComplete="username"
-            placeholder="email"
             autoFocus
             required
-            className={PASTILLA}
           />
+        </Field>
 
-          <label htmlFor="password" className="sr-only">
-            Contraseña
-          </label>
-          <input
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="password" className="text-sm font-medium">
+              Contraseña
+            </label>
+            <Link
+              href="/recuperar-password"
+              className="text-marca hover:text-marca-fuerte text-sm underline-offset-4 hover:underline"
+            >
+              ¿Has olvidado la contraseña?
+            </Link>
+          </div>
+          <Input
             id="password"
             name="password"
             type="password"
             autoComplete="current-password"
-            placeholder="contraseña"
             required
-            className={PASTILLA}
           />
+        </div>
 
+        <Button type="submit" disabled={pending} className="mt-1 w-full">
+          {pending ? "Un momento…" : "Entrar"}
+        </Button>
+      </form>
+
+      {accesoDev ? (
+        <form action={accionDev} className="self-center">
+          <input type="hidden" name="volver_a" value={volverA ?? ""} />
           <button
             type="submit"
-            disabled={pending}
-            className={`${PASTILLA} mt-1 cursor-pointer hover:bg-white/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60`}
+            disabled={pendingDev}
+            className="text-texto-tenue hover:text-texto text-xs underline-offset-4 hover:underline"
           >
-            {pending ? "un momento…" : "iniciar sesión"}
+            {pendingDev ? "Un momento…" : "Entrar como dev"}
           </button>
         </form>
-      </Card>
-
-      <div className="text-texto-suave mt-5 flex flex-col items-center gap-2 text-center text-sm">
-        {google ? <BotonGoogle /> : null}
-
-        <Link
-          href={conDestino("/crear-cuenta", volverA)}
-          className="hover:text-texto font-medium underline-offset-4 hover:underline"
-        >
-          Crear una cuenta
-        </Link>
-        <Link
-          href="/recuperar-password"
-          className="hover:text-texto underline-offset-4 hover:underline"
-        >
-          He olvidado mi contraseña
-        </Link>
-
-        {accesoDev ? (
-          <form action={accionDev}>
-            <input type="hidden" name="volver_a" value={volverA ?? ""} />
-            <button
-              type="submit"
-              disabled={pendingDev}
-              className="text-texto-tenue hover:text-texto text-xs underline-offset-4 hover:underline"
-            >
-              {pendingDev ? "Un momento…" : "Entrar como dev"}
-            </button>
-          </form>
-        ) : null}
-      </div>
+      ) : null}
     </div>
   );
 }
-
-/**
- * La pastilla del diseño: cristal más denso que el panel, texto centrado y en negrita.
- * Los campos y el botón la comparten porque en el diseño son la misma pieza; lo que los
- * distingue es lo que dicen.
- */
-const PASTILLA =
-  "w-full rounded-full border border-white/30 bg-white/18 px-5 py-2 text-center text-[0.95rem] font-semibold text-white placeholder:text-white transition-[background-color,transform] duration-150 focus:bg-white/26 focus:placeholder:text-white/60 focus-visible:shadow-none focus-visible:outline-1 focus-visible:outline-offset-0";

@@ -4,13 +4,13 @@
 > [DECISIONS.md](DECISIONS.md) el balance y las correcciones de producto, y este documento
 > el registro técnico: qué se eligió, contra qué, y qué haría falta para cambiarlo.
 >
-> **Estado**: Fase 8 cerrada · **Última revisión**: 2026-10-03
+> **Estado**: Fase 8 cerrada · **Última revisión**: 2026-12-09
 
 > **Sobre la numeración**: hay dos ADR con el número 019 —el del Route Handler de descarga
 > y el del estado derivado—, ambos de fases anteriores. Se deja constancia en vez de
 > renumerar: los enlaces de este documento y de los comentarios del código apuntan al
 > título, que sí es único, y cambiar un número ya citado rompería más de lo que arregla.
-> El siguiente ADR es el 047.
+> El siguiente ADR es el 048.
 
 ---
 
@@ -1647,7 +1647,8 @@ pantalla de acceso con cuatro fondos pintados y un panel de cristal.
   consentimiento de evidencia, que sin él una tarea con foto no se puede completar. La vuelta
   de Google sigue en `/perfil/google` porque es la URI declarada en la consola de Google; ahora
   devuelve al panel.
-- **Sistema visual: cristal sobre escena.** Cuatro imágenes (`public/escenas/`), cada una con
+- **Sistema visual: cristal sobre escena** (sustituido por
+  [ADR-047](#adr-047--papel-tinta-y-un-solo-color-en-lugar-de-cristal-sobre-una-escena)). Cuatro imágenes (`public/escenas/`), cada una con
   su velo de color medido para que el texto blanco se lea encima. La escena es una por sesión:
   `proxy.ts` la sortea cuando no hay ninguna y la guarda en la cookie `kaizu_escena` (30
   días, como el refresh), el layout raíz la lee, y salir la cambia por otra distinta. Al
@@ -1747,6 +1748,50 @@ puntuación detrás, quitarlas es cambiar `core/game.py` y `services/habits.py`.
 **Lo que cuesta.** Lo que se borra no vuelve: el XP, los niveles, las rachas y la vida de cada
 cuenta desaparecen en la migración. DECISIONS.md §2 se conserva como registro de un balance
 que ya no se aplica.
+
+---
+
+## ADR-047 · Papel, tinta y un solo color en lugar de cristal sobre una escena
+
+**Contexto.** El cristal sobre escena de ADR-044 no ha convencido. Cuatro pinturas detrás de
+todo obligaban a texto blanco, velos de color medidos a ojo, sombras de texto y una escala del
+año hecha de opacidades del blanco, porque cualquier color propio chocaba con alguna de las
+cuatro. El resultado era bonito en la pantalla de acceso y cansado en el panel, que es donde se
+pasa el rato. Se pide rehacer el diseño; la propuesta gráfica se aprobó antes de tocar código.
+
+**Decisión.**
+
+- **Papel, tinta y un solo color.** Fondo cálido `#f4f2ec`, tarjetas blancas con un borde de
+  1 px, texto en tinta `#17181c` con dos grises que pasan 4,5:1 sobre las dos superficies, y
+  un índigo `#2c4a9a` reservado para lo que significa progreso: la casilla marcada, el día
+  completo, la barra del día y el botón que suma. Sin sombras salvo en el menú de la cuenta,
+  que va encima de las tarjetas. Los nombres de los tokens de `globals.css` no cambian; la
+  utilidad `cristal` pasa a llamarse `tarjeta`.
+- **La escala del año es índigo** (`--nivel-0` … `--nivel-4`), mezclas del índigo con el gris
+  del papel. La comparten el resumen y el calendario. En el calendario los dos niveles más
+  densos llevan el número en blanco; los días por llegar van con borde y sin relleno.
+- **El panel se reordena por uso.** A la izquierda, hoy: «Hoy», el día de la semana y el número
+  en grande, y una barra con un tramo por tarea. A la derecha, el año y debajo el mes. En el
+  móvil, el mismo orden de arriba abajo. El panel pasa a `max-w-7xl` para que la rejilla del
+  año quepa entera sin desplazarse.
+- **Botones:** el primario es tinta (entrar, dar por hecha una tarea); el de marca, índigo, se
+  usa para añadir. Los controles tienen radio de 12 px y 44 px de alto como mínimo; las
+  casillas son cuadradas, con un borde `--borde-control` que da 3:1 sobre el blanco.
+- **La pantalla de acceso se parte en dos** en escritorio: un bloque índigo con el lema y una
+  rejilla decorativa a la izquierda, el formulario sobre el papel a la derecha. En el móvil
+  queda solo el símbolo encima. Las etiquetas de los campos van a la vista, encima.
+- **Fuera las escenas de punta a punta:** las imágenes de `public/escenas/`, `lib/escenas.ts`,
+  `Fondo.tsx`, la cookie `kaizu_escena` del proxy y de `borrarSesion`, y la copia del cielo que
+  guardaba el service worker (la caché sube a `kaizu-v5`). La pantalla sin red vuelve a ser
+  una página sola, con los colores nuevos copiados dentro.
+- **El símbolo es macizo** y toma el color del texto: tinta en el panel, blanco sobre el
+  índigo. El contorno oscuro que llevaba era para despegarlo de las fotos.
+
+**Lo que cuesta.** La cookie `kaizu_escena` de quien ya tenía sesión no se borra: nadie la lee
+y caduca sola a los 30 días. Los iconos de la app instalada (`icono-*.png`) no se han
+rehecho; el color de la barra y de la pantalla de arranque sí cambia, y Android lo toma del
+manifiesto la próxima vez que lo actualice. No hay modo oscuro: es lo siguiente que pediría
+este sistema, y cabe cambiando los valores de `:root` bajo `prefers-color-scheme`.
 
 ---
 

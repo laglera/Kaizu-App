@@ -105,7 +105,12 @@ export function SignupForm({
         </Field>
 
         <label className="flex items-start gap-2.5 text-sm">
-          <input type="checkbox" name="acepta_terminos" className="mt-1" required />
+          <input
+            type="checkbox"
+            name="acepta_terminos"
+            className="accent-marca mt-1 h-4 w-4"
+            required
+          />
           <span>Acepto los términos del servicio y la política de privacidad.</span>
         </label>
 
@@ -115,7 +120,7 @@ export function SignupForm({
           consentimiento explícito, que no puede ir empaquetado con los términos.
         */}
         <label className="flex items-start gap-2.5 text-sm">
-          <input type="checkbox" name="consiente_evidencia" className="mt-1" />
+          <input type="checkbox" name="consiente_evidencia" className="accent-marca mt-1 h-4 w-4" />
           <span>
             Consiento que Kaizu guarde las fotos, vídeos y notas que suba como evidencia de mis
             hábitos, sabiendo que pueden revelar datos de salud. Puedo retirarlo cuando quiera desde

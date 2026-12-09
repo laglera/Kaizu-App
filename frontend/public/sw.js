@@ -15,16 +15,15 @@
  */
 
 // Al subir de versión, `activate` borra todo lo anterior. Súbela si cambia `PRECACHE`.
-const CACHE = "kaizu-v4";
+const CACHE = "kaizu-v5";
 
 const RUTA_OFFLINE = "/offline.html";
-const FONDO_OFFLINE = "/escenas/cielo-sin-conexion.jpg";
 
-// La pantalla sin red, su icono y su fondo. `offline.html` es HTML con los estilos dentro a
+// La pantalla sin red y su icono. `offline.html` es HTML con los estilos dentro a
 // propósito: es lo único que tiene que poder pintarse sin conexión, y no puede depender de
 // una hoja de estilos ni de un chunk de JavaScript con hash de compilación, que cambian en
 // cada despliegue y no estarían en esta caché.
-const PRECACHE = [RUTA_OFFLINE, "/icono-192.png", FONDO_OFFLINE];
+const PRECACHE = [RUTA_OFFLINE, "/icono-192.png"];
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
@@ -59,22 +58,7 @@ self.addEventListener("activate", (evento) => {
  */
 self.addEventListener("fetch", (evento) => {
   const peticion = evento.request;
-  if (peticion.method !== "GET") return;
-
-  // El fondo de la pantalla sin red es la única petición que no es una navegación y que
-  // se contesta desde aquí: la pide `offline.html`, y sin red no llegaría a ningún sitio.
-  // Primero la red, para que con conexión se sirva la imagen del despliegue y no la copia.
-  if (peticion.mode !== "navigate") {
-    if (new URL(peticion.url).pathname === FONDO_OFFLINE) {
-      evento.respondWith(
-        fetch(peticion).catch(async () => {
-          const guardada = await (await caches.open(CACHE)).match(FONDO_OFFLINE);
-          return guardada ?? Response.error();
-        }),
-      );
-    }
-    return;
-  }
+  if (peticion.method !== "GET" || peticion.mode !== "navigate") return;
 
   evento.respondWith(
     fetch(peticion).catch(async () => {

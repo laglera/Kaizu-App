@@ -44,7 +44,7 @@ describe("el formulario de entrar", () => {
 
     await userEvent.type(screen.getByLabelText("Correo o usuario"), "ana");
     await userEvent.type(screen.getByLabelText("Contraseña"), "s3cr3ta");
-    await userEvent.click(screen.getByRole("button", { name: "iniciar sesión" }));
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => expect(acciones.entrar).toHaveBeenCalled());
     expect(enviado(acciones.entrar)).toMatchObject({
@@ -58,16 +58,16 @@ describe("el formulario de entrar", () => {
 
     await userEvent.type(screen.getByLabelText("Correo o usuario"), "ana");
     await userEvent.type(screen.getByLabelText("Contraseña"), "x");
-    await userEvent.click(screen.getByRole("button", { name: "iniciar sesión" }));
+    await userEvent.click(screen.getByRole("button", { name: "Entrar" }));
 
     await waitFor(() => expect(enviado(acciones.entrar)).toMatchObject({ volver_a: "/clan" }));
   });
 
   it("no pierde el destino si la persona aún no tiene cuenta y va a crearla", () => {
-    // El camino de quien abre un enlace sin cuenta: /entrar → «Crear una cuenta».
+    // El camino de quien abre un enlace sin cuenta: /entrar → «Crea una cuenta».
     render(<LoginForm volverA="/companero/invitacion/abc" />);
 
-    expect(screen.getByRole("link", { name: "Crear una cuenta" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Crea una cuenta" })).toHaveAttribute(
       "href",
       "/crear-cuenta?volver_a=%2Fcompanero%2Finvitacion%2Fabc",
     );
@@ -126,11 +126,11 @@ describe("el formulario de entrar", () => {
   it("lleva a recuperar la contraseña y a crear cuenta", () => {
     render(<LoginForm />);
 
-    expect(screen.getByRole("link", { name: "He olvidado mi contraseña" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "¿Has olvidado la contraseña?" })).toHaveAttribute(
       "href",
       "/recuperar-password",
     );
-    expect(screen.getByRole("link", { name: "Crear una cuenta" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Crea una cuenta" })).toHaveAttribute(
       "href",
       "/crear-cuenta",
     );

@@ -282,19 +282,6 @@ describe("salir", () => {
     expect(cookiesDeSesion(store)).toEqual([]);
   });
 
-  it("cambia la escena de fondo por otra distinta (ADR-044)", async () => {
-    const { salir } = await import("@/lib/actions/auth");
-    const { guardarSesion } = await import("@/lib/session");
-    await guardarSesion(TOKENS);
-    store.set("kaizu_escena", "cielo");
-    contesta(undefined, { status: 204 });
-
-    await esperarRedireccion(salir(), "/entrar");
-
-    const nueva = store.get("kaizu_escena")?.value;
-    expect(["asfalto", "santorini", "verano"]).toContain(nueva);
-  });
-
   it("no llama al backend si ya no había refresh", async () => {
     const { salir } = await import("@/lib/actions/auth");
 

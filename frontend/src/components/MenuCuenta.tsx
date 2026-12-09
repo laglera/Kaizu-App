@@ -1,6 +1,6 @@
 "use client";
 
-import { DownloadSimpleIcon, SignOutIcon, UserCircleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, SignOutIcon } from "@phosphor-icons/react";
 import { useActionState, useState, useTransition } from "react";
 
 import { BorrarCuenta } from "@/components/forms/BorrarCuenta";
@@ -19,20 +19,26 @@ import type { UserMe } from "@/lib/types";
  * Es un `<details>` y no un menú hecho a mano: abre y cierra con teclado, el lector de
  * pantalla lo anuncia como desplegable, y funciona antes de que cargue el JavaScript.
  *
- * El desplegable es casi opaco y no cristal como los paneles: va encima de ellos, y con
- * el blanco translúcido se leían a la vez su texto y el de debajo.
+ * El desplegable es la única pieza con sombra (ADR-047): va encima de las tarjetas, y sin
+ * ella su borde se confundía con el de la de debajo.
  */
 export function MenuCuenta({ usuario }: { usuario: UserMe }) {
+  const nombre = usuario.display_name ?? usuario.username;
   return (
     <details className="group relative">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold transition-colors hover:bg-white/15 [&::-webkit-details-marker]:hidden">
-        <UserCircleIcon weight="fill" aria-hidden="true" className="h-7 w-7" />
+      <summary className="border-borde-fuerte bg-superficie hover:bg-superficie-hundida flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border py-1 pr-4 pl-1 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden">
+        <span
+          aria-hidden="true"
+          className="bg-marca text-marca-contraste flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold"
+        >
+          {nombre.slice(0, 1).toUpperCase()}
+        </span>
         <span>Cuenta</span>
       </summary>
 
-      <div className="border-borde rounded-caja absolute right-0 z-20 mt-2 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-4 border bg-[#16171b]/90 p-5 shadow-2xl backdrop-blur-xl">
+      <div className="tarjeta absolute right-0 z-20 mt-2 flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-4 p-5 shadow-[0_18px_40px_-12px_rgb(23_24_28/0.18)]">
         <div>
-          <p className="font-semibold">{usuario.display_name ?? usuario.username}</p>
+          <p className="font-semibold">{nombre}</p>
           <p className="text-texto-tenue text-sm break-all">{usuario.email}</p>
         </div>
 
@@ -112,7 +118,7 @@ function Consentimiento({ consiente }: { consiente: boolean }) {
               setError(resultado.error ?? null);
             });
           }}
-          className="mt-0.5 accent-white"
+          className="accent-marca mt-0.5 h-4 w-4"
         />
         <span className="text-texto-suave">
           Kaizu puede guardar mis fotos y vídeos de evidencia. Pueden revelar datos de salud; si lo

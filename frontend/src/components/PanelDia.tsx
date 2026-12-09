@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { Agendada } from "@/components/Agendada";
 import { type AgendaPorDia, Calendario } from "@/components/Calendario";
@@ -23,6 +23,7 @@ import type { HabitoDelDia, ResumenHoy, TareaAgendada } from "@/lib/types";
  * por eso al elegir se sube hasta él. En escritorio están lado a lado y no hace falta.
  */
 export function PanelDia({
+  resumen,
   hoy,
   historial,
   deHoy,
@@ -31,6 +32,8 @@ export function PanelDia({
   sinTareas,
   puedeSubirEvidencia,
 }: {
+  /** El resumen del año, que va encima del calendario en la columna de la derecha. */
+  resumen: ReactNode;
   hoy: ResumenHoy;
   historial: Historial;
   deHoy: HabitoDelDia[];
@@ -70,119 +73,158 @@ export function PanelDia({
   const nada = (esHoy ? deHoy.length : 0) + delDia.length === 0;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
       <section
         ref={panel}
         aria-labelledby="titulo-dia"
-        className="cristal flex scroll-mt-4 flex-col p-5 sm:p-6"
+        className="tarjeta flex scroll-mt-4 flex-col gap-6 p-6 sm:p-7"
       >
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-texto-tenue text-xs font-semibold tracking-[0.14em] uppercase">
-            {fechaDia(elegido, { weekday: "long" })}
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-marca text-xs font-semibold tracking-[0.12em] uppercase">
+              {esHoy ? "Hoy" : pasado ? "Ya pasó" : "Más adelante"}
+            </p>
+            {!esHoy ? (
+              <button
+                type="button"
+                onClick={volverAHoy}
+                className="text-marca hover:text-marca-fuerte -mt-1 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                Volver a hoy
+              </button>
+            ) : null}
+          </div>
+          <p className="mt-1.5 text-5xl leading-none font-bold tracking-[-0.045em] first-letter:uppercase sm:text-6xl">
+            {fechaDia(elegido, { weekday: "long" })} {Number(elegido.slice(8, 10))}
           </p>
-          {!esHoy ? (
-            <button
-              type="button"
-              onClick={volverAHoy}
-              className="text-texto-suave hover:text-texto -mt-0.5 text-sm font-medium"
-            >
-              Volver a hoy
-            </button>
-          ) : null}
+          <p className="text-texto-suave mt-2 first-letter:uppercase">
+            {fechaDia(elegido, { month: "long", year: "numeric" })}
+          </p>
         </div>
-        <p className="mt-1 text-7xl leading-none font-bold tracking-tight">
-          {Number(elegido.slice(8, 10))}
-        </p>
-        <p className="text-texto-suave mt-1 font-medium first-letter:uppercase">
-          {fechaDia(elegido, { month: "long", year: "numeric" })}
-        </p>
 
-        <div className="border-borde mt-5 flex flex-col gap-4 border-t pt-5">
+        <div className="flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="titulo-dia">{esHoy ? "Tareas de hoy" : "Tareas del día"}</h2>
+            <h2 id="titulo-dia" className="text-base">
+              {esHoy ? "Tareas de hoy" : "Tareas del día"}
+            </h2>
             {total > 0 && !(elegido > hoy.fecha) ? (
               <span className="text-texto-suave font-mono text-sm">
-                {cumplidas}/{total}
+                {cumplidas} de {total} {total === 1 ? "hecha" : "hechas"}
               </span>
             ) : null}
           </div>
-
-          {!pasado ? (
-            <NuevaTarea
-              // Arriba, pegado al título: debajo de la lista obligaba a bajar hasta el
-              // final cada vez que se quería añadir una.
-              //
-              // Un formulario por día: cambiar de día lo vacía y lo pliega, en vez de
-              // arrastrar a otro día lo que se estaba escribiendo para este.
-              key={elegido}
-              fecha={elegido}
-              esHoy={esHoy}
-              abiertaDeInicio={esHoy && sinTareas}
-              puedeSubirEvidencia={puedeSubirEvidencia}
-            />
-          ) : null}
-
-          {pasado ? (
-            <p className="text-texto-suave text-sm">{resumenPasado(historial[elegido])}</p>
-          ) : null}
-
-          {!nada ? (
-            <ul className="flex flex-col gap-3.5">
-              {esHoy
-                ? pendientes.map((habito) => (
-                    <Tarea
-                      key={habito.habit_id}
-                      habito={habito}
-                      puedeSubirEvidencia={puedeSubirEvidencia}
-                    />
-                  ))
-                : null}
-              {delDia.map((tarea) => (
-                <Agendada key={tarea.id} tarea={tarea} futura={elegido > hoy.fecha} />
-              ))}
-              {esHoy
-                ? hechas.map((habito) => (
-                    <Tarea
-                      key={habito.habit_id}
-                      habito={habito}
-                      puedeSubirEvidencia={puedeSubirEvidencia}
-                    />
-                  ))
-                : null}
-            </ul>
-          ) : (
-            <p className="text-texto-suave text-sm">
-              {esHoy
-                ? sinTareas
-                  ? "Aún no tienes tareas. Añade la primera: solo para hoy, o para cada día."
-                  : porEmpezar
-                    ? "Hoy no toca nada todavía."
-                    : "Hoy no toca ninguna tarea. Descansa."
-                : pasado
-                  ? "No había nada agendado."
-                  : "Nada agendado todavía."}
-            </p>
-          )}
-
-          {esHoy && porEmpezar ? (
-            <p className="text-texto-tenue text-sm">
-              {porEmpezar.nombres.join(", ")}{" "}
-              {porEmpezar.nombres.length === 1 ? "empieza" : "empiezan"} a contar{" "}
-              {cuandoEmpieza(hoy.fecha, porEmpezar.desde)}.
-            </p>
+          {total > 0 && !(elegido > hoy.fecha) ? (
+            <Progreso hechas={cumplidas} total={total} />
           ) : null}
         </div>
+
+        {!pasado ? (
+          <NuevaTarea
+            // Arriba, pegado al título: debajo de la lista obligaba a bajar hasta el
+            // final cada vez que se quería añadir una.
+            //
+            // Un formulario por día: cambiar de día lo vacía y lo pliega, en vez de
+            // arrastrar a otro día lo que se estaba escribiendo para este.
+            key={elegido}
+            fecha={elegido}
+            esHoy={esHoy}
+            abiertaDeInicio={esHoy && sinTareas}
+            puedeSubirEvidencia={puedeSubirEvidencia}
+          />
+        ) : null}
+
+        {pasado ? (
+          <p className="text-texto-suave text-sm">{resumenPasado(historial[elegido])}</p>
+        ) : null}
+
+        {!nada ? (
+          <ul className="divide-borde border-borde -mt-2 flex flex-col divide-y border-b">
+            {esHoy
+              ? pendientes.map((habito) => (
+                  <Tarea
+                    key={habito.habit_id}
+                    habito={habito}
+                    puedeSubirEvidencia={puedeSubirEvidencia}
+                  />
+                ))
+              : null}
+            {delDia.map((tarea) => (
+              <Agendada key={tarea.id} tarea={tarea} futura={elegido > hoy.fecha} />
+            ))}
+            {esHoy
+              ? hechas.map((habito) => (
+                  <Tarea
+                    key={habito.habit_id}
+                    habito={habito}
+                    puedeSubirEvidencia={puedeSubirEvidencia}
+                  />
+                ))
+              : null}
+          </ul>
+        ) : (
+          <p className="text-texto-suave text-sm">
+            {esHoy
+              ? sinTareas
+                ? "Aún no tienes tareas. Añade la primera: solo para hoy, o para cada día."
+                : porEmpezar
+                  ? "Hoy no toca nada todavía."
+                  : "Hoy no toca ninguna tarea. Descansa."
+              : pasado
+                ? "No había nada agendado."
+                : "Nada agendado todavía."}
+          </p>
+        )}
+
+        {esHoy && porEmpezar ? (
+          <p className="text-texto-tenue text-sm">
+            {porEmpezar.nombres.join(", ")}{" "}
+            {porEmpezar.nombres.length === 1 ? "empieza" : "empiezan"} a contar{" "}
+            {cuandoEmpieza(hoy.fecha, porEmpezar.desde)}.
+          </p>
+        ) : null}
       </section>
 
-      <Calendario
-        historial={historial}
-        agenda={porDia}
-        hoy={hoy.fecha}
-        elegido={elegido}
-        desfase={desfase}
-        onElegir={elegir}
-        onDesfase={setDesfase}
-      />
+      <div className="flex min-w-0 flex-col gap-6">
+        {resumen}
+        <Calendario
+          historial={historial}
+          agenda={porDia}
+          hoy={hoy.fecha}
+          elegido={elegido}
+          desfase={desfase}
+          onElegir={elegir}
+          onDesfase={setDesfase}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Cuánto va del día, en índigo. Con pocas tareas, un tramo por tarea: se ve de un vistazo
+ * cuántas faltan. Con muchas los tramos serían rayas, y va una barra sola.
+ */
+function Progreso({ hechas, total }: { hechas: number; total: number }) {
+  if (total > 10) {
+    return (
+      <div aria-hidden="true" className="bg-nivel-0 h-1.5 overflow-hidden rounded-full">
+        <div
+          className="bg-marca h-full rounded-full transition-[width] duration-300"
+          style={{ width: `${Math.min(100, (100 * hechas) / total)}%` }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div aria-hidden="true" className="flex gap-1">
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+            i < hechas ? "bg-marca" : "bg-nivel-0"
+          }`}
+        />
+      ))}
     </div>
   );
 }

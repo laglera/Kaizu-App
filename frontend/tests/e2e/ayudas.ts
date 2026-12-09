@@ -18,7 +18,7 @@ export async function entrar(page: Page, cuenta = CUENTA): Promise<void> {
   await page.goto("/entrar");
   await page.getByLabel("Correo o usuario").fill(cuenta.identificador);
   await page.getByLabel("Contraseña").fill(cuenta.password);
-  await page.getByRole("button", { name: "iniciar sesión", exact: true }).click();
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.waitForURL("**/dashboard");
 }
 

@@ -1,7 +1,7 @@
 # Capturas de las pantallas de Kaizu
 
-Generadas el 3 de octubre de 2026, con el rediseño de una sola pantalla
-([ADR-044](../ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)),
+Generadas el 9 de diciembre de 2026, con el sistema visual de papel, tinta e índigo
+([ADR-047](../ARCHITECTURE.md#adr-047--papel-tinta-y-un-solo-color-en-lugar-de-cristal-sobre-una-escena)),
 contra el build de producción y la API de mentira de los e2e (`frontend/tests/e2e/api-de-mentira.mjs`):
 con una sola pantalla con sesión, esa API sirve todo lo que el panel pide. Por eso la cuenta es
 Ana, el día es el 8 de septiembre de 2026, el historial son tres días y la agenda dos tareas.
@@ -13,7 +13,7 @@ Dos juegos completos, misma numeración en los dos:
 
 | Captura | Qué es |
 |---|---|
-| `01-entrar-cielo` … `04-entrar-verano` | `/entrar` con cada una de las cuatro escenas; la escena sale al azar en cada visita |
+| `01-entrar` | `/entrar`: en escritorio, partida en dos con el bloque índigo a la izquierda |
 | `05-crear-cuenta` | `/crear-cuenta` |
 | `06-recuperar-password` | `/recuperar-password` |
 | `07-panel` | `/dashboard`: el año, las tareas de hoy y el mes |
