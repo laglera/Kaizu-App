@@ -1,7 +1,7 @@
 "use client";
 
 import { PlusIcon } from "@phosphor-icons/react";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 
 import { Alert, Button, Input, Select } from "@/components/ui";
 import { agendarTarea, type EstadoAgenda } from "@/lib/actions/agenda";
@@ -22,6 +22,11 @@ import { fechaDia } from "@/lib/fechas";
  *
  * De las diarias, «solo marcarla» se ofrece pero el backend deja una sola sin evidencia
  * (DECISIONS.md §2.4); si ya está cogida, lo dirá al intentarlo.
+ *
+ * Se envía desde `onSubmit` y no con `action={…}` en el `<form>`: con `action`, React vacía
+ * el formulario al terminar haya ido bien o no, y un «solo puedes tener una sin evidencia»
+ * se llevaba por delante el nombre escrito y lo elegido en «cuándo». Así se vacía solo
+ * cuando la tarea se ha creado.
  */
 export function NuevaTarea({
   fecha,
@@ -36,6 +41,8 @@ export function NuevaTarea({
   puedeSubirEvidencia: boolean;
 }) {
   const [abierta, setAbierta] = useState(abiertaDeInicio);
+  const formulario = useRef<HTMLFormElement>(null);
+  const [, startTransition] = useTransition();
   const [estado, accion, pendiente] = useActionState<EstadoAgenda, FormData>(
     async (previo, datos) => {
       const cuando = String(datos.get("cuando") ?? "dia");
@@ -47,7 +54,10 @@ export function NuevaTarea({
         datos.set("tipo_evidencia", cuando);
         resultado = await crearTarea(previo, datos);
       }
-      if (resultado.exito && !abiertaDeInicio) setAbierta(false);
+      if (resultado.exito) {
+        formulario.current?.reset();
+        if (!abiertaDeInicio) setAbierta(false);
+      }
       return resultado;
     },
     {},
@@ -70,7 +80,15 @@ export function NuevaTarea({
   }
 
   return (
-    <form action={accion} className="flex flex-col gap-2.5">
+    <form
+      ref={formulario}
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        const datos = new FormData(evento.currentTarget);
+        startTransition(() => accion(datos));
+      }}
+      className="flex flex-col gap-2.5"
+    >
       {estado.error ? <Alert tipo="error">{estado.error}</Alert> : null}
       {estado.exito ? <Alert tipo="exito">{estado.exito}</Alert> : null}
 

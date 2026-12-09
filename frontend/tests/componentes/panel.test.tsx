@@ -15,8 +15,12 @@ import type { HabitoDelDia, ResumenHoy, TareaAgendada } from "@/lib/types";
 const acciones = vi.hoisted(() => ({
   completarHabito: vi.fn(async (..._args: unknown[]) => ({})),
   deshacerRegistro: vi.fn(async (..._args: unknown[]) => ({})),
-  crearTarea: vi.fn(async (..._args: unknown[]) => ({ exito: "«Leer» empieza a contar mañana" })),
-  agendarTarea: vi.fn(async (..._args: unknown[]) => ({ exito: "«Dentista» agendada" })),
+  crearTarea: vi.fn(async (..._args: unknown[]): Promise<{ exito?: string; error?: string }> => ({
+    exito: "«Leer» empieza a contar mañana",
+  })),
+  agendarTarea: vi.fn(async (..._args: unknown[]): Promise<{ exito?: string; error?: string }> => ({
+    exito: "«Dentista» agendada",
+  })),
   marcarTareaAgendada: vi.fn(async (..._args: unknown[]) => ({})),
   quitarTareaAgendada: vi.fn(async (..._args: unknown[]) => ({})),
 }));
@@ -105,6 +109,18 @@ describe("una tarea de hoy", () => {
 
     await waitFor(() => expect(acciones.deshacerRegistro).toHaveBeenCalledWith(31));
   });
+
+  it("si el servidor rechaza la nota, la nota sigue escrita para corregirla", async () => {
+    acciones.completarHabito.mockResolvedValueOnce({ error: "Cuenta un poco más" });
+    render(<Tarea habito={tarea()} puedeSubirEvidencia />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Completar «Leer 10 páginas»" }));
+    await userEvent.type(screen.getByLabelText("¿Qué has hecho?"), "Dos capítulos");
+    await userEvent.click(screen.getByRole("button", { name: "Hecha" }));
+
+    expect(await screen.findByText("Cuenta un poco más")).toBeInTheDocument();
+    expect(screen.getByLabelText("¿Qué has hecho?")).toHaveValue("Dos capítulos");
+  });
 });
 
 describe("añadir una tarea", () => {
@@ -137,6 +153,29 @@ describe("añadir una tarea", () => {
     expect(datos.get("nombre")).toBe("Leer");
     expect(datos.get("tipo_evidencia")).toBe("texto");
     expect(await screen.findByText("«Leer» empieza a contar mañana")).toBeInTheDocument();
+  });
+
+  it("si el servidor la rechaza, lo escrito y lo elegido siguen ahí", async () => {
+    acciones.crearTarea.mockResolvedValueOnce({ error: "Solo una sin evidencia" });
+    render(<NuevaTarea fecha="2026-10-03" esHoy abiertaDeInicio puedeSubirEvidencia />);
+
+    await userEvent.type(screen.getByLabelText("Nueva tarea"), "Meditar");
+    await userEvent.selectOptions(screen.getByLabelText("Cuándo toca"), "checkbox");
+    await userEvent.click(screen.getByRole("button", { name: "Añadir" }));
+
+    expect(await screen.findByText("Solo una sin evidencia")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nueva tarea")).toHaveValue("Meditar");
+    expect(screen.getByLabelText("Cuándo toca")).toHaveValue("checkbox");
+  });
+
+  it("añadida, el campo se vacía para la siguiente", async () => {
+    render(<NuevaTarea fecha="2026-10-03" esHoy abiertaDeInicio puedeSubirEvidencia />);
+
+    await userEvent.type(screen.getByLabelText("Nueva tarea"), "Dentista");
+    await userEvent.click(screen.getByRole("button", { name: "Añadir" }));
+
+    expect(await screen.findByText("«Dentista» agendada")).toBeInTheDocument();
+    expect(screen.getByLabelText("Nueva tarea")).toHaveValue("");
   });
 
   it("otro día solo agenda: las de cada día empiezan mañana, no ese día", () => {
