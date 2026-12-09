@@ -46,7 +46,7 @@ export default async function PanelPage({ searchParams }: PageProps<"/dashboard"
   ]);
 
   const { resumen: hoy, habitos: deHoy } = dia;
-  const historial = construirHistorial(boleta?.serie ?? [], hoy);
+  const historial = construirHistorial(boleta?.serie ?? [], hoy, agenda);
   const activas = habitos.filter((h) => h.activo && !h.archivado);
   const porEmpezar = activas.filter((h) => h.activo_desde !== null && h.activo_desde > hoy.fecha);
   const errorGoogle =

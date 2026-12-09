@@ -229,9 +229,9 @@ function Progreso({ hechas, total }: { hechas: number; total: number }) {
   );
 }
 
-/** Cómo fue un día ya pasado con las tareas de cada día, que son las que guarda el historial. */
+/** Cómo fue un día ya pasado, con las de cada día y las agendadas juntas, como hoy. */
 function resumenPasado(dia: Historial[string] | undefined): string {
-  if (!dia || dia.programados === 0) return "Ese día no tocaba ninguna tarea de cada día.";
-  if (dia.cumplidos >= dia.programados) return "Ese día hiciste todas las de cada día.";
-  return `Ese día hiciste ${dia.cumplidos} de ${dia.programados} de las de cada día.`;
+  if (!dia || dia.programados === 0) return "Ese día no tenías ninguna tarea.";
+  if (dia.cumplidos >= dia.programados) return "Ese día hiciste todas tus tareas.";
+  return `Ese día hiciste ${dia.cumplidos} de ${dia.programados} tareas.`;
 }

@@ -1690,6 +1690,8 @@ a contar mañana y piden evidencia.
   worker. El juego descansa en la evidencia y en que la lista no se cambie a última hora
   (DECISIONS.md §2.4); una tarea que se escribe y se tacha en el mismo minuto, para el día
   que se quiera, rompería las dos cosas. Por lo mismo, quedarse sin vida no la bloquea.
+  *Sin juego desde ADR-046, el resumen anual y el calendario sí las cuentan
+  ([ADR-048](#adr-048--el-año-y-el-calendario-cuentan-también-las-agendadas)).*
 - **Reglas mínimas, todas del backend y con el día de juego (ADR-043)**: no se agenda en un
   día pasado ni a más de un año, no se tacha lo que aún no ha llegado, veinte por día como
   mucho, y quitar se puede siempre.
@@ -1792,6 +1794,28 @@ y caduca sola a los 30 días. Los iconos de la app instalada (`icono-*.png`) no 
 rehecho; el color de la barra y de la pantalla de arranque sí cambia, y Android lo toma del
 manifiesto la próxima vez que lo actualice. No hay modo oscuro: es lo siguiente que pediría
 este sistema, y cabe cambiando los valores de `:root` bajo `prefers-color-scheme`.
+
+---
+
+## ADR-048 · El año y el calendario cuentan también las agendadas
+
+**Contexto.** En la QA del 9 de diciembre de 2026, con una tarea de cada día y una agendada
+hechas, el panel decía «2 de 7 hechas» y, al lado, el resumen del año «1 tarea hecha · 33 %».
+El panel de hoy cuenta las dos clases juntas desde ADR-045; el año y el calendario leían solo
+la boleta, que guarda las de cada día. ADR-045 dejó fuera las agendadas porque se escriben y
+se tachan en el mismo minuto y eso habría roto la puntuación. ADR-046 quitó la puntuación.
+
+**Decisión.** El historial que pintan el año y el calendario suma a cada día las agendadas
+de ese día: tocaban todas, y cuentan como hechas las tachadas. Se hace en el frontend
+(`construirHistorial`), con la agenda que el panel ya pide entera al cargar; el backend y la
+boleta no cambian. Solo hasta hoy: lo agendado para días que no han llegado aún no ha podido
+hacerse, y contarlo bajaría el cumplimiento. El resumen de un día pasado dice «hiciste 1 de 3
+tareas» en lugar de «de las de cada día».
+
+**Lo que cuesta.** El cumplimiento ya no mide solo la constancia con las tareas de cada día:
+un día con muchas agendadas pesa más. Y la agenda llega con un tramo fijo (trece meses atrás),
+así que el año depende de que ese tramo cubra las 53 semanas de la rejilla; si se acorta, los
+días más viejos dejarían de contar las suyas.
 
 ---
 

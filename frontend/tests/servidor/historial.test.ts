@@ -51,6 +51,33 @@ describe("el historial", () => {
     });
     expect(diasCompletos(historial)).toBe(1);
   });
+
+  it("cuenta también las agendadas, como el panel de hoy", () => {
+    const historial = construirHistorial(
+      [{ fecha: "2026-10-02", programados: 3, cumplidos: 3 }],
+      HOY,
+      [
+        { id: 1, fecha: "2026-10-01", texto: "Dentista", hecha: true },
+        { id: 2, fecha: "2026-10-02", texto: "Recados", hecha: false },
+        { id: 3, fecha: "2026-10-03", texto: "Comprar pan", hecha: true },
+      ],
+    );
+
+    expect(historial).toEqual({
+      // Un día sin tareas de cada día también cuenta si tenía algo agendado.
+      "2026-10-01": { programados: 1, cumplidos: 1 },
+      "2026-10-02": { programados: 4, cumplidos: 3 },
+      "2026-10-03": { programados: 4, cumplidos: 2 },
+    });
+  });
+
+  it("lo agendado para días que no han llegado no cuenta todavía", () => {
+    const historial = construirHistorial([], HOY, [
+      { id: 1, fecha: "2026-10-09", texto: "Llamar al dentista", hecha: false },
+    ]);
+
+    expect(historial["2026-10-09"]).toBeUndefined();
+  });
 });
 
 describe("el nivel de un día", () => {
