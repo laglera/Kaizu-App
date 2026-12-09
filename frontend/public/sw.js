@@ -15,7 +15,7 @@
  */
 
 // Al subir de versión, `activate` borra todo lo anterior. Súbela si cambia `PRECACHE`.
-const CACHE = "kaizu-v5";
+const CACHE = "kaizu-v6";
 
 const RUTA_OFFLINE = "/offline.html";
 
