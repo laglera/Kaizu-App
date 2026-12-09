@@ -258,7 +258,7 @@ describe("el día elegido en el calendario", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "2 de octubre: 1 de 3 tareas" }));
 
-    expect(screen.getByText("Ese día hiciste 1 de 3 de las de cada día.")).toBeInTheDocument();
+    expect(screen.getByText("Ese día hiciste 1 de 3 tareas.")).toBeInTheDocument();
     expect(screen.getByText("No había nada agendado.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Agendar tarea|Añadir tarea/ })).toBeNull();
   });

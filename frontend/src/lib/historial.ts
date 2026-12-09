@@ -9,7 +9,7 @@
  * Las semanas empiezan en lunes, que es como se lee un calendario en España.
  */
 
-import type { PuntoDiario, ResumenHoy } from "./types";
+import type { PuntoDiario, ResumenHoy, TareaAgendada } from "./types";
 
 export type DiaHistorial = { programados: number; cumplidos: number };
 export type Historial = Record<string, DiaHistorial>;
@@ -27,17 +27,34 @@ export const MESES_ADELANTE = 3;
 export type Nivel = 0 | 1 | 2 | 3 | 4;
 
 /**
- * Los días cerrados de la boleta más el de hoy, que aún no está cerrado.
+ * Los días cerrados de la boleta más el de hoy, que aún no está cerrado, con las tareas
+ * agendadas sumadas a cada día.
  *
  * Hoy sale de `/dia` y no de la serie: la serie solo tiene días cerrados, y un panel que
  * no se mueve al marcar una tarea parece roto.
+ *
+ * Las agendadas cuentan como el panel de hoy las cuenta, juntas con las de cada día
+ * (ADR-048): con el juego fuera ya no hay puntuación que proteger, y un año que dice
+ * «0 tareas hechas» al lado de un «2 de 7 hechas» parece roto. Solo hasta hoy: lo
+ * agendado para la semana que viene aún no ha podido hacerse, y contarlo bajaría el
+ * cumplimiento.
  */
-export function construirHistorial(serie: PuntoDiario[], hoy: ResumenHoy): Historial {
+export function construirHistorial(
+  serie: PuntoDiario[],
+  hoy: ResumenHoy,
+  agenda: TareaAgendada[] = [],
+): Historial {
   const historial: Historial = {};
   for (const punto of serie) {
     historial[punto.fecha] = { programados: punto.programados, cumplidos: punto.cumplidos };
   }
   historial[hoy.fecha] = { programados: hoy.programados, cumplidos: hoy.cumplidos };
+  for (const tarea of agenda) {
+    if (tarea.fecha > hoy.fecha) continue;
+    const dia = (historial[tarea.fecha] ??= { programados: 0, cumplidos: 0 });
+    dia.programados += 1;
+    if (tarea.hecha) dia.cumplidos += 1;
+  }
   return historial;
 }
 
