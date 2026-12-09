@@ -34,10 +34,20 @@ function TareaPendiente({
   habito: HabitoDelDia;
   puedeSubirEvidencia: boolean;
 }) {
-  const [estado, accion, pendiente] = useActionState<EstadoRegistro, FormData>(
-    completarHabito.bind(null, habito.habit_id),
-    {},
-  );
+  // Si el servidor rechaza la nota, vuelve como `defaultValue`: React vacía el formulario
+  // al terminar la acción, y sin esto habría que escribirla entera otra vez.
+  const [estado, accion, pendiente] = useActionState<
+    EstadoRegistro & { texto?: string; intento?: number },
+    FormData
+  >(async (previo, datos) => {
+    const resultado = await completarHabito(habito.habit_id, previo, datos);
+    if (!resultado.error) return resultado;
+    return {
+      ...resultado,
+      texto: String(datos.get("texto") ?? ""),
+      intento: (previo.intento ?? 0) + 1,
+    };
+  }, {});
   const [abierta, setAbierta] = useState(false);
   const directa = habito.tipo_evidencia === "checkbox";
 
@@ -69,9 +79,13 @@ function TareaPendiente({
 
         {abierta && !directa ? (
           <Evidencia
+            // Tras un rechazo se monta de nuevo: el campo de archivo ya viene vacío, y la
+            // vista previa de la foto anterior haría creer que sigue elegida.
+            key={estado.intento ?? 0}
             habito={habito}
             puedeSubirEvidencia={puedeSubirEvidencia}
             pendiente={pendiente}
+            texto={estado.texto}
           />
         ) : null}
 
@@ -97,10 +111,13 @@ function Evidencia({
   habito,
   puedeSubirEvidencia,
   pendiente,
+  texto,
 }: {
   habito: HabitoDelDia;
   puedeSubirEvidencia: boolean;
   pendiente: boolean;
+  /** La nota que se mandó y el servidor rechazó, para no tener que escribirla otra vez. */
+  texto?: string;
 }) {
   const [previa, setPrevia] = useState<string | null>(null);
   const objetoUrl = useRef<string | null>(null);
@@ -135,6 +152,7 @@ function Evidencia({
           <Textarea
             id={id}
             name="texto"
+            defaultValue={texto}
             rows={2}
             required
             minLength={10}
