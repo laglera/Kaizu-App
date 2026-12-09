@@ -1,17 +1,19 @@
 import { Skeleton } from "@/components/ui";
 
-/** La silueta del panel: cabecera, resumen anual, y debajo hoy y el calendario. */
+/** La silueta del panel: cabecera, y debajo hoy a la izquierda y el año y el mes a la derecha. */
 export default function CargandoPanel() {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <div className="flex items-center justify-between">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-9 w-28" />
+        <Skeleton className="h-8 w-28" />
+        <Skeleton className="h-11 w-32 rounded-full" />
       </div>
-      <Skeleton className="rounded-caja h-48 w-full" />
-      <div className="grid gap-5 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
-        <Skeleton className="rounded-caja h-96" />
-        <Skeleton className="rounded-caja h-96" />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
+        <Skeleton className="rounded-caja h-[32rem]" />
+        <div className="flex flex-col gap-6">
+          <Skeleton className="rounded-caja h-56" />
+          <Skeleton className="rounded-caja h-96" />
+        </div>
       </div>
     </div>
   );

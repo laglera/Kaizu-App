@@ -38,8 +38,10 @@ Una plataforma donde el usuario construye hábitos reales (no checkboxes vacíos
 > dificultad. Donde esta visión habla de gamificación, describe lo que hubo.
 >
 > **Y la web tiene una sola pantalla con sesión**: el panel con el
-> resumen anual, las tareas de hoy y el calendario, sobre el sistema visual de cristal
-> ([ADR-044](ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)).
+> resumen anual, las tareas de hoy y el calendario
+> ([ADR-044](ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)),
+> con el sistema visual de papel, tinta e índigo
+> ([ADR-047](ARCHITECTURE.md#adr-047--papel-tinta-y-un-solo-color-en-lugar-de-cristal-sobre-una-escena)).
 > Lo que esta tabla y las fases describen sigue en el backend, pero la mayor parte no tiene
 > pantalla hasta que se decida devolvérsela.
 

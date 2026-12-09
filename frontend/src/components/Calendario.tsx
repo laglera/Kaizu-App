@@ -50,7 +50,7 @@ export function Calendario({
   });
 
   return (
-    <section aria-labelledby="titulo-calendario" className="cristal flex flex-col p-5 sm:p-6">
+    <section aria-labelledby="titulo-calendario" className="tarjeta flex flex-col p-6 sm:p-7">
       <div className="flex items-center justify-between gap-4">
         <h2 id="titulo-calendario" className="first-letter:uppercase" aria-live="polite">
           {titulo}
@@ -63,7 +63,7 @@ export function Calendario({
                 onDesfase(0);
                 onElegir(hoy);
               }}
-              className="text-texto-suave hover:text-texto mr-2 text-sm"
+              className="text-marca hover:text-marca-fuerte mr-2 min-h-11 px-1 text-sm font-medium"
             >
               Hoy
             </button>
@@ -133,8 +133,8 @@ function Dia({
 }) {
   const futuro = fecha > hoy;
   const n = futuro ? null : nivel(historial[fecha]);
-  // Sobre los dos blancos más densos el número blanco desaparece: ahí va oscuro.
-  const oscuro = n === 3 || n === 4;
+  // Sobre los dos índigos más densos el número en tinta no se lee: ahí va en blanco.
+  const claro = n === 3 || n === 4;
 
   return (
     <button
@@ -144,17 +144,19 @@ function Dia({
       aria-label={`${fechaDia(fecha)}: ${describir(fecha, hoy, historial)}${
         agendadas > 0 ? `, ${agendadas} ${agendadas === 1 ? "agendada" : "agendadas"}` : ""
       }`}
-      className={`relative flex h-11 items-start justify-start rounded-xl p-1.5 text-left text-xs font-semibold transition-[background-color,transform] duration-150 active:scale-95 sm:h-14 sm:p-2 sm:text-sm ${
-        n === null ? "bg-white/6 hover:bg-white/12" : CLASE_NIVEL[n]
-      } ${oscuro ? "text-marca-contraste [text-shadow:none]" : ""} ${
-        futuro ? "text-texto-tenue" : ""
-      } ${fecha === hoy ? "ring-2 ring-white" : ""} ${
-        elegido && fecha !== hoy ? "ring-1 ring-white/70" : ""
-      }`}
+      className={`relative flex h-11 items-start justify-start rounded-xl p-1.5 text-left font-mono text-xs font-medium transition-[background-color,transform] duration-150 active:scale-95 sm:h-14 sm:p-2.5 sm:text-sm ${
+        futuro
+          ? "border-borde text-texto-tenue hover:bg-superficie-hundida border"
+          : n === null
+            ? "bg-superficie-hundida hover:bg-nivel-0"
+            : CLASE_NIVEL[n]
+      } ${claro ? "text-marca-contraste" : ""} ${
+        fecha === hoy ? "ring-texto ring-offset-superficie ring-2 ring-offset-2" : ""
+      } ${elegido && fecha !== hoy ? "ring-marca ring-2" : ""}`}
     >
       {Number(fecha.slice(8, 10))}
       {/* `bg-current`: el punto toma el color del número, así se ve igual sobre el día
-          vacío que sobre el blanco del día completo. */}
+          vacío que sobre el índigo del día completo. */}
       {agendadas > 0 ? (
         <span
           aria-hidden="true"
@@ -191,7 +193,7 @@ function BotonMes({
       aria-label={etiqueta}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:opacity-35 disabled:hover:bg-transparent"
+      className="border-borde hover:bg-superficie-hundida rounded-control flex h-11 w-11 items-center justify-center border transition-colors disabled:opacity-35 disabled:hover:bg-transparent"
     >
       {children}
     </button>

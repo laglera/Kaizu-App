@@ -19,9 +19,10 @@ const ERRORES_GOOGLE: Record<string, string> = {
 /**
  * El panel: la única pantalla con sesión (ADR-044).
  *
- * Tres piezas, en el orden en que se miran: arriba el año entero, como el resumen de
- * GitHub; debajo, a la izquierda, el día elegido —hoy, al entrar— con sus tareas, y a la
- * derecha el mes, donde se elige (ADR-045). El resumen y el calendario leen el mismo
+ * Tres piezas, en el orden en que se miran (ADR-047): a la izquierda, el día elegido
+ * —hoy, al entrar— con sus tareas, que es a lo que se viene; a la derecha el año entero,
+ * como el resumen de GitHub, y debajo el mes, donde se elige otro día (ADR-045). En el
+ * móvil van en ese mismo orden, una debajo de otra. El resumen y el calendario leen el mismo
  * historial, que sale de la boleta de 365 días más el día de hoy en vivo.
  */
 export default async function PanelPage({ searchParams }: PageProps<"/dashboard">) {
@@ -54,20 +55,26 @@ export default async function PanelPage({ searchParams }: PageProps<"/dashboard"
       : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <header className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Logo className="h-9 w-9 drop-shadow-[0_2px_6px_rgb(0_0_0/0.25)]" />
-          <h1 className="text-xl">Hola, {usuario.display_name ?? usuario.username}</h1>
+        <div className="flex items-center gap-2.5">
+          <Logo className="text-texto h-8 w-8" />
+          <span aria-hidden="true" className="text-xl font-bold tracking-tight">
+            kaizu
+          </span>
         </div>
-        <MenuCuenta usuario={usuario} />
+        <div className="flex items-center gap-3">
+          <h1 className="text-texto-suave sr-only text-sm font-normal tracking-normal sm:not-sr-only">
+            Hola, {usuario.display_name ?? usuario.username}
+          </h1>
+          <MenuCuenta usuario={usuario} />
+        </div>
       </header>
 
       {errorGoogle ? <Alert tipo="error">{errorGoogle}</Alert> : null}
 
-      <ResumenAnual historial={historial} hoy={hoy.fecha} />
-
       <PanelDia
+        resumen={<ResumenAnual historial={historial} hoy={hoy.fecha} />}
         hoy={hoy}
         historial={historial}
         deHoy={deHoy}

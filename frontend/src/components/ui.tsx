@@ -2,8 +2,8 @@
  * Piezas de interfaz compartidas.
  *
  * Sin librería de componentes: son nueve elementos, y una dependencia externa aquí
- * costaría más en configuración y en peso que lo que ahorra. El aspecto de cristal sale
- * de los tokens de `globals.css` (ADR-044); aquí solo se decide qué token usa cada pieza.
+ * costaría más en configuración y en peso que lo que ahorra. El aspecto sale de los
+ * tokens de `globals.css` (ADR-047); aquí solo se decide qué token usa cada pieza.
  *
  * Los radios salen de la escala de `globals.css` y no de números sueltos: `caja` para lo
  * que contiene, `control` para lo que se pulsa o se escribe, `pastilla` para lo que
@@ -14,7 +14,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`cristal p-5 ${className}`}>{children}</div>;
+  return <div className={`tarjeta p-6 ${className}`}>{children}</div>;
 }
 
 export function Alert({
@@ -25,10 +25,10 @@ export function Alert({
   children: ReactNode;
 }) {
   const estilos = {
-    info: "border-borde text-texto-suave",
-    error: "border-peligro/40 bg-peligro-suave text-white",
-    exito: "border-borde-fuerte bg-marca-suave text-white",
-    aviso: "border-hp/40 bg-aviso-suave text-texto",
+    info: "border-borde bg-superficie-hundida text-texto-suave",
+    error: "border-peligro/30 bg-peligro-suave text-peligro",
+    exito: "border-marca/25 bg-marca-suave text-marca-fuerte",
+    aviso: "border-hp/30 bg-aviso-suave text-hp",
   }[tipo];
   return (
     <p
@@ -40,18 +40,19 @@ export function Alert({
   );
 }
 
-type VarianteBoton = "primario" | "secundario" | "peligro" | "fantasma";
+type VarianteBoton = "primario" | "marca" | "secundario" | "peligro" | "fantasma";
 
 /**
- * Los botones son pastillas de cristal, como los de la pantalla de acceso. El primario se
- * distingue por ser más opaco, no por un color: sobre cuatro fondos distintos, un color
- * de marca choca con alguno, y el blanco más denso se lee en los cuatro.
+ * El primario es tinta: es el de confirmar lo que se está haciendo (entrar, dar por hecha
+ * una tarea). El de marca es índigo y se guarda para el que suma algo nuevo, que es lo
+ * que significa progreso en este sistema (ADR-047).
  */
 const BOTON: Record<VarianteBoton, string> = {
-  primario: "border border-white/40 bg-white/28 font-semibold text-white hover:bg-white/38",
-  secundario: "border-borde-fuerte bg-superficie border hover:bg-white/20",
-  peligro: "border-peligro/60 text-peligro hover:bg-peligro-suave border",
-  fantasma: "text-texto-suave hover:text-texto",
+  primario: "bg-texto font-semibold text-white hover:bg-texto-suave",
+  marca: "bg-marca font-semibold text-marca-contraste hover:bg-marca-fuerte",
+  secundario: "border-borde-fuerte bg-superficie border text-texto hover:bg-superficie-hundida",
+  peligro: "border-peligro/50 text-peligro hover:bg-peligro-suave border bg-superficie",
+  fantasma: "text-texto-suave hover:text-texto hover:bg-superficie-hundida",
 };
 
 /**
@@ -59,7 +60,7 @@ const BOTON: Record<VarianteBoton, string> = {
  * pulsar y que la Server Action conteste no pasa nada en pantalla y la app parece colgada.
  */
 const BASE_BOTON =
-  "inline-flex items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 py-2 text-[0.9375rem] font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
 
 export function Button({
   variante = "primario",
@@ -106,11 +107,12 @@ export function Field({
 }
 
 /**
- * El borde del control es `--borde-fuerte` y no `--borde`: el mismo blanco tenue que
- * separa paneles es demasiado flojo para decir "aquí se escribe".
+ * El borde del control es `--borde-control` y no `--borde`: el gris que separa tarjetas
+ * es demasiado flojo para decir "aquí se escribe". El fondo es el papel y pasa a blanco
+ * al enfocarlo, que es la otra señal de dónde se está escribiendo.
  */
 const CONTROL =
-  "border-borde-fuerte bg-superficie placeholder:text-texto-tenue rounded-control w-full border px-4 py-2 text-sm transition-colors duration-150 focus:bg-white/20";
+  "border-borde-control bg-fondo/60 placeholder:text-texto-tenue rounded-control min-h-11 w-full border px-3.5 py-2.5 text-[0.9375rem] text-texto transition-colors duration-150 focus:bg-superficie";
 
 export function Input({ className = "", ...props }: ComponentProps<"input">) {
   return <input className={`${CONTROL} ${className}`} {...props} />;
@@ -132,9 +134,9 @@ export function Badge({
   tono?: "neutro" | "marca" | "aviso";
 }) {
   const estilos = {
-    neutro: "border-borde text-texto-suave",
-    marca: "border-borde-fuerte bg-marca-suave text-white",
-    aviso: "border-hp/40 bg-aviso-suave text-texto",
+    neutro: "border-transparent bg-superficie-hundida text-texto-suave",
+    marca: "border-transparent bg-marca-suave text-marca-fuerte",
+    aviso: "border-transparent bg-aviso-suave text-hp",
   }[tono];
   return (
     <span className={`rounded-pastilla border px-2.5 py-0.5 text-xs font-medium ${estilos}`}>
@@ -153,7 +155,7 @@ export function EmptyState({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-borde-fuerte rounded-caja flex flex-col items-center gap-3 border border-dashed px-6 py-10 text-center">
+    <div className="border-borde-control rounded-caja flex flex-col items-center gap-3 border border-dashed px-6 py-10 text-center">
       <p className="font-medium">{titulo}</p>
       <p className="text-texto-suave max-w-sm text-sm">{descripcion}</p>
       {children}

@@ -9,7 +9,7 @@ import type { EstadoRegistro } from "@/lib/actions/logs";
 import { MOTIVOS_REVISION, type HabitoDelDia } from "@/lib/types";
 
 /**
- * Una tarea de hoy: un círculo que se marca y su nombre (ADR-044).
+ * Una tarea de hoy: una casilla que se marca y su nombre (ADR-044, ADR-047).
  *
  * Las que se demuestran solo marcándolas se completan con un toque. Las que piden una
  * nota, una foto o un vídeo abren debajo lo justo para darla: un campo y un botón. La
@@ -42,7 +42,7 @@ function TareaPendiente({
   const directa = habito.tipo_evidencia === "checkbox";
 
   return (
-    <li>
+    <li className="py-3.5">
       <form action={accion}>
         <div className="flex items-start gap-3">
           <button
@@ -53,14 +53,16 @@ function TareaPendiente({
               directa ? `Marcar «${habito.nombre}» como hecha` : `Completar «${habito.nombre}»`
             }
             aria-expanded={directa ? undefined : abierta}
-            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-white/70 transition-colors hover:bg-white/20 disabled:opacity-50"
+            className="border-borde-control bg-superficie hover:border-marca hover:bg-marca-suave flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] transition-colors disabled:opacity-50"
           >
-            {pendiente ? <span className="h-2 w-2 animate-pulse rounded-full bg-white" /> : null}
+            {pendiente ? <span className="bg-marca h-2 w-2 animate-pulse rounded-full" /> : null}
           </button>
           <div className="min-w-0 flex-1">
-            <p className="leading-snug font-semibold">{habito.nombre}</p>
+            <p className="pt-0.5 leading-snug font-medium">{habito.nombre}</p>
             {!directa ? (
-              <p className="text-texto-tenue text-xs">{PIDE[habito.tipo_evidencia]}</p>
+              <p className="text-texto-tenue mt-0.5 text-[0.8125rem]">
+                {PIDE[habito.tipo_evidencia]}
+              </p>
             ) : null}
           </div>
         </div>
@@ -74,7 +76,7 @@ function TareaPendiente({
         ) : null}
 
         {estado.error ? (
-          <p role="alert" className="text-peligro mt-2 ml-9 text-sm">
+          <p role="alert" className="text-peligro mt-2 ml-10 text-sm">
             {estado.error}
           </p>
         ) : null}
@@ -106,7 +108,7 @@ function Evidencia({
 
   if (pideArchivo && !puedeSubirEvidencia) {
     return (
-      <p className="text-texto-suave mt-2 ml-9 text-sm">
+      <p className="text-texto-suave mt-2 ml-10 text-sm">
         Para subir fotos o vídeos hace falta tu consentimiento. Puedes darlo desde el menú de tu
         cuenta.
       </p>
@@ -124,7 +126,7 @@ function Evidencia({
   const id = `evidencia-${habito.habit_id}`;
 
   return (
-    <div className="mt-3 ml-9 flex flex-col gap-2.5">
+    <div className="mt-3 ml-10 flex flex-col gap-2.5">
       {habito.tipo_evidencia === "texto" ? (
         <>
           <label htmlFor={id} className="sr-only">
@@ -137,7 +139,6 @@ function Evidencia({
             required
             minLength={10}
             placeholder="¿Qué has hecho? (10 caracteres o más)"
-            className="rounded-2xl!"
           />
         </>
       ) : (
@@ -154,7 +155,7 @@ function Evidencia({
             capture="environment"
             accept={habito.tipo_evidencia === "foto" ? "image/*" : "video/mp4,video/quicktime"}
             onChange={alElegir}
-            className="file:mr-3 file:rounded-full file:border-0 file:bg-white/25 file:px-3 file:py-1 file:text-white"
+            className="file:bg-superficie-hundida file:text-texto file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-1 file:font-medium"
           />
           {previa ? (
             // Un blob local: `next/image` no puede optimizar lo que no ha salido del navegador.
@@ -181,31 +182,31 @@ function TareaHecha({ habito }: { habito: HabitoDelDia }) {
   const rechazada = log.estado === "rechazado";
 
   return (
-    <li>
+    <li className="py-3.5">
       <div className="flex items-start gap-3">
         <span
-          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-            rechazada ? "border-peligro border-2" : "text-marca-contraste bg-white"
+          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+            rechazada ? "border-peligro border-[1.5px]" : "bg-marca text-marca-contraste"
           }`}
         >
-          {rechazada ? null : (
-            <CheckIcon weight="bold" aria-hidden="true" className="h-3.5 w-3.5" />
-          )}
+          {rechazada ? null : <CheckIcon weight="bold" aria-hidden="true" className="h-4 w-4" />}
         </span>
         <div className="min-w-0 flex-1">
           <p
-            className={`leading-snug font-semibold ${rechazada ? "" : "text-texto-suave line-through decoration-white/60"}`}
+            className={`pt-0.5 leading-snug font-medium ${rechazada ? "" : "text-texto-tenue decoration-texto-tenue/60 line-through"}`}
           >
             {habito.nombre}
             <span className="sr-only">{rechazada ? " (retirada)" : " (hecha)"}</span>
           </p>
           {log.estado === "en_revision" ? (
-            <p className="text-texto-tenue text-xs">
+            <p className="text-texto-tenue mt-0.5 text-[0.8125rem]">
               En revisión: {MOTIVOS_REVISION[log.motivo_revision].toLowerCase()}
             </p>
           ) : null}
           {rechazada ? (
-            <p className="text-peligro text-xs">Se retiró la evidencia y no cuenta para hoy</p>
+            <p className="text-peligro mt-0.5 text-[0.8125rem]">
+              Se retiró la evidencia y no cuenta para hoy
+            </p>
           ) : null}
         </div>
         {log.estado === "aprobado" ? (
@@ -218,14 +219,14 @@ function TareaHecha({ habito }: { habito: HabitoDelDia }) {
                 setError(resultado?.error ?? null);
               })
             }
-            className="text-texto-tenue hover:text-texto shrink-0 text-xs underline-offset-4 hover:underline disabled:opacity-50"
+            className="text-texto-tenue hover:text-texto min-h-7 shrink-0 text-sm underline-offset-4 hover:underline disabled:opacity-50"
           >
             Deshacer
           </button>
         ) : null}
       </div>
       {error ? (
-        <p role="alert" className="text-peligro mt-1 ml-9 text-sm">
+        <p role="alert" className="text-peligro mt-1 ml-10 text-sm">
           {error}
         </p>
       ) : null}

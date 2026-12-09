@@ -284,35 +284,3 @@ describe("qué peticiones ve", () => {
     }
   });
 });
-
-describe("la escena de fondo de la sesión", () => {
-  const ESCENAS = ["cielo", "asfalto", "santorini", "verano"];
-
-  it("sortea una si no hay ninguna, y la deja en la respuesta y en la propia petición", async () => {
-    const respuesta = await proxy(navegacion("/entrar"));
-
-    const escena = respuesta.cookies.get("kaizu_escena");
-    expect(ESCENAS).toContain(escena?.value);
-    expect(escena?.httpOnly).toBe(true);
-    // La petición que sigue hasta el layout la lleva ya: sin esto, la primera visita
-    // pintaría una escena y la siguiente otra.
-    expect(respuesta.headers.get("x-middleware-request-cookie")).toContain(
-      `kaizu_escena=${escena?.value}`,
-    );
-  });
-
-  it("no la cambia mientras exista: añadir una tarea refresca y el fondo sigue", async () => {
-    const respuesta = await proxy(
-      navegacion("/dashboard", { [COOKIE_ACCESS]: "a", kaizu_escena: "verano" }),
-    );
-
-    expect(respuesta.cookies.get("kaizu_escena")).toBeUndefined();
-  });
-
-  it("también la pone en una redirección, que es lo primero que ve quien llega sin sesión", async () => {
-    const respuesta = await proxy(navegacion("/dashboard"));
-
-    expect(destino(respuesta)).toBe("/entrar");
-    expect(ESCENAS).toContain(respuesta.cookies.get("kaizu_escena")?.value);
-  });
-});

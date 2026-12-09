@@ -31,11 +31,10 @@ export default function manifest(): MetadataRoute.Manifest {
     // horizontal es un caso de accesibilidad real, y forzar el retrato lo rompe para
     // ganar una coherencia visual que aquí no hace falta: no hay ninguna pantalla que
     // dependa de la forma del dispositivo.
-    // Los dos son `--fondo`, el negro de reserva de `globals.css`: es lo que hay debajo de
-    // la escena mientras carga, y el único tono que no choca con ninguna de las cuatro
-    // (ADR-044).
-    background_color: "#0e0f12",
-    theme_color: "#0e0f12",
+    // Los dos son `--fondo`, el papel de `globals.css` (ADR-047): la pantalla de arranque
+    // y la barra de estado tienen el mismo color que la página que viene detrás.
+    background_color: "#f4f2ec",
+    theme_color: "#f4f2ec",
     lang: "es-ES",
     categories: ["health", "lifestyle", "productivity"],
     // Si la app ya está abierta, el toque en un aviso o en un acceso directo vuelve a esa

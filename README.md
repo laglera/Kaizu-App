@@ -37,10 +37,12 @@ contraseña a quien entró con Google.
 
 **Una pantalla**
 ([ADR-044](ARCHITECTURE.md#adr-044--una-sola-pantalla-con-sesión-y-todo-en-cristal-sobre-una-escena)).
-Desde el 3 de octubre de 2026 la web con sesión es solo el panel: arriba el último año, como el
-resumen de contribuciones de GitHub; debajo, la fecha y las tareas de hoy a un lado y el
-calendario del mes al otro. Todo en paneles de cristal sobre una de cuatro escenas pintadas,
-que cambia en cada visita. Las capturas están en [`capturas/`](capturas/).
+Desde el 3 de octubre de 2026 la web con sesión es solo el panel: a la izquierda la fecha y
+las tareas de hoy; a la derecha el último año, como el resumen de contribuciones de GitHub, y
+debajo el calendario del mes. Desde el 9 de diciembre, en tarjetas blancas sobre un fondo de
+papel, con tinta para el texto y un solo color, el índigo, para lo hecho
+([ADR-047](ARCHITECTURE.md#adr-047--papel-tinta-y-un-solo-color-en-lugar-de-cristal-sobre-una-escena)).
+Las capturas están en [`capturas/`](capturas/).
 
 | Pieza | Qué incluye |
 |---|---|

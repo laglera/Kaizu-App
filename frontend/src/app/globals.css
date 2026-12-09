@@ -1,50 +1,61 @@
 @import "tailwindcss";
 
 /**
- * Sistema visual: cristal sobre escena (ADR-044).
+ * Sistema visual: papel, tinta y un solo color (ADR-047).
  *
- * Toda la aplicación se pinta encima de una de las cuatro escenas de `lib/escenas.ts`,
- * así que no hay modo claro ni oscuro: la luz la pone la imagen y el velo de color que
- * lleva encima. Las superficies son blanco translúcido con desenfoque detrás, y el texto
- * es blanco. El fondo de reserva es casi negro: es lo que se ve si la imagen no llega, y
- * con él el texto blanco sigue leyéndose.
+ * Un fondo cálido que no cansa, tarjetas blancas separadas por un borde fino, texto en
+ * tinta casi negra y un índigo reservado para lo que significa progreso: lo hecho, el día
+ * completo, el botón que suma. Ni fotos de fondo, ni cristal, ni sombras: lo que separa
+ * una tarjeta del fondo es el blanco y su borde.
  *
- * Los nombres de los tokens son los de antes a propósito. Los componentes no saben si la
- * superficie es gris o cristal; cambiar de sistema ha sido cambiar los valores de aquí.
+ * Los nombres de los tokens son los de siempre: los componentes no saben de qué color es
+ * la superficie, y cambiar de sistema ha sido sobre todo cambiar los valores de aquí.
  */
 
 :root {
-  /* Superficies y texto */
-  --fondo: #0e0f12;
-  --superficie: rgb(255 255 255 / 0.12);
-  --superficie-hundida: rgb(255 255 255 / 0.08);
-  --borde: rgb(255 255 255 / 0.22);
-  --borde-fuerte: rgb(255 255 255 / 0.34);
-  --texto: #ffffff;
-  --texto-suave: rgb(255 255 255 / 0.82);
-  --texto-tenue: rgb(255 255 255 / 0.68);
+  /* Superficies y texto. Los tres textos pasan 4.5:1 sobre el papel y sobre el blanco. */
+  --fondo: #f4f2ec;
+  --superficie: #ffffff;
+  --superficie-hundida: #f1eee6;
+  --borde: #e4e0d6;
+  --borde-fuerte: #d6d0c3;
+  /* El borde de lo que se rellena o se marca: casillas y campos. Más oscuro que el de las
+     tarjetas porque tiene que decir "aquí se actúa" con 3:1 sobre el blanco. */
+  --borde-control: #949082;
+  --texto: #17181c;
+  --texto-suave: #4a4c55;
+  --texto-tenue: #6b6d76;
 
-  /* La marca es el propio blanco: sobre cuatro fondos de colores distintos, cualquier
-     tono propio choca con alguno. El acento lo pone la escena. */
-  --marca: #ffffff;
-  --marca-fuerte: #ffffff;
-  --marca-suave: rgb(255 255 255 / 0.2);
-  --marca-contraste: #1d1530;
+  /* El índigo es el único color. Su versión fuerte es la del ratón encima; la suave, el
+     fondo de un aviso de éxito. */
+  --marca: #2c4a9a;
+  --marca-fuerte: #223a7c;
+  --marca-suave: #e6eaf5;
+  --marca-contraste: #ffffff;
 
-  /* Semánticos: aclarados para leerse sobre cristal oscuro. */
-  --hp: #ffcf7a;
-  --peligro: #ffb4b4;
-  --peligro-suave: rgb(150 20 20 / 0.35);
-  --aviso-suave: rgb(0 0 0 / 0.22);
+  /* La escala del año, del día sin nada al día completo: mezclas del índigo con el gris
+     del papel. La comparten el resumen anual y el calendario, para que un mismo día tenga
+     el mismo tono en los dos sitios. */
+  --nivel-0: #ece9e1;
+  --nivel-1: color-mix(in srgb, var(--marca) 28%, var(--nivel-0));
+  --nivel-2: color-mix(in srgb, var(--marca) 52%, var(--nivel-0));
+  --nivel-3: color-mix(in srgb, var(--marca) 76%, var(--nivel-0));
+  --nivel-4: var(--marca);
+
+  /* Semánticos. */
+  --hp: #8a4b00;
+  --peligro: #b42318;
+  --peligro-suave: #fdecea;
+  --aviso-suave: #fdf3e3;
 
   /*
-   * Radios, con la misma regla de siempre:
-   *   caja     -> paneles, alertas, imágenes
-   *   control  -> inputs, botones y selects: pastilla, como en la pantalla de acceso
-   *   pastilla -> badges y barras
+   * Radios:
+   *   caja     -> tarjetas, alertas, imágenes
+   *   control  -> inputs, botones y selects
+   *   pastilla -> etiquetas
    */
-  --radio-caja: 1.125rem;
-  --radio-control: 9999px;
+  --radio-caja: 1.25rem;
+  --radio-control: 0.75rem;
   --radio-pastilla: 9999px;
 }
 
@@ -54,6 +65,7 @@
   --color-superficie-hundida: var(--superficie-hundida);
   --color-borde: var(--borde);
   --color-borde-fuerte: var(--borde-fuerte);
+  --color-borde-control: var(--borde-control);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
   --color-texto-tenue: var(--texto-tenue);
@@ -61,6 +73,11 @@
   --color-marca-fuerte: var(--marca-fuerte);
   --color-marca-suave: var(--marca-suave);
   --color-marca-contraste: var(--marca-contraste);
+  --color-nivel-0: var(--nivel-0);
+  --color-nivel-1: var(--nivel-1);
+  --color-nivel-2: var(--nivel-2);
+  --color-nivel-3: var(--nivel-3);
+  --color-nivel-4: var(--nivel-4);
   --color-hp: var(--hp);
   --color-peligro: var(--peligro);
   --color-peligro-suave: var(--peligro-suave);
@@ -77,7 +94,7 @@
 body {
   background: var(--fondo);
   color: var(--texto);
-  color-scheme: dark;
+  color-scheme: light;
 
   /*
    * Zonas seguras del dispositivo (Fase 6). La página llega hasta los bordes físicos de
@@ -91,26 +108,13 @@ body {
 }
 
 /**
- * El panel de cristal. Una clase y no cuatro utilidades repetidas: el desenfoque y la
- * sombra son lo que convierte un rectángulo blanco translúcido en vidrio, y si un panel
- * se queda sin uno de los dos se nota enseguida al lado de los demás.
+ * La tarjeta: blanco, borde fino y el radio de caja. Una clase y no tres utilidades
+ * repetidas, para que todas las tarjetas sean la misma.
  */
-@utility cristal {
+@utility tarjeta {
   background-color: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio-caja);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.12) inset,
-    0 18px 40px -18px rgb(0 0 0 / 0.45);
-}
-
-/* Los desplegables nativos abren una lista del sistema, que no hereda el cristal: sin
-   esto, sus opciones salen en blanco sobre blanco. */
-option {
-  color: #1a1a19;
-  background: #ffffff;
 }
 
 @layer base {
@@ -118,14 +122,14 @@ option {
     font-size: 1.625rem;
     line-height: 1.15;
     font-weight: 700;
-    letter-spacing: -0.021em;
+    letter-spacing: -0.025em;
   }
 
   h2 {
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
     line-height: 1.3;
-    font-weight: 700;
-    letter-spacing: -0.012em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   h3 {
@@ -133,27 +137,19 @@ option {
     line-height: 1.4;
     font-weight: 600;
   }
-
-  /* El texto blanco sobre una foto necesita un apoyo mínimo para no perderse en las
-     zonas claras de la imagen. Es casi invisible donde el fondo ya es oscuro. */
-  body {
-    text-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
-  }
 }
 
 /**
- * Foco visible en todo lo interactivo. Blanco con un halo oscuro, porque el anillo tiene
- * que verse igual sobre el cielo azul que sobre el campo amarillo.
+ * Foco visible en todo lo interactivo: un anillo índigo separado del control.
  *
  * Va en la capa `base` y no suelto: una regla fuera de capa gana a cualquier utilidad de
- * Tailwind sin importar la especificidad, y un control que quiera un foco más fino —las
- * pastillas de la pantalla de acceso— no podría pedirlo.
+ * Tailwind sin importar la especificidad, y un control que quiera otro foco no podría
+ * pedirlo.
  */
 @layer base {
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid var(--marca);
     outline-offset: 2px;
-    box-shadow: 0 0 0 4px rgb(0 0 0 / 0.35);
   }
 }
 

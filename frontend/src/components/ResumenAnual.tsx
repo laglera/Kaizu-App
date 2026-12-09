@@ -3,20 +3,19 @@ import { type Historial, type Nivel, diasCompletos, nivel, semanasHasta } from "
 
 /**
  * Cómo se pinta cada nivel, compartido con el calendario para que un mismo día tenga el
- * mismo blanco en los dos sitios.
+ * mismo tono en los dos sitios.
  *
- * Es una rampa de opacidad del blanco y no de un color: sobre cuatro escenas de colores
- * distintos, la única escala que se lee igual en todas es la de más o menos luz. El día
- * que tocaba algo y no se hizo nada va igual que el que no tocaba nada: el resumen cuenta
- * lo que se hizo, no lo que faltó.
+ * Es la escala `--nivel-*` de `globals.css`: del gris del papel al índigo entero, que es
+ * el día completo (ADR-047). El día que tocaba algo y no se hizo nada va igual que el que
+ * no tocaba nada: el resumen cuenta lo que se hizo, no lo que faltó.
  */
 export const CLASE_NIVEL: Record<Nivel | "nada", string> = {
-  nada: "bg-white/10",
-  0: "bg-white/10",
-  1: "bg-white/30",
-  2: "bg-white/50",
-  3: "bg-white/72",
-  4: "bg-white",
+  nada: "bg-nivel-0",
+  0: "bg-nivel-0",
+  1: "bg-nivel-1",
+  2: "bg-nivel-2",
+  3: "bg-nivel-3",
+  4: "bg-nivel-4",
 };
 
 const DIAS_ETIQUETADOS = ["L", "", "X", "", "V", "", ""];
@@ -44,21 +43,21 @@ export function ResumenAnual({ historial, hoy }: { historial: Historial; hoy: st
   const textoCompletos = completos === 1 ? "1 día completo" : `${completos} días completos`;
 
   return (
-    <section aria-labelledby="titulo-resumen" className="cristal px-5 py-5 sm:px-6">
+    <section aria-labelledby="titulo-resumen" className="tarjeta p-6 sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
           <h2 id="titulo-resumen">Tu año</h2>
-          <p className="text-texto-suave mt-0.5 text-sm">Los últimos doce meses</p>
+          <p className="text-texto-tenue mt-0.5 text-sm">Los últimos doce meses</p>
         </div>
 
         {/* Recuentos de lo hecho y nada más (ADR-046): ni rachas que se rompen, ni vida
             que se pierde, ni niveles. Lo que se ve es lo que pasó. */}
-        <dl className="flex gap-6 text-sm">
+        <dl className="flex gap-6 sm:gap-8">
           <Cifra etiqueta="Días completos" valor={`${completos}`} />
           <Cifra etiqueta="Tareas hechas" valor={`${hechas}`} />
           <Cifra
             etiqueta="Cumplimiento"
-            valor={programadas > 0 ? `${Math.round((100 * hechas) / programadas)} %` : "—"}
+            valor={programadas > 0 ? `${Math.round((100 * hechas) / programadas)}\u202f%` : "—"}
           />
         </dl>
       </div>
@@ -132,7 +131,7 @@ function Cuadro({ fecha, hoy, historial }: { fecha: string; hoy: string; histori
     <span
       title={`${fechaDia(fecha)}: ${texto}`}
       className={`aspect-square rounded-[3px] ${CLASE_NIVEL[n ?? "nada"]} ${
-        fecha === hoy ? "outline-1 outline-offset-1 outline-white" : ""
+        fecha === hoy ? "outline-texto outline-[1.5px] outline-offset-1" : ""
       }`}
     />
   );
@@ -140,9 +139,11 @@ function Cuadro({ fecha, hoy, historial }: { fecha: string; hoy: string; histori
 
 function Cifra({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
-    <div>
+    // La cifra se lee antes que su nombre, pero el nombre va primero en el documento:
+    // un lector de pantalla tiene que oír "días completos, 12" y no al revés.
+    <div className="flex flex-col-reverse gap-0.5">
       <dt className="text-texto-tenue text-xs">{etiqueta}</dt>
-      <dd className="font-mono text-base font-semibold">{valor}</dd>
+      <dd className="font-mono text-2xl font-medium tracking-tight sm:text-[1.75rem]">{valor}</dd>
     </div>
   );
 }

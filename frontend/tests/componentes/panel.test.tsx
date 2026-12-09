@@ -175,6 +175,7 @@ describe("el día elegido en el calendario", () => {
   function panel() {
     return render(
       <PanelDia
+        resumen={<p>El año</p>}
         hoy={HOY}
         historial={HISTORIAL}
         deHoy={[tarea({ tipo_evidencia: "checkbox" })]}
@@ -192,7 +193,9 @@ describe("el día elegido en el calendario", () => {
     expect(screen.getByRole("heading", { name: "Tareas de hoy" })).toBeInTheDocument();
     expect(screen.getByText("Leer 10 páginas")).toBeInTheDocument();
     expect(screen.getByText("Comprar pan")).toBeInTheDocument();
-    expect(screen.getByText("0/2")).toBeInTheDocument();
+    expect(screen.getByText("0 de 2 hechas")).toBeInTheDocument();
+    // El año va en la columna del calendario, que es la que recibe el resumen.
+    expect(screen.getByText("El año")).toBeInTheDocument();
     expect(screen.queryByText("Llamar al dentista")).not.toBeInTheDocument();
   });
 
