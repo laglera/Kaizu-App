@@ -71,6 +71,9 @@ export function PanelDia({
   const total = (esHoy ? hoy.programados : 0) + delDia.length;
   const cumplidas = (esHoy ? hoy.cumplidos : 0) + delDia.filter((t) => t.hecha).length;
   const nada = (esHoy ? deHoy.length : 0) + delDia.length === 0;
+  // Un día pasado sin nada ya lo dice su resumen, que cuenta también las agendadas
+  // (ADR-048): repetirlo debajo con otras palabras sobraba.
+  const pasadoVacio = pasado && !historial[elegido]?.programados;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]">
@@ -161,7 +164,7 @@ export function PanelDia({
                 ))
               : null}
           </ul>
-        ) : (
+        ) : pasadoVacio ? null : (
           <p className="text-texto-suave text-sm">
             {esHoy
               ? sinTareas

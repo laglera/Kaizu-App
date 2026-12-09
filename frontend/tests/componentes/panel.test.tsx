@@ -263,6 +263,16 @@ describe("el día elegido en el calendario", () => {
     expect(screen.queryByRole("button", { name: /Agendar tarea|Añadir tarea/ })).toBeNull();
   });
 
+  it("un día pasado sin nada lo dice una vez, no dos", async () => {
+    panel();
+
+    await userEvent.click(screen.getByRole("button", { name: "Mes anterior" }));
+    await userEvent.click(screen.getByRole("button", { name: /^30 de septiembre/ }));
+
+    expect(screen.getByText("Ese día no tenías ninguna tarea.")).toBeInTheDocument();
+    expect(screen.queryByText("No había nada agendado.")).not.toBeInTheDocument();
+  });
+
   it("vuelve a hoy desde el panel y desde el calendario", async () => {
     panel();
 
